@@ -1,3 +1,4 @@
+using TrollArena.Shared.Network;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -9,6 +10,11 @@ namespace TrollArena.Client.Network
         [Header("Server Connection")]
         [SerializeField] private string serverAddress = "127.0.0.1";
         [SerializeField] private int serverPort = 7777;
+
+        [Header("Coonection Payload")]
+        [SerializeField] private string playerId = "Player123";
+        [SerializeField] private string clientVersion = "2.0.0";
+        [SerializeField] private string protocolVersion = "2.0.0";
 
         private NetworkManager networkManager;
         private UnityTransport unityTransport;
@@ -29,10 +35,12 @@ namespace TrollArena.Client.Network
                 return;
             }
             ConfigureTransport();
+            RegisterCallbacks();
             Debug.Log(
                 $"[CLIENT] Multiplayer bootstrap ready. " +
                 $"Target={serverAddress}:{serverPort}"
             );
+            Connect();
         }
 
         private void ConfigureTransport()
@@ -53,6 +61,11 @@ namespace TrollArena.Client.Network
                 Debug.LogWarning("[CLIENT] NetworkManager is already running.");
                 return;
             }
+            networkManager.NetworkConfig.ConnectionData = BuildConnectionPayload();
+            Debug.Log(
+                $"[CLIENT] Connecting to " +
+                $"{serverAddress}:{serverPort}..."
+            );
             bool started = networkManager.StartClient();
             if(started)
             {
@@ -62,6 +75,55 @@ namespace TrollArena.Client.Network
             {
                 Debug.LogError("[CLIENT] Failed to start client.");
             }
+        }
+
+        private byte[] BuildConnectionPayload()
+        {
+            ConnectionPayload payload = new ConnectionPayload
+            {
+                playerId = playerId,
+                clientVersion = clientVersion,
+                protocolVersion = protocolVersion
+            };
+            string json = JsonUtility.ToJson(payload);
+            return System.Text.Encoding.UTF8.GetBytes(json);
+        }
+        private void OnClientConnected(ulong clientId)
+        {
+            Debug.Log(
+                $"[CLIENT] Connected successfully. " +
+                $"ClientId={clientId}"
+            );
+        }
+
+        private void OnClientDisconnected(ulong clientId)
+        {
+            string reason =
+                networkManager.DisconnectReason;
+
+            Debug.LogWarning(
+                $"[CLIENT] Disconnected. " +
+                $"ClientId={clientId}, " +
+                $"Reason={reason}"
+            );
+        }
+
+        private void RegisterCallbacks()
+        {
+            networkManager.OnClientConnectedCallback += OnClientConnected;
+            networkManager.OnClientDisconnectCallback += OnClientDisconnected;
+        }
+
+        private void OnDestroy()
+        {
+            if (networkManager == null)
+                return;
+
+            networkManager.OnClientConnectedCallback -=
+                OnClientConnected;
+
+            networkManager.OnClientDisconnectCallback -=
+                OnClientDisconnected;
         }
     }
 }
