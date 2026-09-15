@@ -31,6 +31,10 @@ namespace TrollArena.Client.Player
         {
             if (!IsOwner || !IsSpawned) return;
             Vector2 input = inputActions.Player.Move.ReadValue<Vector2>();
+            if (inputActions.Player.TestInvalidMovement.IsPressed())
+            {
+                input = new Vector2(float.NaN, 1f);
+            }
             networkPlayerMovement.SubmitMovementInputRpc(input);
 
         }
