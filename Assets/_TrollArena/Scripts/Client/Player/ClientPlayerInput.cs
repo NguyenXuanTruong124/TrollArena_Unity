@@ -1,3 +1,4 @@
+﻿using System.Runtime.CompilerServices;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -9,6 +10,7 @@ namespace TrollArena.Client.Player
     {
         private NetworkPlayerMovement networkPlayerMovement;
         private TrollArenaInputActions inputActions;
+        private Transform mainCamera;
 
         private void Awake()
         {
@@ -20,6 +22,7 @@ namespace TrollArena.Client.Player
         {
             base.OnNetworkSpawn();
             if (!IsOwner) return;
+            mainCamera = UnityEngine.Camera.main.transform;
             inputActions.Player.Enable();
             Debug.Log(
                 $"[INPUT] Local player input enabled. " +
@@ -31,11 +34,26 @@ namespace TrollArena.Client.Player
         {
             if (!IsOwner || !IsSpawned) return;
             Vector2 input = inputActions.Player.Move.ReadValue<Vector2>();
+            Vector3 cameraForward = mainCamera.forward;
+            Vector3 cameraRight = mainCamera.right;
+
+            cameraForward.y = 0f;
+            cameraRight.y = 0f;
+
+            cameraForward.Normalize();
+            cameraRight.Normalize();
+
+            Vector3 worldDirection = cameraForward * input.y + cameraRight * input.x;
+
+            worldDirection = Vector3.ClampMagnitude(worldDirection, 1f);
+
+            Vector2 movementInput = new Vector2(worldDirection.x, worldDirection.z);
+
             if (inputActions.Player.TestInvalidMovement.IsPressed())
             {
-                input = new Vector2(float.NaN, 1f);
+                movementInput = new Vector2(float.NaN, 1f);
             }
-            networkPlayerMovement.SubmitMovementInputRpc(input);
+            networkPlayerMovement.SubmitMovementInputRpc(movementInput);
 
         }
 

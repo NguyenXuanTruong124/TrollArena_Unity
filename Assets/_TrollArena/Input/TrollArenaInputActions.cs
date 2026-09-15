@@ -111,6 +111,16 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                     ""interactions"": """",
                     ""initialStateCheck"": false,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""Look"",
+                    ""type"": ""Value"",
+                    ""id"": ""768522bb-27f3-4c5b-8e90-e3b05a7cd27a"",
+                    ""expectedControlType"": ""Vector2"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": true,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -179,6 +189,17 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                     ""action"": ""TestInvalidMovement"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""8a079033-bffb-4e43-affe-0ec0eb3baf97"",
+                    ""path"": ""<Mouse>/delta"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Look"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -189,6 +210,7 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         m_Player = asset.FindActionMap("Player", throwIfNotFound: true);
         m_Player_Move = m_Player.FindAction("Move", throwIfNotFound: true);
         m_Player_TestInvalidMovement = m_Player.FindAction("TestInvalidMovement", throwIfNotFound: true);
+        m_Player_Look = m_Player.FindAction("Look", throwIfNotFound: true);
     }
 
     ~@TrollArenaInputActions()
@@ -271,6 +293,7 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
     private List<IPlayerActions> m_PlayerActionsCallbackInterfaces = new List<IPlayerActions>();
     private readonly InputAction m_Player_Move;
     private readonly InputAction m_Player_TestInvalidMovement;
+    private readonly InputAction m_Player_Look;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -290,6 +313,10 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         /// Provides access to the underlying input action "Player/TestInvalidMovement".
         /// </summary>
         public InputAction @TestInvalidMovement => m_Wrapper.m_Player_TestInvalidMovement;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Look".
+        /// </summary>
+        public InputAction @Look => m_Wrapper.m_Player_Look;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -322,6 +349,9 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
             @TestInvalidMovement.started += instance.OnTestInvalidMovement;
             @TestInvalidMovement.performed += instance.OnTestInvalidMovement;
             @TestInvalidMovement.canceled += instance.OnTestInvalidMovement;
+            @Look.started += instance.OnLook;
+            @Look.performed += instance.OnLook;
+            @Look.canceled += instance.OnLook;
         }
 
         /// <summary>
@@ -339,6 +369,9 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
             @TestInvalidMovement.started -= instance.OnTestInvalidMovement;
             @TestInvalidMovement.performed -= instance.OnTestInvalidMovement;
             @TestInvalidMovement.canceled -= instance.OnTestInvalidMovement;
+            @Look.started -= instance.OnLook;
+            @Look.performed -= instance.OnLook;
+            @Look.canceled -= instance.OnLook;
         }
 
         /// <summary>
@@ -393,5 +426,12 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnTestInvalidMovement(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Look" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnLook(InputAction.CallbackContext context);
     }
 }

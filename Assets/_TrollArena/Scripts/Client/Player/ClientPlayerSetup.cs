@@ -2,12 +2,17 @@ using Unity.Netcode;
 using UnityEngine;
 using TrollArena.Shared.Player;
 using Unity.Collections;
+using TrollArena.Client.Camera;
 
 namespace TrollArena.Client.Player
 {
     public class ClientPlayerSetup : NetworkBehaviour
     {
         private NetworkPlayerState playerState;
+
+        [SerializeField] private Transform cameraTarget;
+
+        public Transform CameraTarget => cameraTarget;
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
@@ -30,6 +35,9 @@ namespace TrollArena.Client.Player
 
         private void SetupLocalPlayer()
         {
+            LocalPlayerProvider.Register(this);
+            LocalPlayerCameraTarget.Register(cameraTarget);
+            GetComponent<ClientCameraLook>()?.EnableLocalControl();
             Debug.Log(
                 $"[PLAYER SETUP] Local player ready. " +
                 $"OwnerClientId={OwnerClientId}"
@@ -54,6 +62,7 @@ namespace TrollArena.Client.Player
             if (IsOwner)
             {
                 LocalPlayerProvider.Unregister(this);
+                LocalPlayerCameraTarget.Unregister(cameraTarget);
             }
             base.OnNetworkDespawn();
         }
