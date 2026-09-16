@@ -483,6 +483,7 @@ MonoBehaviour:
   sensitivity: 0.1
   minPitch: -30
   maxPitch: 60
+  targetHeight: 1.5
 --- !u!114 &990134832
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -567,6 +568,50 @@ MonoBehaviour:
     CameraRadius: 0.2
     DampingIntoCollision: 0
     DampingFromCollision: 0.5
+--- !u!1 &1508505402
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1508505404}
+  - component: {fileID: 1508505403}
+  m_Layer: 0
+  m_Name: RoomClientSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1508505403
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1508505402}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 530c18396bf7a4242b423c4fbe3582e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Room.RoomClientController
+--- !u!4 &1508505404
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1508505402}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.77778, y: -1, z: 1.73205}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1586329035
 GameObject:
   m_ObjectHideFlags: 0
@@ -878,3 +923,4 @@ SceneRoots:
   - {fileID: 1645017753}
   - {fileID: 990134833}
   - {fileID: 833916155}
+  - {fileID: 1508505404}

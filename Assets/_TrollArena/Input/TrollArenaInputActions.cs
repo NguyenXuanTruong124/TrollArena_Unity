@@ -121,6 +121,36 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                     ""interactions"": """",
                     ""initialStateCheck"": true,
                     ""priority"": 0
+                },
+                {
+                    ""name"": ""Room"",
+                    ""type"": ""Button"",
+                    ""id"": ""5293b6fd-7b29-4da5-a3ee-3088e5488c9e"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""JoinRoom"",
+                    ""type"": ""Button"",
+                    ""id"": ""0ff09e5a-b4ad-4dd3-9172-660d439765bc"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
+                },
+                {
+                    ""name"": ""LeaveRoom"",
+                    ""type"": ""Button"",
+                    ""id"": ""3b46cabf-bbf5-47d7-80b8-5db835b82196"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false,
+                    ""priority"": 0
                 }
             ],
             ""bindings"": [
@@ -200,6 +230,39 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                     ""action"": ""Look"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""c73c6ad8-ca2f-4445-a0f8-3b1aab127c97"",
+                    ""path"": ""<Keyboard>/c"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Room"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""e7132c23-6a59-432e-95fd-9100e356cad1"",
+                    ""path"": ""<Keyboard>/j"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""JoinRoom"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""30f74858-7428-44d7-8318-a6c229fb1ea5"",
+                    ""path"": ""<Keyboard>/l"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""LeaveRoom"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
                 }
             ]
         }
@@ -211,6 +274,9 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         m_Player_Move = m_Player.FindAction("Move", throwIfNotFound: true);
         m_Player_TestInvalidMovement = m_Player.FindAction("TestInvalidMovement", throwIfNotFound: true);
         m_Player_Look = m_Player.FindAction("Look", throwIfNotFound: true);
+        m_Player_Room = m_Player.FindAction("Room", throwIfNotFound: true);
+        m_Player_JoinRoom = m_Player.FindAction("JoinRoom", throwIfNotFound: true);
+        m_Player_LeaveRoom = m_Player.FindAction("LeaveRoom", throwIfNotFound: true);
     }
 
     ~@TrollArenaInputActions()
@@ -294,6 +360,9 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
     private readonly InputAction m_Player_Move;
     private readonly InputAction m_Player_TestInvalidMovement;
     private readonly InputAction m_Player_Look;
+    private readonly InputAction m_Player_Room;
+    private readonly InputAction m_Player_JoinRoom;
+    private readonly InputAction m_Player_LeaveRoom;
     /// <summary>
     /// Provides access to input actions defined in input action map "Player".
     /// </summary>
@@ -317,6 +386,18 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         /// Provides access to the underlying input action "Player/Look".
         /// </summary>
         public InputAction @Look => m_Wrapper.m_Player_Look;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/Room".
+        /// </summary>
+        public InputAction @Room => m_Wrapper.m_Player_Room;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/JoinRoom".
+        /// </summary>
+        public InputAction @JoinRoom => m_Wrapper.m_Player_JoinRoom;
+        /// <summary>
+        /// Provides access to the underlying input action "Player/LeaveRoom".
+        /// </summary>
+        public InputAction @LeaveRoom => m_Wrapper.m_Player_LeaveRoom;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -352,6 +433,15 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
             @Look.started += instance.OnLook;
             @Look.performed += instance.OnLook;
             @Look.canceled += instance.OnLook;
+            @Room.started += instance.OnRoom;
+            @Room.performed += instance.OnRoom;
+            @Room.canceled += instance.OnRoom;
+            @JoinRoom.started += instance.OnJoinRoom;
+            @JoinRoom.performed += instance.OnJoinRoom;
+            @JoinRoom.canceled += instance.OnJoinRoom;
+            @LeaveRoom.started += instance.OnLeaveRoom;
+            @LeaveRoom.performed += instance.OnLeaveRoom;
+            @LeaveRoom.canceled += instance.OnLeaveRoom;
         }
 
         /// <summary>
@@ -372,6 +462,15 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
             @Look.started -= instance.OnLook;
             @Look.performed -= instance.OnLook;
             @Look.canceled -= instance.OnLook;
+            @Room.started -= instance.OnRoom;
+            @Room.performed -= instance.OnRoom;
+            @Room.canceled -= instance.OnRoom;
+            @JoinRoom.started -= instance.OnJoinRoom;
+            @JoinRoom.performed -= instance.OnJoinRoom;
+            @JoinRoom.canceled -= instance.OnJoinRoom;
+            @LeaveRoom.started -= instance.OnLeaveRoom;
+            @LeaveRoom.performed -= instance.OnLeaveRoom;
+            @LeaveRoom.canceled -= instance.OnLeaveRoom;
         }
 
         /// <summary>
@@ -433,5 +532,26 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnLook(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "Room" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnRoom(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "JoinRoom" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnJoinRoom(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "LeaveRoom" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnLeaveRoom(InputAction.CallbackContext context);
     }
 }
