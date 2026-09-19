@@ -1,7 +1,9 @@
+using TrollArena.Client.Scene;
 using TrollArena.Shared.Network;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace TrollArena.Client.Network
 {
@@ -18,6 +20,8 @@ namespace TrollArena.Client.Network
 
         private NetworkManager networkManager;
         private UnityTransport unityTransport;
+
+        [SerializeField] private ClientSceneManager clientSceneManager;
 
 
         void Start()
@@ -67,9 +71,10 @@ namespace TrollArena.Client.Network
                 $"{serverAddress}:{serverPort}..."
             );
             bool started = networkManager.StartClient();
-            if(started)
+            if (started)
             {
                 Debug.Log("[CLIENT] Client started successfully.");
+
             }
             else
             {
@@ -94,6 +99,7 @@ namespace TrollArena.Client.Network
                 $"[CLIENT] Connected successfully. " +
                 $"ClientId={clientId}"
             );
+            clientSceneManager.ShowRoomMenu();
         }
 
         private void OnClientDisconnected(ulong clientId)

@@ -1,38 +1,41 @@
+using System;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace TrollArena.Shared.Room
 {
     public class RoomClientController : MonoBehaviour
     {
-        private TrollArenaInputActions inputActions;
-
-        [SerializeField] private string testRoomId;
-
         private RoomNetworkBridge networkBridge;
 
         private RoomStateSnapshot currentRoomState;
         public RoomStateSnapshot CurrentRoomState => currentRoomState;
 
-        private bool isReady = false;
-
         private NetworkRoomClient networkRoomClient;
+
+        public event Action<RoomStateSnapshot> RoomStateChanged;
+
+        public event Action<string> RoomEntered;
+
+        public event Action RoomLeft;
+
+        private static RoomClientController instance;
+        public static RoomClientController Instance => instance;
+
+        public event Action MatchStarting;
 
         private void Awake()
         {
             Debug.Log("[ROOM CLIENT] Controller Awake.");
-            inputActions = new TrollArenaInputActions();
+            if(instance != null && instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            instance = this;
         }
 
         private void OnEnable()
         {
-            inputActions.Player.Enable();
-
-            inputActions.Player.Room.performed += OnCreateRoomPerformed;
-            inputActions.Player.JoinRoom.performed += OnJoinRoomPerformed;
-            inputActions.Player.LeaveRoom.performed += OnLeaveRoomPerformed;
-            inputActions.Player.Ready.performed += OnReadyPerformed;
-
             RoomNetworkBridge.BridgeSpawned += HandleBridgeSpawned;
             RoomNetworkBridge.BridgeDespawned += HandleBridgeDespawned;
             NetworkRoomClient.RoomLeft += HandleRoomLeft;
@@ -42,12 +45,6 @@ namespace TrollArena.Shared.Room
 
         private void OnDisable()
         {
-            inputActions.Player.Room.performed -= OnCreateRoomPerformed;
-            inputActions.Player.JoinRoom.performed -= OnJoinRoomPerformed;
-            inputActions.Player.LeaveRoom.performed -= OnLeaveRoomPerformed;
-            inputActions.Player.Ready.performed -= OnReadyPerformed;
-            inputActions.Player.Disable();
-
             RoomNetworkBridge.BridgeSpawned -= HandleBridgeSpawned;
             RoomNetworkBridge.BridgeDespawned -= HandleBridgeDespawned;
             NetworkRoomClient.RoomLeft -= HandleRoomLeft;
@@ -59,8 +56,7 @@ namespace TrollArena.Shared.Room
             }
         }
 
-        private void OnCreateRoomPerformed(
-            UnityEngine.InputSystem.InputAction.CallbackContext context)
+        public void CreateRoom(GameMode gameMode)
         {
             if (networkRoomClient == null)
             {
@@ -73,11 +69,10 @@ namespace TrollArena.Shared.Room
             Debug.Log(
                     "[ROOM] Sending create room request."
                 );
-            networkRoomClient.CreateRoomRpc();
+            networkRoomClient.CreateRoomRpc(gameMode);
         }
 
-        private void OnJoinRoomPerformed(
-            UnityEngine.InputSystem.InputAction.CallbackContext context)
+        public void JoinRoom(string roomId)
         {
             if (networkRoomClient == null) 
             {
@@ -89,13 +84,12 @@ namespace TrollArena.Shared.Room
             if(!networkRoomClient.IsOwner) return;
             Debug.Log(
                 $"[ROOM CLIENT] Sending join request. " +
-                $"RoomId={testRoomId}"
+                $"RoomId={roomId}"
             );
-            networkRoomClient.JoinRoomRpc(testRoomId);
+            networkRoomClient.JoinRoomRpc(roomId);
         }
 
-        private void OnLeaveRoomPerformed(
-            UnityEngine.InputSystem.InputAction.CallbackContext context)
+        public void LeaveRoom()
         {
             if (networkRoomClient == null) 
             {
@@ -112,25 +106,6 @@ namespace TrollArena.Shared.Room
             networkRoomClient.LeaveRoomRpc();
         }
 
-        private void OnReadyPerformed(
-            UnityEngine.InputSystem.InputAction.CallbackContext context)
-        {
-            if (networkRoomClient == null)
-            {
-                Debug.LogWarning(
-                    "[ROOM CLIENT] Local NetworkRoomClient not found."
-                );
-                return;
-            }
-            if (!networkRoomClient.IsOwner) return;
-            Debug.Log(
-                $"[STATE] Sending set ready request. " +
-                $"CurrentRoomId={networkRoomClient.CurrentRoomId}"
-            );
-            isReady = !isReady;
-            networkRoomClient.SetPlayerReadyRpc(isReady);
-        }
-
         private void HandleRoomStateChanged(RoomStateSnapshot roomStateSnapshot)
         {
             currentRoomState = roomStateSnapshot;
@@ -138,8 +113,10 @@ namespace TrollArena.Shared.Room
                 $"[ROOM STATE] Result: " +
                 $"CurrentRoomId={currentRoomState.RoomId} " +
                 $"HostClientId={currentRoomState.HostClientId} " +
-                $"NumberOfPlayers={currentRoomState.Players.Length}"
+                $"NumberOfPlayers={currentRoomState.Players.Length} " +
+                $"RoomState={currentRoomState.RoomState}"
             );
+            RoomStateChanged?.Invoke(roomStateSnapshot);
         }
 
         private void HandleBridgeSpawned(RoomNetworkBridge roomNetworkBridge)
@@ -160,32 +137,87 @@ namespace TrollArena.Shared.Room
         private void HandleRoomLeft()
         {
             currentRoomState = null;
-            isReady = false;
-            Debug.Log(
-                $"[PLAYER STATE] Result: " +
-                $"IsReady={isReady} "
-            );
+            RoomLeft?.Invoke();
         }
 
         private void HandleNetworkRoomSpawned(NetworkRoomClient networkRoomClient)
         {
+            if (networkRoomClient == null) return;
+            if(!networkRoomClient.IsOwner) return;
             this.networkRoomClient = networkRoomClient;
-            isReady = false;
             Debug.Log(
                 $"[CLIENT CONTROLLER] OwnerClientId={networkRoomClient.OwnerClientId}");
+            networkRoomClient.RoomCreated += HandleRoomEntered;
+            networkRoomClient.RoomJoined += HandleRoomEntered;
         }
 
         private void HandleNetworkRoomDespawned(NetworkRoomClient networkRoomClient)
         {
             if(this.networkRoomClient != networkRoomClient) return;
+            networkRoomClient.RoomCreated -= HandleRoomEntered;
+            networkRoomClient.RoomJoined -= HandleRoomEntered;
             this.networkRoomClient = null;
             currentRoomState = null;
-            isReady = false;
         }
 
-        private void OnDestroy()
+        public void ChangeGameMode(GameMode gameMode)
         {
-            inputActions?.Dispose();
+            if (networkRoomClient == null) return;
+            if(!networkRoomClient.IsOwner) return;
+            networkRoomClient.ChangeModeRpc(gameMode);
+        }
+
+        public void ToggleReady()
+        {
+            if (networkRoomClient == null)
+            {
+                Debug.LogWarning("[ROOM CLIENT] NetworkRoomClient not found.");
+                return;
+            }
+            if (currentRoomState == null || currentRoomState.Players == null) return;
+            RoomPlayerSnapshot roomPlayer = null;
+            foreach(RoomPlayerSnapshot roomPlayerSnapshot in currentRoomState.Players)
+            {
+                if (roomPlayerSnapshot.ClientId == networkRoomClient.OwnerClientId)
+                {
+                    roomPlayer = roomPlayerSnapshot;
+                    break;
+                }
+            }
+            if (roomPlayer == null) return;
+
+            Debug.Log(
+                $"[ROOM CLIENT] Set ready requested. " +
+                $"IsReady={!roomPlayer.IsReady}"
+            );
+
+            networkRoomClient.SetPlayerReadyRpc(!roomPlayer.IsReady);
+        }
+
+        public void StartGame()
+        {
+            if (networkRoomClient == null)
+            {
+                Debug.LogWarning("[ROOM CLIENT] NetworkRoomClient not found.");
+                return;
+            }
+
+            Debug.Log("[ROOM CLIENT] Start game requested.");
+
+            networkRoomClient.StartGameRpc();
+        }
+
+        private void HandleRoomEntered(string roomId)
+        {
+            RoomEntered?.Invoke(roomId);
+        }
+
+        public bool TryGetLocalClientId(out ulong clientId)
+        {
+            clientId = 0;
+            if (networkRoomClient == null) return false;
+            clientId = networkRoomClient.OwnerClientId;
+            return true;
         }
     }
 }

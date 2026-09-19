@@ -12,7 +12,7 @@ namespace TrollArena.Client.Player
         private TrollArenaInputActions inputActions;
         private Transform mainCamera;
 
-        private void Awake()
+        private void Awake()    
         {
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
             inputActions = new TrollArenaInputActions();
@@ -33,6 +33,8 @@ namespace TrollArena.Client.Player
         private void Update()
         {
             if (!IsOwner || !IsSpawned) return;
+            if (mainCamera == null)
+                return;
             Vector2 input = inputActions.Player.Move.ReadValue<Vector2>();
             Vector3 cameraForward = mainCamera.forward;
             Vector3 cameraRight = mainCamera.right;

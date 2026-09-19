@@ -45,7 +45,6 @@ GameObject:
   - component: {fileID: 562783095294281750}
   - component: {fileID: 7257716933577335156}
   - component: {fileID: 8801537122272787000}
-  - component: {fileID: 4621951642361628559}
   - component: {fileID: 7529657427323129334}
   - component: {fileID: 5828364173858590116}
   m_Layer: 0
@@ -261,19 +260,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.NetworkPlayerMovement
   ShowTopMostFoldoutHeaderGroup: 1
---- !u!114 &4621951642361628559
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5178375855961511870}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f7365332f28b4564db6d4a6dd07309b1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Room.NetworkRoomClient
-  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &7529657427323129334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -319,7 +305,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1350656285632992363
 Transform:
   m_ObjectHideFlags: 0
