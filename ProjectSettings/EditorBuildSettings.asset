@@ -11,6 +11,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_TrollArena/Scenes/Bootstrap/Bootstrap.unity
     guid: 34c0a63e84dd018408b562aea970822b
+  - enabled: 1
+    path: Assets/_TrollArena/Scenes/Menu/RoomMenu.unity
+    guid: 65ceac86d39602f41a3206ff65f21f0c
+  - enabled: 1
+    path: Assets/_TrollArena/Scenes/Lobby/Lobby.unity
+    guid: 3300326304b8eba4e80621696ba21349
+  - enabled: 1
+    path: Assets/_TrollArena/Scenes/GamePlay/GamePlay.unity
+    guid: 9ada4082cccb939489ff756e680c9131
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
