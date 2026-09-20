@@ -1514,7 +1514,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &732812208
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3230,6 +3230,30 @@ PrefabInstance:
       propertyPath: m_Camera
       value: 
       objectReference: {fileID: 143970412}
+    - target: {fileID: 3706447142152356223, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3706447142152356223, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3706447142152356223, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 650.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 3706447142152356223, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 230
+      objectReference: {fileID: 0}
+    - target: {fileID: 3706447142152356223, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 325.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 3706447142152356223, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -115
+      objectReference: {fileID: 0}
     - target: {fileID: 3812740875012280642, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -3310,9 +3334,85 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 6028502143790660867, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6028502143790660867, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6028502143790660867, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 650.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 6028502143790660867, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 230
+      objectReference: {fileID: 0}
+    - target: {fileID: 6028502143790660867, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 975.60004
+      objectReference: {fileID: 0}
+    - target: {fileID: 6028502143790660867, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -115
+      objectReference: {fileID: 0}
+    - target: {fileID: 7329570253143359767, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7329570253143359767, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7329570253143359767, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 650.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7329570253143359767, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 230
+      objectReference: {fileID: 0}
+    - target: {fileID: 7329570253143359767, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 975.60004
+      objectReference: {fileID: 0}
+    - target: {fileID: 7329570253143359767, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -345
+      objectReference: {fileID: 0}
+    - target: {fileID: 7796132820227849817, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7796132820227849817, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7796132820227849817, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 650.4
+      objectReference: {fileID: 0}
+    - target: {fileID: 7796132820227849817, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 230
+      objectReference: {fileID: 0}
+    - target: {fileID: 7796132820227849817, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 325.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7796132820227849817, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -345
+      objectReference: {fileID: 0}
     - target: {fileID: 8024441755037614045, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_Name
       value: Canvas_RoomLobby
+      objectReference: {fileID: 0}
+    - target: {fileID: 8024441755037614045, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -3414,6 +3514,10 @@ PrefabInstance:
     - target: {fileID: 5479192905102398686, guid: 316e8efeb2d07bf429f0fba1943d4954, type: 3}
       propertyPath: m_Name
       value: Canvas_ChangeMode
+      objectReference: {fileID: 0}
+    - target: {fileID: 5479192905102398686, guid: 316e8efeb2d07bf429f0fba1943d4954, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -6043,7 +6147,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &1928972361
 MonoBehaviour:
   m_ObjectHideFlags: 0
