@@ -108,6 +108,7 @@ namespace TrollArena.Shared.Room
 
         private void HandleRoomStateChanged(RoomStateSnapshot roomStateSnapshot)
         {
+            RoomStateSnapshot oldState = currentRoomState;
             currentRoomState = roomStateSnapshot;
             Debug.Log(
                 $"[ROOM STATE] Result: " +
@@ -117,6 +118,12 @@ namespace TrollArena.Shared.Room
                 $"RoomState={currentRoomState.RoomState}"
             );
             RoomStateChanged?.Invoke(roomStateSnapshot);
+            bool wasStarting = oldState != null && oldState.RoomState == RoomState.STARTING;
+            bool isStarting = currentRoomState.RoomState == RoomState.STARTING;
+            if (!wasStarting && isStarting)
+            {
+                    MatchStarting?.Invoke();
+            }
         }
 
         private void HandleBridgeSpawned(RoomNetworkBridge roomNetworkBridge)
@@ -217,6 +224,15 @@ namespace TrollArena.Shared.Room
             clientId = 0;
             if (networkRoomClient == null) return false;
             clientId = networkRoomClient.OwnerClientId;
+            return true;
+        }
+
+        public bool TryGetMatchStartTime(out double matchStartTime)
+        {
+            matchStartTime = 0;
+            if(currentRoomState == null) return false;
+            if(currentRoomState.MatchStartTime == 0) return false;
+            matchStartTime = currentRoomState.MatchStartTime;
             return true;
         }
     }
