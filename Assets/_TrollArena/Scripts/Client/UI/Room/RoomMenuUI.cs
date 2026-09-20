@@ -9,12 +9,27 @@ namespace TrollArena.Client.UI.Room
     public class RoomMenuUI : MonoBehaviour
     {
         [Header("Create Room")]
-        [SerializeField] private TMP_Dropdown gameModeDropdown;
+        [SerializeField] private GameObject mainPanel;
+        [SerializeField] private GameObject createRoomPanel;
         [SerializeField] private Button createRoomButton;
+        [SerializeField] private Button openCreateRoomButton;
+        [SerializeField] private Button backFromCreateRoomPanel;
+        [SerializeField] private Button ffaButton;
+        [SerializeField] private Button team2V2Button;
+        [SerializeField] private GameObject ffaSelectedVisual;
+        [SerializeField] private GameObject team2V2SelectedVisual;
+        [SerializeField] private GameMode selectedMode = GameMode.FFA;
+
+
 
         [Header("Join Room")]
+        [SerializeField] private GameObject joinRoomPanel;
         [SerializeField] private TMP_InputField roomIdInput;
         [SerializeField] private Button joinRoomButton;
+        [SerializeField] private Button openJoinRoomButton;
+        [SerializeField] private TMP_Text[] roomCodeTexts;
+        [SerializeField] private Button backFromJoinRoomPanel;
+
 
         private RoomClientController roomClientController;
 
@@ -25,12 +40,29 @@ namespace TrollArena.Client.UI.Room
             createRoomButton.onClick.AddListener(HandleCreateRoomClicked);
             joinRoomButton.onClick.AddListener(HandleJoinRoomClicked);
             roomClientController.RoomEntered += HandleRoomEntered;
+            openCreateRoomButton.onClick.AddListener(HandleOpenCreateRoomClicked);
+            backFromCreateRoomPanel.onClick.AddListener(HandleBackToMainCanvasClicked);
+            backFromJoinRoomPanel.onClick.AddListener(HandleBackToMainCanvasClicked);
+            openJoinRoomButton.onClick.AddListener(HandleOpenJoinRoomClicked);
+            ffaButton.onClick.AddListener(HandleFFASelected);
+            team2V2Button.onClick.AddListener(HandleTeam2V2Selected);
+            roomIdInput.onValueChanged.AddListener(HandleRoomCodeChanged);
+            createRoomPanel.SetActive(false);
+            joinRoomPanel.SetActive(false);
+
         }
 
         private void OnDisable()
         {
             createRoomButton.onClick.RemoveListener(HandleCreateRoomClicked);
             joinRoomButton.onClick.RemoveListener(HandleJoinRoomClicked);
+            openCreateRoomButton.onClick.RemoveListener(HandleOpenCreateRoomClicked);
+            backFromCreateRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
+            backFromJoinRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
+            openJoinRoomButton.onClick.RemoveListener(HandleOpenJoinRoomClicked);
+            ffaButton.onClick.RemoveListener(HandleFFASelected);
+            team2V2Button.onClick.RemoveListener(HandleTeam2V2Selected);
+            roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
             if (roomClientController != null)
             {
                 roomClientController.RoomEntered -= HandleRoomEntered;
@@ -39,32 +71,12 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleCreateRoomClicked()
         {
-            GameMode gameMode;
-
-            switch (gameModeDropdown.value)
-            {
-                case 0:
-                    gameMode = GameMode.FFA;
-                    break;
-
-                case 1:
-                    gameMode = GameMode.TEAM_2V2;
-                    break;
-
-                default:
-                    Debug.LogWarning(
-                        $"[ROOM MENU UI] Invalid game mode. " +
-                        $"DropdownValue={gameModeDropdown.value}"
-                    );
-                    return;
-            }
-
             Debug.Log(
                 $"[ROOM MENU UI] Creating room. " +
-                $"GameMode={gameMode}"
+                $"GameMode={selectedMode}"
             );
 
-            roomClientController.CreateRoom(gameMode);
+            roomClientController.CreateRoom(selectedMode);
         }
 
         private void HandleJoinRoomClicked()
@@ -90,6 +102,63 @@ namespace TrollArena.Client.UI.Room
         private void HandleRoomEntered(string roomId)
         {
             ClientSceneManager.Instance.ShowLobby();
+        }
+
+        private void HandleOpenCreateRoomClicked()
+        {
+            selectedMode = GameMode.FFA;
+            UpdateGameModeVisual();
+            mainPanel.SetActive(false);
+            createRoomPanel.SetActive(true);
+        }
+
+        private void HandleBackToMainCanvasClicked()
+        {
+            createRoomPanel.SetActive(false);
+            joinRoomPanel.SetActive(false);
+            mainPanel.SetActive(true);
+        }
+
+        private void HandleOpenJoinRoomClicked()
+        {
+            roomIdInput.Select();
+            roomIdInput.ActivateInputField();
+            mainPanel.SetActive(false);
+            joinRoomPanel.SetActive(true);
+        }
+
+        private void HandleFFASelected()
+        {
+            selectedMode = GameMode.FFA;
+            UpdateGameModeVisual();
+        }
+
+        private void HandleTeam2V2Selected()
+        {
+            selectedMode = GameMode.TEAM_2V2;
+            UpdateGameModeVisual();
+        }
+
+        private void HandleRoomCodeChanged(string roomCode)
+        {
+            roomCode = roomCode.Trim().ToUpperInvariant();
+            for (int i = 0; i < roomCodeTexts.Length; i++)
+            {
+                if (i < roomCode.Length)
+                {
+                    roomCodeTexts[i].text = roomCode[i].ToString();
+                }
+                else
+                {
+                    roomCodeTexts[i].text = "";
+                }
+            }
+        }
+
+        private void UpdateGameModeVisual()
+        {
+            ffaSelectedVisual.SetActive(selectedMode == GameMode.FFA);
+            team2V2SelectedVisual.SetActive(selectedMode == GameMode.TEAM_2V2);
         }
     }
 }
