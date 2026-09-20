@@ -28,6 +28,7 @@ namespace TrollArena.Client.UI.Room
             roomClientController = RoomClientController.Instance;
             roomClientController.RoomStateChanged += HandleRoomStateChanged;
             roomClientController.RoomLeft += HandleRoomLeft;
+            roomClientController.MatchStarting += HandleMatchStarting;
 
             if (roomClientController.CurrentRoomState != null)
             {
@@ -54,6 +55,7 @@ namespace TrollArena.Client.UI.Room
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
                 roomClientController.RoomLeft -= HandleRoomLeft;
+                roomClientController.MatchStarting -= HandleMatchStarting;
             }
         }
 
@@ -179,6 +181,11 @@ namespace TrollArena.Client.UI.Room
             Debug.Log("[LOBBY UI] Room left. Returning to room menu.");
 
             ClientSceneManager.Instance.ShowRoomMenu();
+        }
+
+        private void HandleMatchStarting()
+        {
+            ClientSceneManager.Instance.ShowGameplay();
         }
     }
 }
