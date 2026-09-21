@@ -119,6 +119,11 @@ namespace TrollArena.Client.UI.Room
                         : "  NOT READY"
                 );
 
+                if(snapshot.GameMode == GameMode.TEAM_2V2)
+                {
+                    builder.Append(player.PlayerTeam);
+                }
+
                 builder.AppendLine();
             }
 
