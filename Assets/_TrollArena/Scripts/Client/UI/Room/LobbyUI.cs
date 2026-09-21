@@ -119,6 +119,11 @@ namespace TrollArena.Client.UI.Room
                         : "  NOT READY"
                 );
 
+                if(snapshot.GameMode == GameMode.TEAM_2V2)
+                {
+                    builder.Append(player.PlayerTeam);
+                }
+
                 builder.AppendLine();
             }
 
@@ -185,7 +190,8 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleMatchStarting()
         {
-            ClientSceneManager.Instance.ShowGameplay();
+            //ClientSceneManager.Instance.ShowGameplay();
+            ClientSceneManager.Instance.ShowTestScene();
         }
     }
 }

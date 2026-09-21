@@ -23,6 +23,8 @@ namespace TrollArena.Shared.Room
 
         public event Action MatchStarting;
 
+        public event Action MatchEnded;
+
         private void Awake()
         {
             Debug.Log("[ROOM CLIENT] Controller Awake.");
@@ -120,9 +122,15 @@ namespace TrollArena.Shared.Room
             RoomStateChanged?.Invoke(roomStateSnapshot);
             bool wasStarting = oldState != null && oldState.RoomState == RoomState.STARTING;
             bool isStarting = currentRoomState.RoomState == RoomState.STARTING;
+            bool wasEnded = oldState != null && oldState.RoomState == RoomState.ENDED;
+            bool isEnded = currentRoomState.RoomState == RoomState.ENDED;
             if (!wasStarting && isStarting)
             {
-                    MatchStarting?.Invoke();
+                MatchStarting?.Invoke();
+            }
+            if (!wasEnded && isEnded)
+            {
+                MatchEnded?.Invoke();
             }
         }
 
@@ -233,6 +241,15 @@ namespace TrollArena.Shared.Room
             if(currentRoomState == null) return false;
             if(currentRoomState.MatchStartTime == 0) return false;
             matchStartTime = currentRoomState.MatchStartTime;
+            return true;
+        }
+
+        public bool TryGetMatchEndTime(out double matchEndTime) 
+        {
+            matchEndTime = 0;
+            if (currentRoomState == null) return false;
+            if (currentRoomState.MatchEndTime == 0) return false;
+            matchEndTime = currentRoomState.MatchEndTime;
             return true;
         }
     }
