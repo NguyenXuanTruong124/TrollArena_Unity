@@ -10,6 +10,7 @@ namespace TrollArena.Client.Scene
         private const string ROOM_MENU_SCENE = "RoomMenu";
         private const string LOBBY_SCENE = "Lobby";
         private const string GAMEPLAY_SCENE = "Gameplay";
+        private const string TEST_SCENE = "TestScene";
 
         private void Awake()
         {
@@ -84,6 +85,31 @@ namespace TrollArena.Client.Scene
 
             SceneManager.LoadSceneAsync(
                 GAMEPLAY_SCENE,
+                LoadSceneMode.Additive
+            );
+
+            if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
+            {
+                SceneManager.UnloadSceneAsync(LOBBY_SCENE);
+            }
+        }
+
+        public void ShowTestScene()
+        {
+            if (SceneManager.GetSceneByName(TEST_SCENE).isLoaded)
+            {
+                Debug.LogWarning(
+                    $"[CLIENT SCENE] {TEST_SCENE} is already loaded."
+                );
+                return;
+            }
+
+            Debug.Log(
+                $"[CLIENT SCENE] Loading {TEST_SCENE}."
+            );
+
+            SceneManager.LoadSceneAsync(
+                TEST_SCENE,
                 LoadSceneMode.Additive
             );
 
