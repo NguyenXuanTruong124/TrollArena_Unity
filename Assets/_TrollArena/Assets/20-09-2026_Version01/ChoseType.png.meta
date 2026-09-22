@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: afde52f2035eed6459a58c0ee9f5bf8a
+guid: 471ea29eb0c193e48bc035529110cabc
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -4986948182075965713
-    second: 04_PowerBtn_0
+      213: 3902082463698986407
+    second: ChoseType_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -139,13 +139,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: 04_PowerBtn_0
+      name: ChoseType_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1269
-        height: 1240
+        width: 1920
+        height: 1080
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -154,8 +154,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: feef416ec0dcacab0800000000000000
-      internalID: -4986948182075965713
+      spriteID: 7a52f0d935bf62630800000000000000
+      internalID: 3902082463698986407
       vertices: []
       indices: 
       edges: []

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 07b8366796ac8d34ab59ecd735653889
+guid: e6065d18beee0f14f894503070e2d0b8
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5613787531369116223
-    second: 14_PlayerAvata_0
+      213: -6750293903715726270
+    second: MenuGame_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -139,13 +139,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: 14_PlayerAvata_0
+      name: MenuGame_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 1024
-        height: 404
+        width: 1920
+        height: 1080
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -154,8 +154,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1cd0a3cbbf1d712b0800000000000000
-      internalID: -5613787531369116223
+      spriteID: 24c0a8b85732252a0800000000000000
+      internalID: -6750293903715726270
       vertices: []
       indices: 
       edges: []
