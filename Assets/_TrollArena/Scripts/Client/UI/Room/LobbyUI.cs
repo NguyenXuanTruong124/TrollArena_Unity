@@ -19,13 +19,20 @@ namespace TrollArena.Client.UI.Room
 
         [Header("Button")]
         [SerializeField] private Button startButton;
-        //[SerializeField] private Button leaveButton;
+        [SerializeField] private Button readyButton;
+        [SerializeField] private TMP_Text readyButtonText;
+        [SerializeField] private Button leaveButton;
 
         [Header("Change game mode")]
         [SerializeField] private GameObject changeGameModeCanvas;
         [SerializeField] private Button changeMode;
         [SerializeField] private Button confirmModeButton;
         [SerializeField] private Button cancelModeButton;
+        [SerializeField] private Button ffaModeButton;
+        [SerializeField] private Button team2V2ModeButton;
+
+        [SerializeField] private CanvasGroup lobbyCanvasGroup;
+
         private GameMode selectedGameMode;
 
         private RoomClientController roomClientController;
@@ -41,17 +48,16 @@ namespace TrollArena.Client.UI.Room
 
             if (roomClientController.CurrentRoomState != null)
             {
-                HandleRoomStateChanged(
-                    roomClientController.CurrentRoomState
-                );
+                HandleRoomStateChanged(roomClientController.CurrentRoomState);
             }
             changeMode.onClick.AddListener(HandleOpenChangeMode);
             confirmModeButton.onClick.AddListener(HandleConfirmChangeMode);
             cancelModeButton.onClick.AddListener(HandleCancelChangeMode);
-
-            Debug.Log("[LOBBY UI] Initialized.");
+            readyButton.onClick.AddListener(HandleReadyClicked);
             startButton.onClick.AddListener(HandleStartClicked);
-
+            ffaModeButton.onClick.AddListener(SelectFFA);
+            team2V2ModeButton.onClick.AddListener(Select2V2);
+            leaveButton.onClick.AddListener(HandleLeaveClicked);
         }
 
         private void OnDisable()
@@ -66,6 +72,10 @@ namespace TrollArena.Client.UI.Room
             changeMode.onClick.RemoveListener(HandleOpenChangeMode);
             confirmModeButton.onClick.RemoveListener(HandleConfirmChangeMode);
             cancelModeButton.onClick.RemoveListener(HandleCancelChangeMode);
+            ffaModeButton.onClick.RemoveListener (SelectFFA);
+            team2V2ModeButton.onClick.RemoveListener(Select2V2);
+            readyButton.onClick.RemoveListener(HandleReadyClicked);
+            leaveButton.onClick.RemoveListener(HandleLeaveClicked);
         }
 
         private void HandleRoomStateChanged(
@@ -78,9 +88,23 @@ namespace TrollArena.Client.UI.Room
 
             gameModeText.text = snapshot.GameMode switch
             {
-                GameMode.FFA => "FFA",
-                GameMode.TEAM_2V2 => "2 VS 2", _ => snapshot.GameMode.ToString()
+                GameMode.FFA => "MODE: FFA",
+                GameMode.TEAM_2V2 => "MODE: 2 VS 2", _ => snapshot.GameMode.ToString()
             };
+            if (roomClientController.TryGetLocalClientId(out ulong localClientId))
+            {
+                bool isHost = localClientId == snapshot.HostClientId;
+
+                changeMode.gameObject.SetActive(isHost);
+                startButton.gameObject.SetActive(isHost);
+                readyButton.gameObject.SetActive(!isHost);
+            }
+            foreach (RoomPlayerSnapshot player in snapshot.Players) 
+            {
+                if (player.ClientId != localClientId) continue;
+                readyButtonText.text = player.IsReady ? "CANCEL READY" : "READY";
+                break;
+            }
             UpdatePlayers(snapshot);
         }
 
@@ -138,6 +162,9 @@ namespace TrollArena.Client.UI.Room
             if (roomClientController == null) return;
             roomClientController.ChangeGameMode(selectedGameMode);
             changeGameModeCanvas.SetActive(false);
+            lobbyCanvasGroup.interactable = true;
+            lobbyCanvasGroup.blocksRaycasts = true;
+            lobbyCanvasGroup.alpha = 1f;
         }
 
         private void HandleRoomLeft()
@@ -156,11 +183,17 @@ namespace TrollArena.Client.UI.Room
         private void HandleOpenChangeMode()
         {
             changeGameModeCanvas.SetActive(true);
+            lobbyCanvasGroup.interactable = false;
+            lobbyCanvasGroup.blocksRaycasts = false;
+            lobbyCanvasGroup.alpha = 0.5f;
         }
 
         private void HandleCancelChangeMode()
         {
             changeGameModeCanvas.SetActive(false);
+            lobbyCanvasGroup.interactable = true;
+            lobbyCanvasGroup.blocksRaycasts = true;
+            lobbyCanvasGroup.alpha = 1f;
         }
 
         public void SelectFFA()
