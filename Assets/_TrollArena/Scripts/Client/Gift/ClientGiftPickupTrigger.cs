@@ -15,8 +15,7 @@ namespace TrollArena.Client.Gift
                 Debug.Log("Khong co tag player");
                 return;
             }
-            ClientPlayerSetup clientPlayerSetup =
-    other.GetComponentInParent<ClientPlayerSetup>();
+            ClientPlayerSetup clientPlayerSetup = other.GetComponentInParent<ClientPlayerSetup>();
             if (clientPlayerSetup == null)
             {
                 Debug.Log("Client player setup null");
