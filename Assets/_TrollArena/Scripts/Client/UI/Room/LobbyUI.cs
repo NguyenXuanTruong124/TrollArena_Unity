@@ -12,18 +12,27 @@ namespace TrollArena.Client.UI.Room
     {
         [Header("Room Info")]
         [SerializeField] private TMP_Text roomIdText;
-        [SerializeField] private TMP_Text roomStateText;
-        [SerializeField] private TMP_Text playersText;
-        [SerializeField] private Button readyButton;
+        [SerializeField] private TMP_Text gameModeText;
+
+        [Header("Player Slots")]
+        [SerializeField] private LobbyPlayerSlotUI[] playerSlots;
+
+        [Header("Button")]
         [SerializeField] private Button startButton;
-        [SerializeField] private Button leaveButton;
-        [SerializeField] private Button changeModeButton;
-        [SerializeField] TMP_Dropdown gameModeDropdown;
+        //[SerializeField] private Button leaveButton;
+
+        [Header("Change game mode")]
+        [SerializeField] private GameObject changeGameModeCanvas;
+        [SerializeField] private Button changeMode;
+        [SerializeField] private Button confirmModeButton;
+        [SerializeField] private Button cancelModeButton;
+        private GameMode selectedGameMode;
 
         private RoomClientController roomClientController;
 
         private void OnEnable()
         {
+            changeGameModeCanvas.SetActive(false);
             if (RoomClientController.Instance == null) return;
             roomClientController = RoomClientController.Instance;
             roomClientController.RoomStateChanged += HandleRoomStateChanged;
@@ -36,27 +45,27 @@ namespace TrollArena.Client.UI.Room
                     roomClientController.CurrentRoomState
                 );
             }
+            changeMode.onClick.AddListener(HandleOpenChangeMode);
+            confirmModeButton.onClick.AddListener(HandleConfirmChangeMode);
+            cancelModeButton.onClick.AddListener(HandleCancelChangeMode);
 
             Debug.Log("[LOBBY UI] Initialized.");
-            readyButton.onClick.AddListener(HandleReadyClicked);
             startButton.onClick.AddListener(HandleStartClicked);
-            leaveButton.onClick.AddListener(HandleLeaveClicked);
-            changeModeButton.onClick.AddListener(HandleChangeModeClicked);
 
         }
 
         private void OnDisable()
         {
-            readyButton.onClick.RemoveListener(HandleReadyClicked);
             startButton.onClick.RemoveListener(HandleStartClicked);
-            leaveButton.onClick.RemoveListener(HandleLeaveClicked);
-            changeModeButton.onClick.RemoveListener(HandleChangeModeClicked);
             if (roomClientController != null)
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
                 roomClientController.RoomLeft -= HandleRoomLeft;
                 roomClientController.MatchStarting -= HandleMatchStarting;
             }
+            changeMode.onClick.RemoveListener(HandleOpenChangeMode);
+            confirmModeButton.onClick.RemoveListener(HandleConfirmChangeMode);
+            cancelModeButton.onClick.RemoveListener(HandleCancelChangeMode);
         }
 
         private void HandleRoomStateChanged(
@@ -65,73 +74,43 @@ namespace TrollArena.Client.UI.Room
             if (snapshot == null)
                 return;
 
-            roomIdText.text =
-                $"ROOM: {snapshot.RoomId}";
+            roomIdText.text =$"ROOM CODE: {snapshot.RoomId}";
 
-            switch (snapshot.GameMode)
+            gameModeText.text = snapshot.GameMode switch
             {
-                case GameMode.FFA:
-                    gameModeDropdown.SetValueWithoutNotify(0);
-                    break;
-
-                case GameMode.TEAM_2V2:
-                    gameModeDropdown.SetValueWithoutNotify(1);
-                    break;
-            }
-
-            roomStateText.text =
-                $"STATE: {snapshot.RoomState}";
-
+                GameMode.FFA => "FFA",
+                GameMode.TEAM_2V2 => "2 VS 2", _ => snapshot.GameMode.ToString()
+            };
             UpdatePlayers(snapshot);
         }
 
         private void UpdatePlayers(
             RoomStateSnapshot snapshot)
         {
-            StringBuilder builder = new StringBuilder();
-
-            builder.AppendLine(
-                $"PLAYERS {snapshot.Players.Length}/4"
-            );
-
-            if(!roomClientController.TryGetLocalClientId(out ulong clientId))
+            if (!roomClientController.TryGetLocalClientId(out ulong localClientId))
             {
                 return;
             }
-
-            foreach (RoomPlayerSnapshot player in snapshot.Players)
+            foreach (LobbyPlayerSlotUI slot in playerSlots)
             {
-                builder.Append(player.PlayerId);
-
-                if (player.ClientId == snapshot.HostClientId)
-                {
-                    builder.Append("  [HOST]");
-                }
-
-                if (player.ClientId == clientId)
-                {
-                    builder.Append("  [YOU]");
-                }
-
-                builder.Append(
-                    player.IsReady
-                        ? "  READY"
-                        : "  NOT READY"
-                );
-
-                if(snapshot.GameMode == GameMode.TEAM_2V2)
-                {
-                    builder.Append(player.PlayerTeam);
-                }
-
-                builder.AppendLine();
+                slot.Clear();
             }
+            for (int i = 0; i < snapshot.Players.Length && i < playerSlots.Length; i++)
+            {
+                RoomPlayerSnapshot player = snapshot.Players[i];
 
-            playersText.text = builder.ToString();
+                bool isHost = player.ClientId == snapshot.HostClientId;
+
+                bool isLocalPlayer = player.ClientId == localClientId;
+
+                playerSlots[i].SetPlayer(
+                    player.PlayerId,
+                    player.IsReady,
+                    isHost,
+                    isLocalPlayer
+                );
+            }
         }
-
-        
-
         private void HandleReadyClicked()
         {
             if (roomClientController == null)
@@ -154,31 +133,11 @@ namespace TrollArena.Client.UI.Room
             roomClientController.LeaveRoom();
         }
 
-        private void HandleChangeModeClicked()
+        private void HandleConfirmChangeMode()
         {
             if (roomClientController == null) return;
-
-            GameMode gameMode;
-
-            switch (gameModeDropdown.value)
-            {
-                case 0:
-                    gameMode = GameMode.FFA;
-                    break;
-
-                case 1:
-                    gameMode = GameMode.TEAM_2V2;
-                    break;
-
-                default:
-                    Debug.LogWarning(
-                        $"[LOBBY UI] Invalid game mode. " +
-                        $"DropdownValue={gameModeDropdown.value}"
-                    );
-                    return;
-            }
-
-            roomClientController.ChangeGameMode(gameMode);
+            roomClientController.ChangeGameMode(selectedGameMode);
+            changeGameModeCanvas.SetActive(false);
         }
 
         private void HandleRoomLeft()
@@ -192,6 +151,26 @@ namespace TrollArena.Client.UI.Room
         {
             //ClientSceneManager.Instance.ShowGameplay();
             ClientSceneManager.Instance.ShowTestScene();
+        }
+
+        private void HandleOpenChangeMode()
+        {
+            changeGameModeCanvas.SetActive(true);
+        }
+
+        private void HandleCancelChangeMode()
+        {
+            changeGameModeCanvas.SetActive(false);
+        }
+
+        public void SelectFFA()
+        {
+            selectedGameMode = GameMode.FFA;
+        }
+
+        public void Select2V2()
+        {
+            selectedGameMode = GameMode.TEAM_2V2;
         }
     }
 }

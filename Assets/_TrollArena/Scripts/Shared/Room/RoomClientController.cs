@@ -205,7 +205,6 @@ namespace TrollArena.Shared.Room
                 $"[ROOM CLIENT] Set ready requested. " +
                 $"IsReady={!roomPlayer.IsReady}"
             );
-
             networkRoomClient.SetPlayerReadyRpc(!roomPlayer.IsReady);
         }
 
