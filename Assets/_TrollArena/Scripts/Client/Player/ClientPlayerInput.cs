@@ -33,6 +33,9 @@ namespace TrollArena.Client.Player
         private void Update()
         {
             if (!IsOwner || !IsSpawned) return;
+            if (NetworkManager.Singleton == null) return;
+            if (!NetworkManager.Singleton.IsClient) return;
+            if (!NetworkManager.Singleton.IsConnectedClient) return;
             if (mainCamera == null)
                 return;
             Vector2 input = inputActions.Player.Move.ReadValue<Vector2>();
