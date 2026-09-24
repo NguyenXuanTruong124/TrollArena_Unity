@@ -176,8 +176,8 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleMatchStarting()
         {
-            //ClientSceneManager.Instance.ShowGameplay();
-            ClientSceneManager.Instance.ShowTestScene();
+            ClientSceneManager.Instance.ShowGameplay();
+            //ClientSceneManager.Instance.ShowTestScene();
         }
 
         private void HandleOpenChangeMode()
