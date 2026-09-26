@@ -10,7 +10,7 @@ namespace TrollArena.Client.Network
     public class ClientMultiplayerBootstrap : MonoBehaviour
     {
         [Header("Server Connection")]
-        [SerializeField] private string serverAddress = "127.0.0.1";
+        [SerializeField] private string serverAddress = "34.142.191.52";
         [SerializeField] private int serverPort = 7777;
 
         [Header("Coonection Payload")]

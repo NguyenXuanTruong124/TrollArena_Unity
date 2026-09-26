@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Net.Sockets;
 using System.Text;
 using TMPro;
 using TrollArena.Client.Scene;
@@ -30,6 +31,8 @@ namespace TrollArena.Client.UI.Room
         [SerializeField] private Button cancelModeButton;
         [SerializeField] private Button ffaModeButton;
         [SerializeField] private Button team2V2ModeButton;
+        [SerializeField] private GameObject ffaSelectedVisual;
+        [SerializeField] private GameObject team2V2SelectedVisual;
 
         [SerializeField] private CanvasGroup lobbyCanvasGroup;
 
@@ -177,12 +180,14 @@ namespace TrollArena.Client.UI.Room
         private void HandleMatchStarting()
         {
             ClientSceneManager.Instance.ShowGameplay();
-            //ClientSceneManager.Instance.ShowTestScene();
+           // ClientSceneManager.Instance.ShowTestScene();
         }
 
         private void HandleOpenChangeMode()
         {
             changeGameModeCanvas.SetActive(true);
+            ffaSelectedVisual.SetActive(true);
+            team2V2SelectedVisual.SetActive(false);
             lobbyCanvasGroup.interactable = false;
             lobbyCanvasGroup.blocksRaycasts = false;
             lobbyCanvasGroup.alpha = 0.5f;
@@ -199,11 +204,15 @@ namespace TrollArena.Client.UI.Room
         public void SelectFFA()
         {
             selectedGameMode = GameMode.FFA;
+            ffaSelectedVisual.SetActive(true);
+            team2V2SelectedVisual.SetActive(false);
         }
 
         public void Select2V2()
         {
             selectedGameMode = GameMode.TEAM_2V2;
+            ffaSelectedVisual.SetActive(false);
+            team2V2SelectedVisual.SetActive(true);
         }
     }
 }

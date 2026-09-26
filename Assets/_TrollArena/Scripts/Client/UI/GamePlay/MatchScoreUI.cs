@@ -18,6 +18,7 @@ namespace TrollArena.Client.UI
         private Dictionary<ulong, MatchPlayerScoreSlotUI> matchPlayers= new();
         private Dictionary<PlayerTeam, MatchTeamScoreSlotUI> teamPlayers= new();
         private bool initMap;
+        
 
         private void OnEnable()
         {

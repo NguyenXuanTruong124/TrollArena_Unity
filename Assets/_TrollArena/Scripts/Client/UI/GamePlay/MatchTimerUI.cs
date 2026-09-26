@@ -1,6 +1,7 @@
 using TMPro;
 using TrollArena.Client.Network;
 using TrollArena.Shared.Room;
+using Unity.VisualScripting;
 using UnityEngine;
 
 namespace TrollArena.Client.UI
@@ -29,6 +30,7 @@ namespace TrollArena.Client.UI
             }
             this.matchEndTime = matchEndTime;
             hasMatchEndTime = true;
+            matchTimerText.GameObject().SetActive(true);
         }
 
         private void OnDisable()
@@ -38,6 +40,7 @@ namespace TrollArena.Client.UI
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
             }
+            matchTimerText.GameObject().SetActive(false);
         }
 
         private void OnDestroy()

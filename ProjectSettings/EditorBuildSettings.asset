@@ -17,7 +17,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/_TrollArena/Scenes/Lobby/Lobby.unity
     guid: 3300326304b8eba4e80621696ba21349
-  - enabled: 1
+  - enabled: 0
     path: Assets/_TrollArena/Scenes/Test/TestScene.unity
     guid: 1f656cef0f6105d448c403539b3eead7
   - enabled: 1
