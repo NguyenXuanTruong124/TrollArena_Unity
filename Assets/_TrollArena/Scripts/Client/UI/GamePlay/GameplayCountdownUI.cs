@@ -11,9 +11,10 @@ namespace TrollArena.Client.UI
         [SerializeField] private TMP_Text countdownText;
         private RoomClientController roomClientController;
         private NetworkTimeProvider networkTimeProvider;
+        [SerializeField] private GameObject playerPanel;
         private double matchStartTime;
         private bool isFinished;
-
+        [SerializeField] private GameObject map;
         private void OnEnable()
         {
             if (RoomClientController.Instance == null) return;
@@ -26,6 +27,8 @@ namespace TrollArena.Client.UI
             }
             this.matchStartTime = matchStartTime;
             isFinished = false;
+            playerPanel.SetActive(false);
+            map.SetActive(false);
         }
 
         private void Update()
@@ -43,6 +46,8 @@ namespace TrollArena.Client.UI
                 isFinished = true;
                 countdownText.text = "GO";
                 StartCoroutine(HideCountdownAfterDelay());
+                playerPanel.SetActive(true);
+                map.SetActive(true);
             }
         }
 

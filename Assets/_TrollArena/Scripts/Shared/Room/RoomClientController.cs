@@ -190,6 +190,7 @@ namespace TrollArena.Shared.Room
                 return;
             }
             if (currentRoomState == null || currentRoomState.Players == null) return;
+            
             RoomPlayerSnapshot roomPlayer = null;
             foreach(RoomPlayerSnapshot roomPlayerSnapshot in currentRoomState.Players)
             {
@@ -205,7 +206,7 @@ namespace TrollArena.Shared.Room
                 $"[ROOM CLIENT] Set ready requested. " +
                 $"IsReady={!roomPlayer.IsReady}"
             );
-
+            if (currentRoomState.HostClientId == networkRoomClient.OwnerClientId) return;
             networkRoomClient.SetPlayerReadyRpc(!roomPlayer.IsReady);
         }
 

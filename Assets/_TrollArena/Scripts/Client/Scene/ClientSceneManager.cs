@@ -42,6 +42,9 @@ namespace TrollArena.Client.Scene
             if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
             {
                 SceneManager.UnloadSceneAsync(LOBBY_SCENE);
+            } else if(SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
+            {
+                SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
             }
         }
 
