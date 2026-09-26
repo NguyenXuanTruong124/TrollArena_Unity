@@ -226,7 +226,7 @@ MonoBehaviour:
   RotationMaxInterpolationTime: 0.1
   ScaleLerpSmoothing: 1
   ScaleMaxInterpolationTime: 0.1
-  AuthorityMode: 1
+  AuthorityMode: 0
   TickSyncChildren: 0
   UseUnreliableDeltas: 1
   SyncPositionX: 1
@@ -274,6 +274,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Player.ClientPlayerInput
   ShowTopMostFoldoutHeaderGroup: 1
+  moveSpeed: 5
+  rotationSpeed: 12
+  gravity: -9.81
+  groundedVelocity: -2
 --- !u!114 &5828364173858590116
 MonoBehaviour:
   m_ObjectHideFlags: 0
