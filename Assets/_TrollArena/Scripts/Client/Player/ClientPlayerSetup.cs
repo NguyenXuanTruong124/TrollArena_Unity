@@ -13,6 +13,9 @@ namespace TrollArena.Client.Player
         [SerializeField] private Transform cameraTarget;
 
         public Transform CameraTarget => cameraTarget;
+        [SerializeField] private Transform visualTarget;
+
+        public Transform VisualTarget => visualTarget;
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();

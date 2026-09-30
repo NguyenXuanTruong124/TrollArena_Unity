@@ -30332,7 +30332,6 @@ GameObject:
   - component: {fileID: 1370395221}
   - component: {fileID: 1370395220}
   - component: {fileID: 1370395223}
-  - component: {fileID: 1370395225}
   - component: {fileID: 1370395224}
   m_Layer: 0
   m_Name: Main Camera
@@ -30414,7 +30413,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 33.29, y: 8.703, z: 0.009}
 --- !u!114 &1370395223
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -30491,24 +30490,6 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   CustomBlends: {fileID: 0}
---- !u!114 &1370395225
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1370395219}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 73acb5cb7350b934fa36a19c4e2cb878, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Camera.TpsCameraController
-  cameraTransform: {fileID: 108615237}
-  distance: 5
-  height: 1.5
-  sensitivity: 0.15
-  minPitch: -30
-  maxPitch: 60
 --- !u!1 &1377171261
 GameObject:
   m_ObjectHideFlags: 0
