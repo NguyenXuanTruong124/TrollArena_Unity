@@ -153,7 +153,7 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""Ready"",
+                    ""name"": ""EquipSlotE"",
                     ""type"": ""Button"",
                     ""id"": ""d503ad39-9b43-44ba-9d68-9701052e087d"",
                     ""expectedControlType"": """",
@@ -163,7 +163,7 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""StartGame"",
+                    ""name"": ""EquipSlotQ"",
                     ""type"": ""Button"",
                     ""id"": ""7c46f38a-9661-4361-99cc-473a14f22a47"",
                     ""expectedControlType"": """",
@@ -307,11 +307,11 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                 {
                     ""name"": """",
                     ""id"": ""46f733cb-5327-420d-a491-1c1efc488de9"",
-                    ""path"": ""<Keyboard>/r"",
+                    ""path"": ""<Keyboard>/e"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""Ready"",
+                    ""action"": ""EquipSlotE"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -322,14 +322,14 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""StartGame"",
+                    ""action"": ""EquipSlotQ"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
                 {
                     ""name"": """",
                     ""id"": ""a1c7c7e2-deff-4cd5-8644-d24e91bbcb99"",
-                    ""path"": ""<Keyboard>/e"",
+                    ""path"": ""<Keyboard>/f"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
@@ -361,8 +361,8 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         m_Player_Room = m_Player.FindAction("Room", throwIfNotFound: true);
         m_Player_JoinRoom = m_Player.FindAction("JoinRoom", throwIfNotFound: true);
         m_Player_LeaveRoom = m_Player.FindAction("LeaveRoom", throwIfNotFound: true);
-        m_Player_Ready = m_Player.FindAction("Ready", throwIfNotFound: true);
-        m_Player_StartGame = m_Player.FindAction("StartGame", throwIfNotFound: true);
+        m_Player_EquipSlotE = m_Player.FindAction("EquipSlotE", throwIfNotFound: true);
+        m_Player_EquipSlotQ = m_Player.FindAction("EquipSlotQ", throwIfNotFound: true);
         m_Player_Interact = m_Player.FindAction("Interact", throwIfNotFound: true);
         m_Player_UseItem = m_Player.FindAction("UseItem", throwIfNotFound: true);
     }
@@ -451,8 +451,8 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
     private readonly InputAction m_Player_Room;
     private readonly InputAction m_Player_JoinRoom;
     private readonly InputAction m_Player_LeaveRoom;
-    private readonly InputAction m_Player_Ready;
-    private readonly InputAction m_Player_StartGame;
+    private readonly InputAction m_Player_EquipSlotE;
+    private readonly InputAction m_Player_EquipSlotQ;
     private readonly InputAction m_Player_Interact;
     private readonly InputAction m_Player_UseItem;
     /// <summary>
@@ -491,13 +491,13 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         /// </summary>
         public InputAction @LeaveRoom => m_Wrapper.m_Player_LeaveRoom;
         /// <summary>
-        /// Provides access to the underlying input action "Player/Ready".
+        /// Provides access to the underlying input action "Player/EquipSlotE".
         /// </summary>
-        public InputAction @Ready => m_Wrapper.m_Player_Ready;
+        public InputAction @EquipSlotE => m_Wrapper.m_Player_EquipSlotE;
         /// <summary>
-        /// Provides access to the underlying input action "Player/StartGame".
+        /// Provides access to the underlying input action "Player/EquipSlotQ".
         /// </summary>
-        public InputAction @StartGame => m_Wrapper.m_Player_StartGame;
+        public InputAction @EquipSlotQ => m_Wrapper.m_Player_EquipSlotQ;
         /// <summary>
         /// Provides access to the underlying input action "Player/Interact".
         /// </summary>
@@ -550,12 +550,12 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
             @LeaveRoom.started += instance.OnLeaveRoom;
             @LeaveRoom.performed += instance.OnLeaveRoom;
             @LeaveRoom.canceled += instance.OnLeaveRoom;
-            @Ready.started += instance.OnReady;
-            @Ready.performed += instance.OnReady;
-            @Ready.canceled += instance.OnReady;
-            @StartGame.started += instance.OnStartGame;
-            @StartGame.performed += instance.OnStartGame;
-            @StartGame.canceled += instance.OnStartGame;
+            @EquipSlotE.started += instance.OnEquipSlotE;
+            @EquipSlotE.performed += instance.OnEquipSlotE;
+            @EquipSlotE.canceled += instance.OnEquipSlotE;
+            @EquipSlotQ.started += instance.OnEquipSlotQ;
+            @EquipSlotQ.performed += instance.OnEquipSlotQ;
+            @EquipSlotQ.canceled += instance.OnEquipSlotQ;
             @Interact.started += instance.OnInteract;
             @Interact.performed += instance.OnInteract;
             @Interact.canceled += instance.OnInteract;
@@ -591,12 +591,12 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
             @LeaveRoom.started -= instance.OnLeaveRoom;
             @LeaveRoom.performed -= instance.OnLeaveRoom;
             @LeaveRoom.canceled -= instance.OnLeaveRoom;
-            @Ready.started -= instance.OnReady;
-            @Ready.performed -= instance.OnReady;
-            @Ready.canceled -= instance.OnReady;
-            @StartGame.started -= instance.OnStartGame;
-            @StartGame.performed -= instance.OnStartGame;
-            @StartGame.canceled -= instance.OnStartGame;
+            @EquipSlotE.started -= instance.OnEquipSlotE;
+            @EquipSlotE.performed -= instance.OnEquipSlotE;
+            @EquipSlotE.canceled -= instance.OnEquipSlotE;
+            @EquipSlotQ.started -= instance.OnEquipSlotQ;
+            @EquipSlotQ.performed -= instance.OnEquipSlotQ;
+            @EquipSlotQ.canceled -= instance.OnEquipSlotQ;
             @Interact.started -= instance.OnInteract;
             @Interact.performed -= instance.OnInteract;
             @Interact.canceled -= instance.OnInteract;
@@ -686,19 +686,19 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnLeaveRoom(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "Ready" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "EquipSlotE" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnReady(InputAction.CallbackContext context);
+        void OnEquipSlotE(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "StartGame" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "EquipSlotQ" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnStartGame(InputAction.CallbackContext context);
+        void OnEquipSlotQ(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Interact" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

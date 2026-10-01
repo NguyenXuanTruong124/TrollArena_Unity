@@ -67,7 +67,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "Ready",
+                    "name": "EquipSlotE",
                     "type": "Button",
                     "id": "d503ad39-9b43-44ba-9d68-9701052e087d",
                     "expectedControlType": "",
@@ -77,7 +77,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "StartGame",
+                    "name": "EquipSlotQ",
                     "type": "Button",
                     "id": "7c46f38a-9661-4361-99cc-473a14f22a47",
                     "expectedControlType": "",
@@ -221,11 +221,11 @@
                 {
                     "name": "",
                     "id": "46f733cb-5327-420d-a491-1c1efc488de9",
-                    "path": "<Keyboard>/r",
+                    "path": "<Keyboard>/e",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Ready",
+                    "action": "EquipSlotE",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -236,14 +236,14 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "StartGame",
+                    "action": "EquipSlotQ",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "a1c7c7e2-deff-4cd5-8644-d24e91bbcb99",
-                    "path": "<Keyboard>/e",
+                    "path": "<Keyboard>/f",
                     "interactions": "",
                     "processors": "",
                     "groups": "",

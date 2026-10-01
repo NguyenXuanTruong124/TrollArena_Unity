@@ -1,3 +1,4 @@
+using TrollArena.Client.Combat;
 using TrollArena.Shared.Item;
 using Unity.Netcode;
 using UnityEngine;
@@ -7,10 +8,8 @@ namespace TrollArena.Client.Item
     public class ClientItemUse : NetworkBehaviour
     {
         private TrollArenaInputActions inputActions;
-
         private NetworkPlayerItemUse itemUse;
-
-        private Transform mainCamera;
+        private ClientAimController aimController;
 
         private void Awake()
         {
@@ -19,6 +18,9 @@ namespace TrollArena.Client.Item
 
             itemUse =
                 GetComponent<NetworkPlayerItemUse>();
+
+            aimController =
+                GetComponent<ClientAimController>();
         }
 
         public override void OnNetworkSpawn()
@@ -29,12 +31,6 @@ namespace TrollArena.Client.Item
                 return;
 
             inputActions.Player.Enable();
-
-            if (UnityEngine.Camera.main != null)
-            {
-                mainCamera =
-                    UnityEngine.Camera.main.transform;
-            }
         }
 
         private void Update()
@@ -47,17 +43,15 @@ namespace TrollArena.Client.Item
             {
                 return;
             }
-            Debug.Log("[ITEM USE CLIENT] UseItem pressed");
 
-            Vector3 aimDirection =
-                mainCamera != null
-                    ? mainCamera.forward
-                    : transform.forward;
-            Debug.Log(
-        $"[ITEM USE CLIENT] Sending RPC. Aim={aimDirection}"
-    );
+            if (aimController == null)
+                return;
+
+            Vector3 aimPoint =
+                aimController.GetAimPoint();
+
             itemUse.UseEquippedItemRpc(
-                aimDirection
+                aimPoint
             );
         }
 
