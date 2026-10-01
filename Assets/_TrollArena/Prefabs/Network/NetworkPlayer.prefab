@@ -41,16 +41,21 @@ GameObject:
   m_Component:
   - component: {fileID: 4877699559992782864}
   - component: {fileID: 3983737646114657144}
-  - component: {fileID: 562783095294281750}
   - component: {fileID: 33413752712411087}
+  - component: {fileID: 562783095294281750}
   - component: {fileID: 8801537122272787000}
+  - component: {fileID: 2710350796597819224}
+  - component: {fileID: -2775235308273732356}
+  - component: {fileID: 2296142010464187816}
+  - component: {fileID: -7125591468407450861}
+  - component: {fileID: 7101551755791916181}
   - component: {fileID: 7529657427323129334}
   - component: {fileID: 5828364173858590116}
-  - component: {fileID: 2710350796597819224}
-  - component: {fileID: 7101551755791916181}
   - component: {fileID: 6766206849913840494}
   - component: {fileID: 7747380524522078309}
   - component: {fileID: 5006894942588523668}
+  - component: {fileID: 1341883995518219842}
+  - component: {fileID: 5755359726814735048}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Player
@@ -102,6 +107,19 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &33413752712411087
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b2c29f769e286e4f8570904c2fa97f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.NetworkPlayer
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &562783095294281750
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -192,19 +210,6 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
---- !u!114 &33413752712411087
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5178375855961511870}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6b2c29f769e286e4f8570904c2fa97f8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.NetworkPlayer
-  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &8801537122272787000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -218,6 +223,94 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.NetworkPlayerMovement
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!143 &2710350796597819224
+CharacterController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Height: 2
+  m_Radius: 0.5
+  m_SlopeLimit: 45
+  m_StepOffset: 0.3
+  m_SkinWidth: 0.08
+  m_MinMoveDistance: 0.001
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &-2775235308273732356
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 22cb2f07bae14a44c9199813988956cc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Item.NetworkPlayerInventory
+  ShowTopMostFoldoutHeaderGroup: 1
+  EquippedItem:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+--- !u!114 &2296142010464187816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73bb77ec7724cc54b9731ac0fd945ef0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Item.NetworkPlayerItemInteraction
+  ShowTopMostFoldoutHeaderGroup: 1
+  pickupDistance: 2.5
+--- !u!114 &-7125591468407450861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a130d9423ee81fb4185c7cefa5edcfc1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Item.NetworkPlayerItemUse
+  ShowTopMostFoldoutHeaderGroup: 1
+  bombPrefab: {fileID: 0}
+  bombSpawnDistance: 1.5
+--- !u!114 &7101551755791916181
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2b721663b1693fe4e880e5f36994502a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.PlayerMovementSimulation
+  moveSpeed: 5
+  rotationSpeed: 12
+  gravity: -9.81
+  groundedVelocity: -2
 --- !u!114 &7529657427323129334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -247,47 +340,6 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   cameraTarget: {fileID: 6623014243038755804}
   visualTarget: {fileID: 4877699559992782864}
---- !u!143 &2710350796597819224
-CharacterController:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5178375855961511870}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Height: 2
-  m_Radius: 0.5
-  m_SlopeLimit: 45
-  m_StepOffset: 0.3
-  m_SkinWidth: 0.08
-  m_MinMoveDistance: 0.001
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &7101551755791916181
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5178375855961511870}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2b721663b1693fe4e880e5f36994502a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.PlayerMovementSimulation
-  moveSpeed: 5
-  rotationSpeed: 12
-  gravity: -9.81
-  groundedVelocity: -2
 --- !u!114 &6766206849913840494
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -333,6 +385,34 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   interpolationDelay: 0.15
   maxBufferSize: 64
+  maxExtrapolationTime: 0.1
+--- !u!114 &1341883995518219842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 387c0ab9d55b48643a968478ac3e4f39, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Item.ClientItemInteraction
+  ShowTopMostFoldoutHeaderGroup: 1
+  detectionRadius: 2.5
+--- !u!114 &5755359726814735048
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1486cd353469c54989c7266af264550, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Item.ClientItemUse
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &8222897210221665370
 GameObject:
   m_ObjectHideFlags: 0

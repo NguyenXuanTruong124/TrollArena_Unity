@@ -97,10 +97,20 @@ namespace TrollArena.Client.UI.Room
             if (roomClientController.TryGetLocalClientId(out ulong localClientId))
             {
                 bool isHost = localClientId == snapshot.HostClientId;
-
+                Debug.Log(
+        $"[LOBBY UI] " +
+        $"Local={localClientId}, " +
+        $"Host={snapshot.HostClientId}, " +
+        $"IsHost={isHost}"
+    );
                 changeMode.gameObject.SetActive(isHost);
                 startButton.gameObject.SetActive(isHost);
                 readyButton.gameObject.SetActive(!isHost);
+                Debug.Log(
+       $"[LOBBY UI] " +
+       $"Start={startButton.gameObject.activeSelf}, " +
+       $"Ready={readyButton.gameObject.activeSelf}"
+   );
             }
             foreach (RoomPlayerSnapshot player in snapshot.Players) 
             {
@@ -127,7 +137,7 @@ namespace TrollArena.Client.UI.Room
                 RoomPlayerSnapshot player = snapshot.Players[i];
 
                 bool isHost = player.ClientId == snapshot.HostClientId;
-
+                
                 bool isLocalPlayer = player.ClientId == localClientId;
 
                 playerSlots[i].SetPlayer(

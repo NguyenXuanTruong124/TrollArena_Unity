@@ -87,9 +87,19 @@
                     "priority": 0
                 },
                 {
-                    "name": "ChangeMode",
+                    "name": "Interact",
                     "type": "Button",
                     "id": "ee521a6d-bb9c-4e20-b166-7d0ee3bf200b",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "UseItem",
+                    "type": "Button",
+                    "id": "86a5f815-aabb-41f9-9f83-a07019c18eed",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -237,7 +247,18 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "ChangeMode",
+                    "action": "Interact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "213bf894-501b-444a-a36b-ff0df905865c",
+                    "path": "<Mouse>/leftButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "UseItem",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
