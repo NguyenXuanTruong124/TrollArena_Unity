@@ -49,6 +49,7 @@ GameObject:
   - component: {fileID: 2296142010464187816}
   - component: {fileID: -7125591468407450861}
   - component: {fileID: 7101551755791916181}
+  - component: {fileID: 4640920328103652490}
   - component: {fileID: 7529657427323129334}
   - component: {fileID: 5828364173858590116}
   - component: {fileID: 6766206849913840494}
@@ -295,6 +296,8 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   bombPrefab: {fileID: 0}
   bombSpawnDistance: 1.5
+  bombThrowForce: 10
+  bombUpwardForce: 3
 --- !u!114 &7101551755791916181
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -311,6 +314,25 @@ MonoBehaviour:
   rotationSpeed: 12
   gravity: -9.81
   groundedVelocity: -2
+--- !u!114 &4640920328103652490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 564ab83df0e576a4e996e449a7dd795a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.NetworkPlayerHealth
+  ShowTopMostFoldoutHeaderGroup: 1
+  maxHealth: 100
+  Health:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 100
 --- !u!114 &7529657427323129334
 MonoBehaviour:
   m_ObjectHideFlags: 0
