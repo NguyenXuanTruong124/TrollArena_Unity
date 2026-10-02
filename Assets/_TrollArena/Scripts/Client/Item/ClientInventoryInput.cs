@@ -1,4 +1,5 @@
 using TrollArena.Shared.Item;
+using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -9,11 +10,13 @@ namespace TrollArena.Client.Item
     {
         private TrollArenaInputActions inputActions;
         private NetworkPlayerInventory inventory;
+        private NetworkPlayerState playerState;
 
         private void Awake()
         {
             inputActions = new TrollArenaInputActions();
             inventory = GetComponent<NetworkPlayerInventory>();
+            playerState = GetComponent<NetworkPlayerState>();
         }
 
         public override void OnNetworkSpawn()
@@ -34,7 +37,10 @@ namespace TrollArena.Client.Item
         {
             if (!IsOwner || !IsSpawned)
                 return;
-
+            if (playerState != null &&playerState.IsStunned.Value)
+            {
+                return;
+            }
             if (inputActions.Player.EquipSlotQ.WasPressedThisFrame())
             {
                 Debug.Log("[INVENTORY INPUT] Q pressed");

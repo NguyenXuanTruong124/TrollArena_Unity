@@ -41,7 +41,15 @@ namespace TrollArena.Client.Player
         public void ReceiveInputCommand(MovementInputCommand inputCommand)
         {
             inputPendings.Add(inputCommand);
-            float speedMultiplier = playerState != null ? playerState.MovementSpeedMultiplier.Value : 1f;
+            float speedMultiplier = 1f;
+
+            if (playerState != null)
+            {
+                speedMultiplier =
+                    playerState.IsStunned.Value
+                        ? 0f
+                        : playerState.MovementSpeedMultiplier.Value;
+            }
             simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, speedMultiplier);
             predictedStates.Add(
         new PredictedMovementState(
@@ -91,7 +99,15 @@ namespace TrollArena.Client.Player
                 serverMovementState.Rotation,
                 serverMovementState.VerticalVelocity
             );
-            float speedMultiplier = playerState != null ? playerState.MovementSpeedMultiplier.Value : 1f;
+            float speedMultiplier = 1f;
+
+            if (playerState != null)
+            {
+                speedMultiplier =
+                    playerState.IsStunned.Value
+                        ? 0f
+                        : playerState.MovementSpeedMultiplier.Value;
+            }
             foreach (MovementInputCommand input in inputPendings)
             {
                 simulation.Simulate(
