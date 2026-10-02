@@ -12,11 +12,13 @@ namespace TrollArena.Client.Player
         private List<MovementInputCommand> inputPendings;
         private List<PredictedMovementState> predictedStates;
         private const float ReconciliationThreshold = 0.05f;
+        private NetworkPlayerState playerState;
 
 
         private void Awake()
         {
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
+            playerState = GetComponent<NetworkPlayerState>();
             inputPendings = new();
             predictedStates = new();
         }
@@ -39,7 +41,16 @@ namespace TrollArena.Client.Player
         public void ReceiveInputCommand(MovementInputCommand inputCommand)
         {
             inputPendings.Add(inputCommand);
-            simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime);
+            float speedMultiplier = 1f;
+
+            if (playerState != null)
+            {
+                speedMultiplier =
+                    playerState.IsStunned.Value
+                        ? 0f
+                        : playerState.MovementSpeedMultiplier.Value;
+            }
+            simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, speedMultiplier);
             predictedStates.Add(
         new PredictedMovementState(
             inputCommand.Sequence,
@@ -52,12 +63,10 @@ namespace TrollArena.Client.Player
         {
             uint ack = serverMovementState.LastProcessedInputSequence;
 
-            // Xóa input server đã xử lý
             inputPendings.RemoveAll(
                 input => input.Sequence <= ack
             );
 
-            // Tính predicted position tương ứng ACK
             int predictedIndex = predictedStates.FindIndex(
                 state => state.sequence == ack
             );
@@ -76,7 +85,6 @@ namespace TrollArena.Client.Player
                 state => state.sequence <= ack
             );
 
-            // Prediction đang đủ chính xác -> KHÔNG đụng transform
             if (error <= ReconciliationThreshold)
             {
                 return;
@@ -86,19 +94,26 @@ namespace TrollArena.Client.Player
                 $"[RECONCILE] ACK={ack}, Error={error:F4}"
             );
 
-            // Sai đủ lớn mới correction
             simulation.ApplyState(
                 serverMovementState.Position,
                 serverMovementState.Rotation,
                 serverMovementState.VerticalVelocity
             );
+            float speedMultiplier = 1f;
 
-            // Replay input server chưa xử lý
+            if (playerState != null)
+            {
+                speedMultiplier =
+                    playerState.IsStunned.Value
+                        ? 0f
+                        : playerState.MovementSpeedMultiplier.Value;
+            }
             foreach (MovementInputCommand input in inputPendings)
             {
                 simulation.Simulate(
                     input.Input,
-                    input.DeltaTime
+                    input.DeltaTime,
+                    speedMultiplier
                 );
             }
         }

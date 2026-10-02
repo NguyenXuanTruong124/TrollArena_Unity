@@ -66,15 +66,6 @@ namespace TrollArena.Client.Player
             {
                 double arrivalInterval =
                     now - lastSnapshotReceiveTime;
-
-                if (arrivalInterval > 0.1)
-                {
-                    Debug.LogWarning(
-       $"[SNAPSHOT SPIKE] " +
-       $"Arrival={arrivalInterval * 1000:F1}ms, " +
-       $"ServerDelta={GetServerDelta(snapshot) * 1000:F1}ms"
-   );
-                }
             }
 
             lastSnapshotReceiveTime = now;
@@ -224,13 +215,6 @@ namespace TrollArena.Client.Player
             if (frameDelta > maxFrameDelta)
                 maxFrameDelta = frameDelta;
 
-            if (frameDelta > 0.05f)
-            {
-                Debug.LogWarning(
-                    $"[CLIENT FRAME STALL] " +
-                    $"Delta={frameDelta * 1000f:F1}ms"
-                );
-            }
         }
     }
 }
