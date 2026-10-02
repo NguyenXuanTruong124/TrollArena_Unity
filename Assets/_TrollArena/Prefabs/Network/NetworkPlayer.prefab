@@ -400,6 +400,21 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
+  MovementSpeedMultiplier:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 1
+  IsSlowed:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  IsStunned:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!114 &8801537122272787000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -500,6 +515,12 @@ MonoBehaviour:
   iceGunRange: 20
   iceGunDamage: 15
   iceGunOriginHeight: 1.2
+  iceGunSpeedMultiplier: 0.35
+  iceGunSlowDuration: 5
+  placedTrapPrefab: {fileID: 923126084845822898, guid: 0967e5d7c55eff0479bbb36a2e7194e2, type: 3}
+  trapPlacementDistance: 3
+  trapRaycastHeight: 2
+  trapRaycastDistance: 5
 --- !u!114 &7101551755791916181
 MonoBehaviour:
   m_ObjectHideFlags: 0
