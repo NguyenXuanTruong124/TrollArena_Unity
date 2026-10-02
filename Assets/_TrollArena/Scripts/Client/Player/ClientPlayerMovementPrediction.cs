@@ -42,53 +42,35 @@ namespace TrollArena.Client.Player
         {
             inputPendings.Add(inputCommand);
             float speedMultiplier = 1f;
-
+            bool canJump = true;
             if (playerState != null)
             {
-                speedMultiplier =
-                    playerState.IsStunned.Value
-                        ? 0f
-                        : playerState.MovementSpeedMultiplier.Value;
+                bool isStunned = playerState.IsStunned.Value;
+                speedMultiplier = playerState.IsStunned.Value ? 0f : playerState.MovementSpeedMultiplier.Value;
+                canJump = !isStunned;
             }
-            simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, speedMultiplier);
-            predictedStates.Add(
-        new PredictedMovementState(
-            inputCommand.Sequence,
-            transform.position
-        )
-    );
+            simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, speedMultiplier, inputCommand.JumpPressed && canJump);
+            predictedStates.Add(new PredictedMovementState( inputCommand.Sequence, transform.position));
         }
 
         private void HandlePendingInputs(ServerMovementState serverMovementState)
         {
             uint ack = serverMovementState.LastProcessedInputSequence;
 
-            inputPendings.RemoveAll(
-                input => input.Sequence <= ack
-            );
+            inputPendings.RemoveAll(input => input.Sequence <= ack);
 
-            int predictedIndex = predictedStates.FindIndex(
-                state => state.sequence == ack
-            );
+            int predictedIndex = predictedStates.FindIndex(state => state.sequence == ack);
 
             float error = 0f;
 
             if (predictedIndex >= 0)
             {
-                error = Vector3.Distance(
-                    predictedStates[predictedIndex].position,
-                    serverMovementState.Position
-                );
+                error = Vector3.Distance(predictedStates[predictedIndex].position, serverMovementState.Position);
             }
 
-            predictedStates.RemoveAll(
-                state => state.sequence <= ack
-            );
+            predictedStates.RemoveAll(state => state.sequence <= ack);
 
-            if (error <= ReconciliationThreshold)
-            {
-                return;
-            }
+            if (error <= ReconciliationThreshold) return;
 
             Debug.Log(
                 $"[RECONCILE] ACK={ack}, Error={error:F4}"
@@ -103,18 +85,11 @@ namespace TrollArena.Client.Player
 
             if (playerState != null)
             {
-                speedMultiplier =
-                    playerState.IsStunned.Value
-                        ? 0f
-                        : playerState.MovementSpeedMultiplier.Value;
+                speedMultiplier = playerState.IsStunned.Value ? 0f : playerState.MovementSpeedMultiplier.Value;
             }
             foreach (MovementInputCommand input in inputPendings)
             {
-                simulation.Simulate(
-                    input.Input,
-                    input.DeltaTime,
-                    speedMultiplier
-                );
+                simulation.Simulate(input.Input, input.DeltaTime, speedMultiplier);
             }
         }
     }

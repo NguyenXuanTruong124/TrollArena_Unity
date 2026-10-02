@@ -57,7 +57,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "LeaveRoom",
+                    "name": "Jump",
                     "type": "Button",
                     "id": "3b46cabf-bbf5-47d7-80b8-5db835b82196",
                     "expectedControlType": "",
@@ -210,11 +210,11 @@
                 {
                     "name": "",
                     "id": "30f74858-7428-44d7-8318-a6c229fb1ea5",
-                    "path": "<Keyboard>/l",
+                    "path": "<Keyboard>/space",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "LeaveRoom",
+                    "action": "Jump",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
