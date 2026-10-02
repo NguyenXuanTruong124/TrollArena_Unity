@@ -11,22 +11,19 @@ namespace TrollArena.Client.Player
         private TrollArenaInputActions inputActions;
         private Transform mainCamera;
 
-        private const float MovementTickRate = 60f;
-        private const float MovementTickDeltaTime = 1f / MovementTickRate;
-
         private float movementAccumulator;
         private uint nextInputSequence;
+
+        private bool jumpBuffered;
 
         [SerializeField]
         private ClientPlayerMovementPrediction movementPrediction;
 
         private void Awake()
         {
-            networkPlayerMovement =
-                GetComponent<NetworkPlayerMovement>();
+            networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
 
-            inputActions =
-                new TrollArenaInputActions();
+            inputActions = new TrollArenaInputActions();
         }
 
         public override void OnNetworkSpawn()
@@ -43,8 +40,18 @@ namespace TrollArena.Client.Player
 
             inputActions.Player.Enable();
 
+            inputActions.Player.Jump.performed +=
+                HandleJumpPerformed;
+
             nextInputSequence = 0;
             movementAccumulator = 0f;
+            jumpBuffered = false;
+        }
+
+        private void HandleJumpPerformed(
+            UnityEngine.InputSystem.InputAction.CallbackContext context)
+        {
+            jumpBuffered = true;
         }
 
         private void Update()
@@ -70,28 +77,31 @@ namespace TrollArena.Client.Player
             movementAccumulator +=
                 Time.unscaledDeltaTime;
 
-            while (movementAccumulator >= MovementConstants.TickDeltaTime)
+            while (movementAccumulator >=
+                   MovementConstants.TickDeltaTime)
             {
                 movementAccumulator -=
                     MovementConstants.TickDeltaTime;
 
+                bool jumpPressed =
+                    jumpBuffered;
+
+                jumpBuffered = false;
+
                 SimulateMovementTick(
-                    movementInput
+                    movementInput,
+                    jumpPressed
                 );
             }
         }
 
         private Vector2 ReadMovementInput()
         {
-            Vector2 input =
-                inputActions.Player.Move
-                    .ReadValue<Vector2>();
+            Vector2 input = inputActions.Player.Move.ReadValue<Vector2>();
 
-            Vector3 cameraForward =
-                mainCamera.forward;
+            Vector3 cameraForward = mainCamera.forward;
 
-            Vector3 cameraRight =
-                mainCamera.right;
+            Vector3 cameraRight = mainCamera.right;
 
             cameraForward.y = 0f;
             cameraRight.y = 0f;
@@ -99,38 +109,22 @@ namespace TrollArena.Client.Player
             cameraForward.Normalize();
             cameraRight.Normalize();
 
-            Vector3 worldDirection =
-                cameraForward * input.y +
-                cameraRight * input.x;
+            Vector3 worldDirection = cameraForward * input.y + cameraRight * input.x;
 
-            worldDirection =
-                Vector3.ClampMagnitude(
-                    worldDirection,
-                    1f
-                );
+            worldDirection = Vector3.ClampMagnitude(worldDirection, 1f);
 
-            Vector2 movementInput =
-                new Vector2(
-                    worldDirection.x,
-                    worldDirection.z
-                );
+            Vector2 movementInput = new Vector2(worldDirection.x, worldDirection.z);
 
-            if (inputActions.Player
-                .TestInvalidMovement
-                .IsPressed())
+            if (inputActions.Player.TestInvalidMovement.IsPressed())
             {
-                movementInput =
-                    new Vector2(
-                        float.NaN,
-                        1f
-                    );
+                movementInput = new Vector2(float.NaN, 1f);
             }
-
             return movementInput;
         }
 
         private void SimulateMovementTick(
-            Vector2 movementInput)
+            Vector2 movementInput,
+            bool jumpPressed)
         {
             nextInputSequence++;
 
@@ -138,18 +132,17 @@ namespace TrollArena.Client.Player
                 new MovementInputCommand(
                     nextInputSequence,
                     movementInput,
-                    MovementConstants.TickDeltaTime
+                    MovementConstants.TickDeltaTime,
+                    jumpPressed
                 );
-
-            // Predict ngay trên client
             movementPrediction.ReceiveInputCommand(
                 command
             );
 
-            // Gửi cùng command cho authoritative server
             networkPlayerMovement
                 .SubmitMovementInputRpc(
                     movementInput,
+                    jumpPressed,
                     nextInputSequence
                 );
         }
@@ -162,10 +155,14 @@ namespace TrollArena.Client.Player
                 return;
             }
 
+            inputActions.Player.Jump.performed -=
+                HandleJumpPerformed;
+
             inputActions.Player.Disable();
 
             nextInputSequence = 0;
             movementAccumulator = 0f;
+            jumpBuffered = false;
 
             base.OnNetworkDespawn();
         }
