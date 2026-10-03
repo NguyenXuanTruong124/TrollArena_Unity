@@ -1,6 +1,7 @@
 using System;
 using TrollArena.Client.Player;
 using TrollArena.Shared.Gift;
+using TrollArena.Shared.Player;
 using UnityEngine;
 
 namespace TrollArena.Client.Gift
@@ -10,11 +11,20 @@ namespace TrollArena.Client.Gift
         private void OnTriggerEnter(Collider other)
         {
             Debug.Log($"[GIFT CLIENT] Trigger entered: {other.name}");
-            if (!other.CompareTag("Player"))
+            NetworkPlayer player = other.GetComponentInParent<NetworkPlayer>();
+
+            if (player == null)
             {
-                Debug.Log("Khong co tag player");
+                Debug.Log(
+                    $"[GIFT] No NetworkPlayer found. " +
+                    $"Collider={other.name}"
+                );
                 return;
             }
+
+            Debug.Log(
+                $"[GIFT] Player detected: {player.name}"
+            );
             ClientPlayerSetup clientPlayerSetup = other.GetComponentInParent<ClientPlayerSetup>();
             if (clientPlayerSetup == null)
             {
