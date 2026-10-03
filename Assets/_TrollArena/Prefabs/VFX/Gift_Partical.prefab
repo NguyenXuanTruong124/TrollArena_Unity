@@ -12,7 +12,7 @@ GameObject:
   - component: {fileID: 5571667750214305540}
   - component: {fileID: 6085663230614988160}
   m_Layer: 0
-  m_Name: Item_Glow_Particles
+  m_Name: Gift_Partical
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
