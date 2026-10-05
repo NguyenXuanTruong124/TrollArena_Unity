@@ -5631,7 +5631,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &467713958
 RectTransform:
   m_ObjectHideFlags: 0
@@ -13217,7 +13217,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 21.718, y: -6.609}
+  m_AnchoredPosition: {x: 21.717987, y: -6.609001}
   m_SizeDelta: {x: -247.394, y: -96.314}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1206336501
@@ -13430,7 +13430,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 16.997, y: -8.499}
+  m_AnchoredPosition: {x: 16.99701, y: -8.499001}
   m_SizeDelta: {x: -256.837, y: -96.314}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1263040599
