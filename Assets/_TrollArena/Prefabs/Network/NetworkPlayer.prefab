@@ -236,6 +236,7 @@ GameObject:
   - component: {fileID: -7125591468407450861}
   - component: {fileID: 7101551755791916181}
   - component: {fileID: 4640920328103652490}
+  - component: {fileID: 6435720604995858638}
   - component: {fileID: 7529657427323129334}
   - component: {fileID: 5828364173858590116}
   - component: {fileID: 6766206849913840494}
@@ -247,6 +248,7 @@ GameObject:
   - component: {fileID: 5676299654488694233}
   - component: {fileID: 4051190220028879798}
   - component: {fileID: 4384438332331367120}
+  - component: {fileID: 4177191869590374280}
   m_Layer: 0
   m_Name: NetworkPlayer
   m_TagString: Player
@@ -558,6 +560,34 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 100
+--- !u!114 &6435720604995858638
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2db3e32d6c851134f995e8692079a3ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.NetworkPlayerStamina
+  ShowTopMostFoldoutHeaderGroup: 1
+  currentStamina:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 100
+  availableStamina:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 100
+  isExhausted:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!114 &7529657427323129334
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -717,9 +747,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4275a77985f5eeb4cbef6a5e035abfac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Player.ClientPlayerAnimator
+  ShowTopMostFoldoutHeaderGroup: 1
   animator: {fileID: 8561605896123028323}
   movementSimulation: {fileID: 7101551755791916181}
   movementThreshold: 0.05
+  remoteMovementThreshold: 0.01
+  remoteMovementGraceTime: 0.15
+--- !u!114 &4177191869590374280
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5178375855961511870}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7276c340cd2d636499fe75d7d6bc8aac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Player.LocalPlayerHudBinder
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &6236115726130328068
 GameObject:
   m_ObjectHideFlags: 0
