@@ -13,12 +13,13 @@ namespace TrollArena.Client.Player
         private List<PredictedMovementState> predictedStates;
         private const float ReconciliationThreshold = 0.05f;
         private NetworkPlayerState playerState;
-
+        private NetworkPlayerStamina playerStamina;
 
         private void Awake()
         {
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
             playerState = GetComponent<NetworkPlayerState>();
+            playerStamina = GetComponent<NetworkPlayerStamina>();
             inputPendings = new();
             predictedStates = new();
         }
@@ -35,21 +36,28 @@ namespace TrollArena.Client.Player
             if(!IsOwner ) return;
             networkPlayerMovement.ServerMovementStateReceived -= HandlePendingInputs;
             inputPendings.Clear();
+            predictedStates.Clear();
             base.OnNetworkDespawn();
         }
 
         public void ReceiveInputCommand(MovementInputCommand inputCommand)
         {
             inputPendings.Add(inputCommand);
-            float speedMultiplier = 1f;
-            bool canJump = true;
+            float stateSpeedMultiplier = 1f;
+            bool isStunned = false;
+            bool hasStamina = false;
             if (playerState != null)
             {
-                bool isStunned = playerState.IsStunned.Value;
-                speedMultiplier = playerState.IsStunned.Value ? 0f : playerState.MovementSpeedMultiplier.Value;
-                canJump = !isStunned;
+                isStunned = playerState.IsStunned.Value;
+                stateSpeedMultiplier = isStunned ? 0f : playerState.MovementSpeedMultiplier.Value;
             }
-            simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, speedMultiplier, inputCommand.JumpPressed && canJump);
+            if(playerStamina != null)
+            {
+                hasStamina = playerStamina.HasStamina;
+            }
+            bool jumpPressed = inputCommand.JumpPressed && !isStunned;
+            MovementSpeedRule.ApplyMovementSpeedRule(inputCommand.Input, inputCommand.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
+            simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, finalSpeedMultiplier, jumpPressed);
             predictedStates.Add(new PredictedMovementState( inputCommand.Sequence, transform.position));
         }
 
@@ -81,15 +89,23 @@ namespace TrollArena.Client.Player
                 serverMovementState.Rotation,
                 serverMovementState.VerticalVelocity
             );
-            float speedMultiplier = 1f;
-
+            float stateSpeedMultiplier = 1f;
+            bool isStunned = false;
+            bool hasStamina = false;
             if (playerState != null)
             {
-                speedMultiplier = playerState.IsStunned.Value ? 0f : playerState.MovementSpeedMultiplier.Value;
+                isStunned = playerState.IsStunned.Value;
+                stateSpeedMultiplier = isStunned ? 0f : playerState.MovementSpeedMultiplier.Value;
+            }
+            if(playerStamina != null)
+            {
+                hasStamina = playerStamina.HasStamina;
             }
             foreach (MovementInputCommand input in inputPendings)
             {
-                simulation.Simulate(input.Input, input.DeltaTime, speedMultiplier);
+                bool jumPressed = !isStunned && input.JumpPressed;
+                MovementSpeedRule.ApplyMovementSpeedRule(input.Input, input.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
+                simulation.Simulate(input.Input, input.DeltaTime, finalSpeedMultiplier, jumPressed);
             }
         }
     }

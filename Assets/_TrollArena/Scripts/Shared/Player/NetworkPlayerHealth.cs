@@ -6,6 +6,7 @@ namespace TrollArena.Shared.Player
     public class NetworkPlayerHealth : NetworkBehaviour
     {
         [SerializeField] private int maxHealth = 100;
+        public int MaxHealth => maxHealth;
 
         public NetworkVariable<int> Health =
             new(
