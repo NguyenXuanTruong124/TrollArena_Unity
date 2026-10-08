@@ -12,11 +12,14 @@ namespace TrollArena.Client.Player
         private List<MovementInputCommand> inputPendings;
         private List<PredictedMovementState> predictedStates;
         private const float ReconciliationThreshold = 0.05f;
-
+        private NetworkPlayerState playerState;
+        private NetworkPlayerStamina playerStamina;
 
         private void Awake()
         {
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
+            playerState = GetComponent<NetworkPlayerState>();
+            playerStamina = GetComponent<NetworkPlayerStamina>();
             inputPendings = new();
             predictedStates = new();
         }
@@ -33,73 +36,76 @@ namespace TrollArena.Client.Player
             if(!IsOwner ) return;
             networkPlayerMovement.ServerMovementStateReceived -= HandlePendingInputs;
             inputPendings.Clear();
+            predictedStates.Clear();
             base.OnNetworkDespawn();
         }
 
         public void ReceiveInputCommand(MovementInputCommand inputCommand)
         {
             inputPendings.Add(inputCommand);
-            simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime);
-            predictedStates.Add(
-        new PredictedMovementState(
-            inputCommand.Sequence,
-            transform.position
-        )
-    );
+            float stateSpeedMultiplier = 1f;
+            bool isStunned = false;
+            bool hasStamina = false;
+            if (playerState != null)
+            {
+                isStunned = playerState.IsStunned.Value;
+                stateSpeedMultiplier = isStunned ? 0f : playerState.MovementSpeedMultiplier.Value;
+            }
+            if(playerStamina != null)
+            {
+                hasStamina = playerStamina.HasStamina;
+            }
+            bool jumpPressed = inputCommand.JumpPressed && !isStunned;
+            MovementSpeedRule.ApplyMovementSpeedRule(inputCommand.Input, inputCommand.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
+            simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, finalSpeedMultiplier, jumpPressed);
+            predictedStates.Add(new PredictedMovementState( inputCommand.Sequence, transform.position));
         }
 
         private void HandlePendingInputs(ServerMovementState serverMovementState)
         {
             uint ack = serverMovementState.LastProcessedInputSequence;
 
-            // Xóa input server đã xử lý
-            inputPendings.RemoveAll(
-                input => input.Sequence <= ack
-            );
+            inputPendings.RemoveAll(input => input.Sequence <= ack);
 
-            // Tính predicted position tương ứng ACK
-            int predictedIndex = predictedStates.FindIndex(
-                state => state.sequence == ack
-            );
+            int predictedIndex = predictedStates.FindIndex(state => state.sequence == ack);
 
             float error = 0f;
 
             if (predictedIndex >= 0)
             {
-                error = Vector3.Distance(
-                    predictedStates[predictedIndex].position,
-                    serverMovementState.Position
-                );
+                error = Vector3.Distance(predictedStates[predictedIndex].position, serverMovementState.Position);
             }
 
-            predictedStates.RemoveAll(
-                state => state.sequence <= ack
-            );
+            predictedStates.RemoveAll(state => state.sequence <= ack);
 
-            // Prediction đang đủ chính xác -> KHÔNG đụng transform
-            if (error <= ReconciliationThreshold)
-            {
-                return;
-            }
+            if (error <= ReconciliationThreshold) return;
 
             Debug.Log(
                 $"[RECONCILE] ACK={ack}, Error={error:F4}"
             );
 
-            // Sai đủ lớn mới correction
             simulation.ApplyState(
                 serverMovementState.Position,
                 serverMovementState.Rotation,
                 serverMovementState.VerticalVelocity
             );
-
-            // Replay input server chưa xử lý
+            float stateSpeedMultiplier = 1f;
+            bool isStunned = false;
+            bool hasStamina = false;
+            if (playerState != null)
+            {
+                isStunned = playerState.IsStunned.Value;
+                stateSpeedMultiplier = isStunned ? 0f : playerState.MovementSpeedMultiplier.Value;
+            }
+            if(playerStamina != null)
+            {
+                hasStamina = playerStamina.HasStamina;
+            }
             foreach (MovementInputCommand input in inputPendings)
             {
-                simulation.Simulate(
-                    input.Input,
-                    input.DeltaTime
-                );
+                bool jumPressed = !isStunned && input.JumpPressed;
+                MovementSpeedRule.ApplyMovementSpeedRule(input.Input, input.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
+                simulation.Simulate(input.Input, input.DeltaTime, finalSpeedMultiplier, jumPressed);
             }
         }
     }

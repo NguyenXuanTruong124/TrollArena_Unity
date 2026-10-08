@@ -47,7 +47,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "JoinRoom",
+                    "name": "Sprint",
                     "type": "Button",
                     "id": "0ff09e5a-b4ad-4dd3-9172-660d439765bc",
                     "expectedControlType": "",
@@ -57,7 +57,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "LeaveRoom",
+                    "name": "Jump",
                     "type": "Button",
                     "id": "3b46cabf-bbf5-47d7-80b8-5db835b82196",
                     "expectedControlType": "",
@@ -67,7 +67,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "Ready",
+                    "name": "EquipSlotE",
                     "type": "Button",
                     "id": "d503ad39-9b43-44ba-9d68-9701052e087d",
                     "expectedControlType": "",
@@ -77,7 +77,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "StartGame",
+                    "name": "EquipSlotQ",
                     "type": "Button",
                     "id": "7c46f38a-9661-4361-99cc-473a14f22a47",
                     "expectedControlType": "",
@@ -87,9 +87,19 @@
                     "priority": 0
                 },
                 {
-                    "name": "ChangeMode",
+                    "name": "Interact",
                     "type": "Button",
                     "id": "ee521a6d-bb9c-4e20-b166-7d0ee3bf200b",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "UseItem",
+                    "type": "Button",
+                    "id": "86a5f815-aabb-41f9-9f83-a07019c18eed",
                     "expectedControlType": "",
                     "processors": "",
                     "interactions": "",
@@ -189,33 +199,33 @@
                 {
                     "name": "",
                     "id": "e7132c23-6a59-432e-95fd-9100e356cad1",
-                    "path": "<Keyboard>/j",
+                    "path": "<Keyboard>/shift",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "JoinRoom",
+                    "action": "Sprint",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "30f74858-7428-44d7-8318-a6c229fb1ea5",
-                    "path": "<Keyboard>/l",
+                    "path": "<Keyboard>/space",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "LeaveRoom",
+                    "action": "Jump",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "46f733cb-5327-420d-a491-1c1efc488de9",
-                    "path": "<Keyboard>/r",
+                    "path": "<Keyboard>/e",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Ready",
+                    "action": "EquipSlotE",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -226,18 +236,29 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "StartGame",
+                    "action": "EquipSlotQ",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "a1c7c7e2-deff-4cd5-8644-d24e91bbcb99",
-                    "path": "<Keyboard>/e",
+                    "path": "<Keyboard>/f",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "ChangeMode",
+                    "action": "Interact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "213bf894-501b-444a-a36b-ff0df905865c",
+                    "path": "<Mouse>/leftButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "UseItem",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
