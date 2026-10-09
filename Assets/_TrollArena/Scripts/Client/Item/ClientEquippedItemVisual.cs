@@ -25,27 +25,14 @@ namespace TrollArena.Client.Item
 
             if (inventory == null)
             {
-                Debug.LogError(
-                    "[ITEM VISUAL] NetworkPlayerInventory not found."
-                );
                 return;
             }
 
-            inventory.EquippedSlot.OnValueChanged +=
-                HandleEquippedSlotChanged;
-
-            inventory.SlotQItem.OnValueChanged +=
-                HandleItemChanged;
-
-            inventory.SlotEItem.OnValueChanged +=
-                HandleItemChanged;
+            inventory.EquippedSlot.OnValueChanged += HandleEquippedSlotChanged;
+            inventory.SlotQItem.OnValueChanged += HandleItemChanged;
+            inventory.SlotEItem.OnValueChanged += HandleItemChanged;
 
             RefreshVisual();
-
-            Debug.Log(
-                $"[ITEM VISUAL] Initialized. " +
-                $"Player={OwnerClientId}"
-            );
         }
 
         private void HandleEquippedSlotChanged(

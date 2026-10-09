@@ -1,60 +1,88 @@
-using System;
 using TrollArena.Client.Player;
 using TrollArena.Shared.Gift;
-using TrollArena.Shared.Player;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace TrollArena.Client.Gift
 {
     public class ClientGiftPickupTrigger : MonoBehaviour
     {
+        private NetworkScoringGift gift;
+        private ClientPlayerSetup localPlayer;
+
+        private bool playerInRange;
+
+        private void Awake()
+        {
+            gift = GetComponent<NetworkScoringGift>();
+        }
+
         private void OnTriggerEnter(Collider other)
         {
-            Debug.Log($"[GIFT CLIENT] Trigger entered: {other.name}");
-            NetworkPlayer player = other.GetComponentInParent<NetworkPlayer>();
+            ClientPlayerSetup player =
+                other.GetComponentInParent<ClientPlayerSetup>();
 
-            if (player == null)
-            {
-                Debug.Log(
-                    $"[GIFT] No NetworkPlayer found. " +
-                    $"Collider={other.name}"
-                );
+            if (player == null || !player.IsOwner)
                 return;
-            }
 
-            Debug.Log(
-                $"[GIFT] Player detected: {player.name}"
-            );
-            ClientPlayerSetup clientPlayerSetup = other.GetComponentInParent<ClientPlayerSetup>();
-            if (clientPlayerSetup == null)
-            {
-                Debug.Log("Client player setup null");
-                return;
-            }
+            localPlayer = player;
+            playerInRange = true;
+            PickupPromptUI.Instance?.Show(this);
+        }
 
-            if (!clientPlayerSetup.IsOwner)
-            {
+        private void OnTriggerExit(Collider other)
+        {
+            ClientPlayerSetup player =
+                other.GetComponentInParent<ClientPlayerSetup>();
+
+            if (player == null || player != localPlayer)
                 return;
-            }
+
+            playerInRange = false;
+            localPlayer = null;
+            PickupPromptUI.Instance?.Hide(this);
+        }
+
+        private void Update()
+        {
+            if (!playerInRange || localPlayer == null)
+                return;
+
+            if (gift == null ||
+                !gift.IsSpawned ||
+                gift.GiftInstanceId.Value <= 0)
+                return;
+
+            if (Keyboard.current == null ||
+                !Keyboard.current.fKey.wasPressedThisFrame)
+                return;
 
             if (GiftNetworkBridgeProvider.GiftNetworkBridge == null)
-            {
-                Debug.Log("Gift network bridge null");
                 return;
-            }
-            NetworkScoringGift networkScoringGift = GetComponent<NetworkScoringGift>();
-            if (networkScoringGift == null)
-            {
-                Debug.Log("Network scoring gift null");
-                return;
-            }
-            if (networkScoringGift.GiftInstanceId.Value <= 0)
-            {
-                Debug.Log("Instance Id invalid");
-                return; 
-            }
-            GiftNetworkBridgeProvider.GiftNetworkBridge.PickupGiftRequestRpc(networkScoringGift.GiftInstanceId.Value);
+            Debug.Log(
+    $"[GIFT PICKUP DEBUG] " +
+    $"GiftId={gift.GiftInstanceId.Value} | " +
+    $"GiftType={gift.GiftType.Value}"
+);
+            GiftNetworkBridgeProvider.GiftNetworkBridge
+                .PickupGiftRequestRpc(gift.GiftInstanceId.Value);
 
+            Debug.Log(
+                $"[GIFT PICKUP] F pressed | GiftId={gift.GiftInstanceId.Value}"
+            );
         }
+
+        private void OnDisable()
+        {
+            PickupPromptUI.Instance?.Hide(this);
+            playerInRange = false;
+            localPlayer = null;
+        }
+
+        public bool CanPickup =>
+            playerInRange &&
+            localPlayer != null &&
+            gift != null &&
+            gift.IsSpawned;
     }
 }

@@ -11,16 +11,14 @@ namespace TrollArena.Client.Item
 
         private TrollArenaInputActions inputActions;
 
-        private NetworkPlayerItemInteraction
-            itemInteraction;
+        private NetworkPlayerItemInteraction itemInteraction;
+        private NetworkWorldItem nearbyItem;
 
         private void Awake()
         {
-            inputActions =
-                new TrollArenaInputActions();
+            inputActions = new TrollArenaInputActions();
 
-            itemInteraction =
-                GetComponent<NetworkPlayerItemInteraction>();
+            itemInteraction = GetComponent<NetworkPlayerItemInteraction>();
         }
 
         public override void OnNetworkSpawn()
@@ -37,7 +35,7 @@ namespace TrollArena.Client.Item
         {
             if (!IsOwner || !IsSpawned)
                 return;
-
+            UpdateNearbyItem();
             if (!inputActions.Player.Interact
                     .WasPressedThisFrame())
             {
@@ -92,8 +90,9 @@ namespace TrollArena.Client.Item
 
         public override void OnNetworkDespawn()
         {
-            if (IsOwner)
-                inputActions.Player.Disable();
+            PickupPromptUI.Instance?.Hide(this);
+            nearbyItem = null;
+            if (IsOwner) inputActions.Player.Disable();
 
             base.OnNetworkDespawn();
         }
@@ -101,6 +100,48 @@ namespace TrollArena.Client.Item
         private void OnDestroy()
         {
             inputActions?.Dispose();
+        }
+
+        private void UpdateNearbyItem()
+        {
+            Collider[] hits = Physics.OverlapSphere(
+                transform.position,
+                detectionRadius
+            );
+
+            NetworkWorldItem nearest = null;
+            float nearestDistance = float.MaxValue;
+
+            foreach (Collider hit in hits)
+            {
+                NetworkWorldItem item =
+                    hit.GetComponentInParent<NetworkWorldItem>();
+
+                if (item == null || !item.IsSpawned)
+                    continue;
+
+                float distance = Vector3.Distance(
+                    transform.position,
+                    item.transform.position
+                );
+
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearest = item;
+                }
+            }
+
+            if (nearbyItem == nearest)
+                return;
+
+            if (nearbyItem != null)
+                PickupPromptUI.Instance?.Hide(this);
+
+            nearbyItem = nearest;
+
+            if (nearbyItem != null)
+                PickupPromptUI.Instance?.Show(this);
         }
     }
 }

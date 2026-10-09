@@ -1,5 +1,5 @@
-using TrollArena.Client.Player;
-using TrollArena.Shared.Player;
+﻿using TrollArena.Client.Player;
+using TrollArena.Shared.Combat;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -7,53 +7,174 @@ namespace TrollArena.Client.Camera
 {
     public class ClientCameraController : MonoBehaviour
     {
+        [Header("Camera")]
         [SerializeField] private CinemachineCamera cinemachineCamera;
-
         [SerializeField] private Transform cameraTarget;
         [SerializeField] private float sensitivity = 0.1f;
         [SerializeField] private float minPitch = -30f;
         [SerializeField] private float maxPitch = 60f;
-        [SerializeField]private float targetHeight = 1.5f;
+        [SerializeField] private float targetHeight = 1.5f;
+
+        [Header("Camera Shake")]
+        [SerializeField]
+        private CinemachineBasicMultiChannelPerlin cameraNoise;
+
+        [SerializeField] private float defaultShakeIntensity = 2f;
+        [SerializeField] private float defaultShakeDuration = 0.35f;
+
         private TrollArenaInputActions inputActions;
 
         private float yaw;
         private float pitch;
 
+        private float shakeTimer;
+        private float shakeDuration;
+        private float shakeIntensity;
+
         private void Awake()
         {
             inputActions = new TrollArenaInputActions();
+
+            if (cameraNoise == null && cinemachineCamera != null)
+            {
+                cameraNoise =
+                    cinemachineCamera.GetComponent<
+                        CinemachineBasicMultiChannelPerlin>();
+            }
+
+            if (cameraNoise != null)
+                cameraNoise.AmplitudeGain = 0f;
         }
 
         private void OnEnable()
         {
             inputActions.Player.Enable();
+
+            BombCameraShakeReceiver.CameraShakeRequested += Shake;
         }
 
         private void OnDisable()
         {
             inputActions.Player.Disable();
+
+            BombCameraShakeReceiver.CameraShakeRequested -= Shake;
+
+            shakeTimer = 0f;
+
+            if (cameraNoise != null)
+                cameraNoise.AmplitudeGain = 0f;
         }
+
+        private void Update()
+        {
+            if (shakeTimer <= 0f)
+                return;
+
+            shakeTimer = Mathf.Max(
+                0f,
+                shakeTimer - Time.deltaTime
+            );
+
+            float normalizedTime =
+                shakeDuration > 0f
+                    ? shakeTimer / shakeDuration
+                    : 0f;
+
+            // Rung mạnh lúc đầu, giảm dần về 0.
+            float strength = normalizedTime * normalizedTime;
+
+            if (cameraNoise != null)
+            {
+                cameraNoise.AmplitudeGain =
+                    shakeIntensity * strength;
+            }
+        }
+
         private void LateUpdate()
         {
-            ClientPlayerSetup localPlayer = LocalPlayerProvider.LocalPlayer;
+            ClientPlayerSetup localPlayer =
+                LocalPlayerProvider.LocalPlayer;
 
-            if (localPlayer == null) return;
-            //Transform playerTransform = localPlayer.transform;
+            if (localPlayer == null ||
+                cameraTarget == null ||
+                cinemachineCamera == null)
+            {
+                return;
+            }
+
             Transform visualTarget = localPlayer.VisualTarget;
-            if (visualTarget == null) return;
-            cameraTarget.position = visualTarget.position + Vector3.up * targetHeight;
-            Vector2 lookInput = inputActions.Player.Look.ReadValue<Vector2>();
+
+            if (visualTarget == null)
+                return;
+
+            cameraTarget.position =
+                visualTarget.position +
+                Vector3.up * targetHeight;
+
+            Vector2 lookInput =
+                inputActions.Player.Look.ReadValue<Vector2>();
+
             yaw += lookInput.x * sensitivity;
             pitch -= lookInput.y * sensitivity;
 
-            pitch = Mathf.Clamp(pitch, minPitch, maxPitch);
+            pitch = Mathf.Clamp(
+                pitch,
+                minPitch,
+                maxPitch
+            );
 
-            cameraTarget.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            cameraTarget.rotation =
+                Quaternion.Euler(pitch, yaw, 0f);
+
             if (cinemachineCamera.Target.TrackingTarget != cameraTarget)
             {
-                cinemachineCamera.Target.TrackingTarget = cameraTarget;
+                cinemachineCamera.Target.TrackingTarget =
+                    cameraTarget;
+
                 Debug.Log("[CAMERA] Following local player.");
             }
+        }
+
+        public void Shake()
+        {
+            Shake(
+                defaultShakeIntensity,
+                defaultShakeDuration
+            );
+        }
+
+        public void Shake(float intensity, float duration)
+        {
+            if (cameraNoise == null ||
+                intensity <= 0f ||
+                duration <= 0f)
+            {
+                return;
+            }
+
+            if (shakeTimer > 0f)
+            {
+                float currentIntensity =
+                    shakeIntensity *
+                    Mathf.Pow(shakeTimer / shakeDuration, 2f);
+
+                intensity = Mathf.Max(
+                    intensity,
+                    currentIntensity
+                );
+            }
+
+            shakeIntensity = intensity;
+            shakeDuration = duration;
+            shakeTimer = duration;
+
+            cameraNoise.AmplitudeGain = intensity;
+
+            Debug.Log(
+                $"[CAMERA SHAKE] Started | " +
+                $"Intensity={intensity:F2} | " +
+                $"Duration={duration:F2}"
+            );
         }
     }
 }

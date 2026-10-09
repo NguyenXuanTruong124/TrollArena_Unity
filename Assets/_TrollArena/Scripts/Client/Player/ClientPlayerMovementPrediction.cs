@@ -63,18 +63,20 @@ namespace TrollArena.Client.Player
 
         private void HandlePendingInputs(ServerMovementState serverMovementState)
         {
+            if (playerState != null && !playerState.IsAlive.Value) return;
             uint ack = serverMovementState.LastProcessedInputSequence;
 
             inputPendings.RemoveAll(input => input.Sequence <= ack);
 
             int predictedIndex = predictedStates.FindIndex(state => state.sequence == ack);
 
-            float error = 0f;
-
-            if (predictedIndex >= 0)
+            if (predictedIndex < 0)
             {
-                error = Vector3.Distance(predictedStates[predictedIndex].position, serverMovementState.Position);
+                predictedStates.RemoveAll(state => state.sequence <= ack);
+                return;
             }
+
+            float error = Vector3.Distance(predictedStates[predictedIndex].position, serverMovementState.Position);
 
             predictedStates.RemoveAll(state => state.sequence <= ack);
 
@@ -107,6 +109,12 @@ namespace TrollArena.Client.Player
                 MovementSpeedRule.ApplyMovementSpeedRule(input.Input, input.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
                 simulation.Simulate(input.Input, input.DeltaTime, finalSpeedMultiplier, jumPressed);
             }
+        }
+        public void ResetForRespawn(Vector3 position, Quaternion rotation)
+        {
+            inputPendings.Clear();
+            predictedStates.Clear();
+            simulation.ApplyState(position, rotation, 0f);
         }
     }
 }   
