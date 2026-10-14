@@ -1,3 +1,4 @@
+using TrollArena.Shared.Combat;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -128,7 +129,7 @@ namespace TrollArena.Shared.Item
                     shooterClientId)
                 {
                     targetState.ServerApplySlow(slowMultiplier, slowDuration);
-
+                    CombatVfxNetwork.Instance?.ServerPlayPlayerHit(hit.point);
                     Debug.Log(
                         $"[ICE PROJECTILE] " +
                         $"Shooter={shooterClientId}, " +

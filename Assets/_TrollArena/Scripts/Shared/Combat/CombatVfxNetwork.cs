@@ -1,3 +1,4 @@
+using TrollArena.Client.Audio;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -42,6 +43,7 @@ namespace TrollArena.Shared.Combat
         {
             Debug.Log($"[VFX RPC] Bomb explosion received at {position}");
             CombatVfxEvents.RaiseBombExplosion(position);
+            AudioManager.Instance?.PlayBombExplosion(position);
         }
 
         [Rpc(SendTo.ClientsAndHost)]
@@ -49,6 +51,34 @@ namespace TrollArena.Shared.Combat
         {
             Debug.Log($"[VFX RPC] Player hit received at {position}");
             CombatVfxEvents.RaisePlayerHit(position);
+        }
+
+        public void ServerPlayGunFire(Vector3 position)
+        {
+            if (!IsServer)
+                return;
+
+            GunFireRpc(position);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void GunFireRpc(Vector3 position)
+        {
+            AudioManager.Instance?.PlayGunFire(position);
+        }
+
+        public void ServerPlayPlayerDeath(Vector3 position)
+        {
+            if (!IsServer)
+                return;
+
+            PlayerDeathRpc(position);
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void PlayerDeathRpc(Vector3 position)
+        {
+            AudioManager.Instance?.PlayPlayerDeath(position);
         }
     }
 }

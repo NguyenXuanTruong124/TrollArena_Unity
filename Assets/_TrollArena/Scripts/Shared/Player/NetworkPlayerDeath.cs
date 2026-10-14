@@ -1,3 +1,5 @@
+using System;
+using TrollArena.Shared.Combat;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -10,7 +12,7 @@ namespace TrollArena.Shared.Player
     {
         private NetworkPlayerHealth health;
         private NetworkPlayerState playerState;
-
+        public event Action<ulong> ServerPlayerDied;
         private void Awake()
         {
             health = GetComponent<NetworkPlayerHealth>();
@@ -34,12 +36,10 @@ namespace TrollArena.Shared.Player
         private void HandleServerDied(NetworkPlayerHealth deadPlayer)
         {
             if (!IsServer || !playerState.IsAlive.Value) return;
-
             playerState.IsAlive.Value = false;
-
-            Debug.Log(
-                $"[PLAYER DEATH] ClientId={OwnerClientId} died."
-            );
+            ServerPlayerDied?.Invoke(OwnerClientId);
+            Vector3 deathPosition = transform.position;
+            CombatVfxNetwork.Instance?.ServerPlayPlayerDeath(deathPosition);
         }
     }
 }

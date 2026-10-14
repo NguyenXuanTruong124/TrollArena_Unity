@@ -40,10 +40,6 @@ namespace TrollArena.Shared.Player
             if (!IsServer) return;
 
             Health.Value = MaxHealth;
-
-            Debug.Log(
-                $"[PLAYER HEALTH] Restored full HP | ClientId={OwnerClientId} | HP={Health.Value}"
-            );
         }
     }
 }
