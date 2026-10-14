@@ -1,4 +1,5 @@
-﻿using TrollArena.Shared.Item;
+﻿using TrollArena.Client.Audio;
+using TrollArena.Shared.Item;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -34,11 +35,6 @@ namespace TrollArena.Client.UI
 
             if (!inventory.IsSpawned || !inventory.IsOwner)
             {
-                Debug.LogWarning(
-        $"[ITEM HUD] BLOCK 2 - " +
-        $"IsSpawned={inventory.IsSpawned}, " +
-        $"IsOwner={inventory.IsOwner}"
-    );
                 inventory = null;
                 ClearUI();
                 return;
@@ -109,12 +105,6 @@ namespace TrollArena.Client.UI
                 UpdateSlot(slotQIcon, previousQ);
                 UpdateSlot(slotEIcon, previousE);
 
-                Debug.Log(
-                    $"[INVENTORY HUD] Connected | " +
-                    $"Owner={inventory.OwnerClientId} | " +
-                    $"Q={previousQ} | E={previousE}"
-                );
-
                 return;
             }
         }
@@ -134,11 +124,6 @@ namespace TrollArena.Client.UI
             {
                 sprite = PickupIconDatabase.Instance.GetItemIcon(itemType);
             }
-            Debug.Log(
-        $"[ITEM HUD] Type={itemType} | " +
-        $"Sprite={(sprite != null ? sprite.name : "NULL")} | " +
-        $"Image={icon.name}"
-    );
             icon.sprite = sprite;
             icon.enabled = sprite != null;
         }
@@ -158,17 +143,8 @@ namespace TrollArena.Client.UI
                 );
                 return;
             }
-            Debug.Log(
-    $"[ITEM ANIMATION] Type={itemType} | " +
-    $"Sprite={sprite?.name} | " +
-    $"Target={icon.name} | " +
-    $"FlyManager={PickupFlyAnimationUI.Instance != null}"
-);
-            PickupFlyAnimationUI.Instance?.Play(
-                sprite,
-                icon.rectTransform
-            );
-
+            PickupFlyAnimationUI.Instance?.Play(sprite, icon.rectTransform);
+            AudioManager.Instance?.PlayItemPickup();
             Debug.Log(
                 $"[INVENTORY HUD] Pickup animation: {itemType}"
             );
@@ -176,7 +152,7 @@ namespace TrollArena.Client.UI
     Keyboard.current.digit3Key.wasPressedThisFrame)
             {
                 Sprite sprite1 = PickupIconDatabase.Instance
-                    .GetItemIcon(ItemType.Bomb); // Đổi BOMB thành ItemType thực tế
+                    .GetItemIcon(ItemType.Bomb);
 
                 PickupFlyAnimationUI.Instance?.Play(
                     sprite1,

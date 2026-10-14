@@ -119,11 +119,7 @@ namespace TrollArena.Shared.Player
         {
             if (!IsServer) return;
 
-            RespawnTeleportRpc(
-                position,
-                rotation,
-                RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp)
-            );
+            RespawnTeleportRpc(position, rotation, RpcTarget.Single(OwnerClientId, RpcTargetUse.Temp));
         }
 
         [Rpc(SendTo.SpecifiedInParams, Delivery = RpcDelivery.Reliable)]
@@ -165,8 +161,7 @@ namespace TrollArena.Shared.Player
         {
             if (!IsServer) return;
 
-            if (sequence > lastProcessedInputSequence)
-                lastProcessedInputSequence = sequence;
+            if (sequence > lastProcessedInputSequence) lastProcessedInputSequence = sequence;
         }
     }
 }
