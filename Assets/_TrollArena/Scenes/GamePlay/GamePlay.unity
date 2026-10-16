@@ -5127,6 +5127,7 @@ MonoBehaviour:
   playAgainButton: {fileID: 1084326352}
   mainMenuButton: {fileID: 889721862}
   map: {fileID: 93833893}
+  gameCursorController: {fileID: 857248868}
 --- !u!114 &857248867
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5235,6 +5236,8 @@ MonoBehaviour:
   - itemType: 2
     sprite: {fileID: 21300000, guid: 46f72083b6a1eea4789f195613c58688, type: 3}
   - itemType: 3
+    sprite: {fileID: 21300000, guid: 7579a19b740ccee43a432fd631a98af1, type: 3}
+  - itemType: 4
     sprite: {fileID: 21300000, guid: 7579a19b740ccee43a432fd631a98af1, type: 3}
 --- !u!1 &869517300
 GameObject:

@@ -17,6 +17,7 @@ namespace TrollArena.Client.Player
 
         private bool jumpBuffered;
         private bool sprintHeld;
+        public bool IsSprintHeld => sprintHeld;
 
         [SerializeField]
         private ClientPlayerMovementPrediction movementPrediction;
@@ -117,11 +118,7 @@ namespace TrollArena.Client.Player
                 bool jumpPressed = jumpBuffered;
                 jumpBuffered = false;
                 bool sprintPressed = sprintHeld;
-                SimulateMovementTick(
-                    movementInput,
-                    jumpPressed,
-                    sprintPressed
-                );
+                SimulateMovementTick(movementInput, jumpPressed, sprintPressed);
             }
         }
 
@@ -168,7 +165,7 @@ namespace TrollArena.Client.Player
                     sprintPressed
                 );
             movementPrediction.ReceiveInputCommand(command);
-            networkPlayerMovement.SubmitMovementInputRpc(movementInput, jumpPressed, sprintPressed, nextInputSequence);
+            networkPlayerMovement.SubmitMovementInputRpc(movementInput, jumpPressed, sprintPressed, nextInputSequence, networkPlayerMovement.MovementEpoch);
         }
 
         
