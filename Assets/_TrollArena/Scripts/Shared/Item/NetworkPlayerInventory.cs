@@ -7,6 +7,7 @@ namespace TrollArena.Shared.Item
         public const int SlotQ = 0;
         public const int SlotE = 1;
         public const int NoSlotEquipped = -1;
+        public const int IceGunMaxAmmo = 3;
         public NetworkVariable<ItemType> SlotQItem =
             new(
                 ItemType.None,
@@ -27,6 +28,17 @@ namespace TrollArena.Shared.Item
                 NetworkVariableReadPermission.Everyone,
                 NetworkVariableWritePermission.Server
             );
+        public NetworkVariable<int> SlotQIceAmmo = new(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
+        public NetworkVariable<int> SlotEIceAmmo = new(
+            0,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
 
         public ItemType GetItemInSlot(int slot)
         {
@@ -54,12 +66,14 @@ namespace TrollArena.Shared.Item
             if (SlotQItem.Value == ItemType.None)
             {
                 SlotQItem.Value = itemType;
+                SlotQIceAmmo.Value = itemType == ItemType.IceGun ? IceGunMaxAmmo : 0;
                 return true;
             }
 
             if (SlotEItem.Value == ItemType.None)
             {
                 SlotEItem.Value = itemType;
+                SlotQIceAmmo.Value = itemType == ItemType.IceGun ? IceGunMaxAmmo : 0;
                 return true;
             }
             return false;
@@ -104,10 +118,12 @@ namespace TrollArena.Shared.Item
             {
                 case SlotQ:
                     SlotQItem.Value = ItemType.None;
+                    SlotQIceAmmo.Value = 0;
                     break;
 
                 case SlotE:
                     SlotEItem.Value = ItemType.None;
+                    SlotEIceAmmo.Value = 0;
                     break;
 
                 default:
@@ -127,13 +143,40 @@ namespace TrollArena.Shared.Item
             return GetEquippedItem() == itemType;
         }
 
-        [Rpc(
-    SendTo.Server,
-    RequireOwnership = true
-)]
+        [Rpc(SendTo.Server, RequireOwnership = true)]
         public void ToggleEquipSlotRpc(int slot)
         {
             ServerTryEquipSlot(slot);
+        }
+
+        public bool ServerTryConsumeIceAmmo()
+        {
+            if (!IsServer)
+                return false;
+
+            int slot = EquippedSlot.Value;
+
+            if (GetItemInSlot(slot) != ItemType.IceGun)
+                return false;
+
+            NetworkVariable<int> ammo = slot switch
+            {
+                SlotQ => SlotQIceAmmo,
+                SlotE => SlotEIceAmmo,
+                _ => null
+            };
+
+            if (ammo == null || ammo.Value <= 0)
+                return false;
+
+            ammo.Value--;
+
+            if (ammo.Value == 0)
+            {
+                ServerTryConsumeEquippedItem(ItemType.IceGun);
+            }
+
+            return true;
         }
     }
 }

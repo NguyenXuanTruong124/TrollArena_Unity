@@ -265,7 +265,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 259486498
+  GlobalObjectIdHash: 1338852137
   InScenePlacedSourceGlobalObjectIdHash: 1338852137
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -408,6 +408,11 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
+  IsUsingMagnet:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!114 &8801537122272787000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -474,6 +479,16 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: -1
+  SlotQIceAmmo:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
+  SlotEIceAmmo:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!114 &2296142010464187816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -509,7 +524,7 @@ MonoBehaviour:
   iceProjectilePrefab: {fileID: -7911580912803406461, guid: 887dd1be50a0253448d53b053e95228a, type: 3}
   iceGunOriginHeight: 1.2
   iceProjectileSpawnDistance: 1
-  iceProjectileSpeed: 12
+  iceProjectileSpeed: 35
   trapPrefab: {fileID: 923126084845822898, guid: 0967e5d7c55eff0479bbb36a2e7194e2, type: 3}
   trapPlacementDistance: 3
   trapRaycastHeight: 2
@@ -638,6 +653,7 @@ MonoBehaviour:
   gloveGiftPrefab: {fileID: 8613136656847240603, guid: 0554febdd3805e04d9928b70b2699d8e, type: 3}
   thunderGiftPrefab: {fileID: 9179659909703953060, guid: 51b6a8c1c8525084493733fba07347ab, type: 3}
   magnetGiftPrefab: {fileID: 2675126340332004926, guid: 6c62846e4843b3d4aafa942d5e31c06c, type: 3}
+  iceGunGiftPrefab: {fileID: 8181127534317949378, guid: 0e41063fb5674304fad6905c375eaf5e, type: 3}
 --- !u!114 &-3246295247562479421
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -991,7 +1007,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -7882731641743908883, guid: b6a4a834a23b01c41832775ccd82dff6, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 2151262870
+      value: 4002226491
       objectReference: {fileID: 0}
     - target: {fileID: 3153880426007135172, guid: b6a4a834a23b01c41832775ccd82dff6, type: 3}
       propertyPath: m_Name
@@ -1097,7 +1113,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 923126084845822898, guid: 0967e5d7c55eff0479bbb36a2e7194e2, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 2566170774
+      value: 3124721775
       objectReference: {fileID: 0}
     - target: {fileID: 2231308756670912332, guid: 0967e5d7c55eff0479bbb36a2e7194e2, type: 3}
       propertyPath: m_Name
@@ -1201,7 +1217,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -2704215326511443346, guid: 70be3f0fe719fd543bd43438a344454f, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 4095729467
+      value: 4151499692
       objectReference: {fileID: 0}
     - target: {fileID: 424204651136883003, guid: 70be3f0fe719fd543bd43438a344454f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1486,7 +1502,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9117319619168631663, guid: 05f7eeee114888741b91bf39992682d9, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 3552770486
+      value: 2330239720
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -1516,7 +1532,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6823736741151821800, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 2838728151
+      value: 2975779524
       objectReference: {fileID: 0}
     - target: {fileID: 7062275572687320793, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
       propertyPath: m_LocalPosition.x
