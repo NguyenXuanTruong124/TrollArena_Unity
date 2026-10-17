@@ -10,12 +10,14 @@ namespace TrollArena.Client.Player
         private NetworkPlayerMovement networkPlayerMovement;
         private TrollArenaInputActions inputActions;
         private Transform mainCamera;
+        private NetworkPlayerState playerState;
 
         private float movementAccumulator;
         private uint nextInputSequence;
 
         private bool jumpBuffered;
         private bool sprintHeld;
+        public bool IsSprintHeld => sprintHeld;
 
         [SerializeField]
         private ClientPlayerMovementPrediction movementPrediction;
@@ -23,7 +25,7 @@ namespace TrollArena.Client.Player
         private void Awake()
         {
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
-
+            playerState = GetComponent<NetworkPlayerState>();
             inputActions = new TrollArenaInputActions();
         }
 
@@ -40,7 +42,7 @@ namespace TrollArena.Client.Player
             }
 
             inputActions.Player.Enable();
-
+            networkPlayerMovement.RespawnTeleportReceived += HandleRespawnTeleport;
             inputActions.Player.Jump.performed += HandleJumpPerformed;
             inputActions.Player.Sprint.performed += HandleSprintPerformed;
             inputActions.Player.Sprint.canceled += HandleSprintCanceled;
@@ -57,6 +59,7 @@ namespace TrollArena.Client.Player
                 base.OnNetworkDespawn();
                 return;
             }
+            networkPlayerMovement.RespawnTeleportReceived -= HandleRespawnTeleport;
             inputActions.Player.Jump.performed -= HandleJumpPerformed;
             inputActions.Player.Sprint.performed -= HandleSprintPerformed;
             inputActions.Player.Sprint.canceled -= HandleSprintCanceled;
@@ -89,20 +92,21 @@ namespace TrollArena.Client.Player
 
         private void Update()
         {
-            if (!IsOwner || !IsSpawned)
-                return;
+            if (!IsOwner || !IsSpawned) return;
 
-            if (NetworkManager.Singleton == null)
-                return;
+            if (NetworkManager.Singleton == null) return;
 
-            if (!NetworkManager.Singleton.IsClient)
-                return;
+            if (!NetworkManager.Singleton.IsClient) return;
 
-            if (!NetworkManager.Singleton.IsConnectedClient)
-                return;
+            if (!NetworkManager.Singleton.IsConnectedClient) return;
 
-            if (mainCamera == null)
+            if (mainCamera == null) return;
+            if (playerState != null && !playerState.IsAlive.Value)
+            {
+                movementAccumulator = 0f;
+                jumpBuffered = false;
                 return;
+            }
 
             Vector2 movementInput = ReadMovementInput();
 
@@ -114,11 +118,7 @@ namespace TrollArena.Client.Player
                 bool jumpPressed = jumpBuffered;
                 jumpBuffered = false;
                 bool sprintPressed = sprintHeld;
-                SimulateMovementTick(
-                    movementInput,
-                    jumpPressed,
-                    sprintPressed
-                );
+                SimulateMovementTick(movementInput, jumpPressed, sprintPressed);
             }
         }
 
@@ -165,13 +165,29 @@ namespace TrollArena.Client.Player
                     sprintPressed
                 );
             movementPrediction.ReceiveInputCommand(command);
-            networkPlayerMovement.SubmitMovementInputRpc(movementInput, jumpPressed, sprintPressed, nextInputSequence);
+            networkPlayerMovement.SubmitMovementInputRpc(movementInput, jumpPressed, sprintPressed, nextInputSequence, networkPlayerMovement.MovementEpoch);
         }
 
         
         private void OnDestroy()
         {
             inputActions?.Dispose();
+        }
+
+        private void HandleRespawnTeleport(Vector3 position, Quaternion rotation)
+        {
+            if (!IsOwner || !IsSpawned) return;
+
+            if (movementPrediction == null || networkPlayerMovement == null) return;
+            movementAccumulator = 0f;
+            jumpBuffered = false;
+            sprintHeld = false;
+
+            movementPrediction.ResetForRespawn(position, rotation);
+
+            networkPlayerMovement.ClientConfirmRespawn(nextInputSequence);
+
+            Debug.Log("[RESPAWN] Client prediction reset");
         }
     }
 }

@@ -2,6 +2,7 @@
 using System.Net.Sockets;
 using System.Text;
 using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Scene;
 using TrollArena.Shared.Room;
 using UnityEngine;
@@ -45,6 +46,7 @@ namespace TrollArena.Client.UI.Room
             changeGameModeCanvas.SetActive(false);
             if (RoomClientController.Instance == null) return;
             roomClientController = RoomClientController.Instance;
+            AudioManager.Instance?.PlayLobbyMusic();
             roomClientController.RoomStateChanged += HandleRoomStateChanged;
             roomClientController.RoomLeft += HandleRoomLeft;
             roomClientController.MatchStarting += HandleMatchStarting;
@@ -97,20 +99,9 @@ namespace TrollArena.Client.UI.Room
             if (roomClientController.TryGetLocalClientId(out ulong localClientId))
             {
                 bool isHost = localClientId == snapshot.HostClientId;
-                Debug.Log(
-        $"[LOBBY UI] " +
-        $"Local={localClientId}, " +
-        $"Host={snapshot.HostClientId}, " +
-        $"IsHost={isHost}"
-    );
                 changeMode.gameObject.SetActive(isHost);
                 startButton.gameObject.SetActive(isHost);
                 readyButton.gameObject.SetActive(!isHost);
-                Debug.Log(
-       $"[LOBBY UI] " +
-       $"Start={startButton.gameObject.activeSelf}, " +
-       $"Ready={readyButton.gameObject.activeSelf}"
-   );
             }
             foreach (RoomPlayerSnapshot player in snapshot.Players) 
             {
@@ -152,7 +143,7 @@ namespace TrollArena.Client.UI.Room
         {
             if (roomClientController == null)
                 return;
-
+            AudioManager.Instance?.PlayButtonClick();
             roomClientController.ToggleReady();
         }
 
@@ -160,19 +151,21 @@ namespace TrollArena.Client.UI.Room
         {
             if (roomClientController == null)
                 return;
-
+            AudioManager.Instance?.PlayButtonClick();
             roomClientController.StartGame();
         }
 
         private void HandleLeaveClicked()
         {
             if(roomClientController == null) return;
+            AudioManager.Instance?.PlayButtonClick();
             roomClientController.LeaveRoom();
         }
 
         private void HandleConfirmChangeMode()
         {
             if (roomClientController == null) return;
+            AudioManager.Instance?.PlayButtonClick();
             roomClientController.ChangeGameMode(selectedGameMode);
             changeGameModeCanvas.SetActive(false);
             lobbyCanvasGroup.interactable = true;
@@ -189,12 +182,14 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleMatchStarting()
         {
+            AudioManager.Instance?.PlayGameplayMusic();
             ClientSceneManager.Instance.ShowGameplay();
            // ClientSceneManager.Instance.ShowTestScene();
         }
 
         private void HandleOpenChangeMode()
         {
+            AudioManager.Instance?.PlayButtonClick();
             changeGameModeCanvas.SetActive(true);
             ffaSelectedVisual.SetActive(true);
             team2V2SelectedVisual.SetActive(false);
@@ -205,6 +200,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleCancelChangeMode()
         {
+            AudioManager.Instance?.PlayButtonClick();
             changeGameModeCanvas.SetActive(false);
             lobbyCanvasGroup.interactable = true;
             lobbyCanvasGroup.blocksRaycasts = true;
@@ -213,6 +209,7 @@ namespace TrollArena.Client.UI.Room
 
         public void SelectFFA()
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedGameMode = GameMode.FFA;
             ffaSelectedVisual.SetActive(true);
             team2V2SelectedVisual.SetActive(false);
@@ -220,6 +217,7 @@ namespace TrollArena.Client.UI.Room
 
         public void Select2V2()
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedGameMode = GameMode.TEAM_2V2;
             ffaSelectedVisual.SetActive(false);
             team2V2SelectedVisual.SetActive(true);

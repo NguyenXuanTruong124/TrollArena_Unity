@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using TrollArena.Client.Audio;
 using TrollArena.Shared.Gift;
 using TrollArena.Shared.Player;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace TrollArena.Client.Gift
@@ -30,14 +32,25 @@ namespace TrollArena.Client.Gift
         private void UpdateScore(PlayerScoreSnapshot playerScoreSnapshot)
         {
             if (playerScoreSnapshot == null) return;
-            if (carriedScore.ContainsKey(playerScoreSnapshot.ClientId))
+            ulong clientId = playerScoreSnapshot.ClientId;
+            int newScore = playerScoreSnapshot.TotalScore;
+            bool hasPreviousScore = carriedScore.TryGetValue(clientId, out int previousScore);
+            carriedScore[clientId] = newScore;
+            if (NetworkManager.Singleton != null &&
+        clientId == NetworkManager.Singleton.LocalClientId &&
+        hasPreviousScore &&
+        newScore > previousScore)
             {
-                carriedScore[playerScoreSnapshot.ClientId] = playerScoreSnapshot.TotalScore;
+                AudioManager.Instance?.PlayGiftDeposit();
             }
-            else
-            {
-                carriedScore.TryAdd(playerScoreSnapshot.ClientId, playerScoreSnapshot.TotalScore);
-            }
+            //if (carriedScore.ContainsKey(playerScoreSnapshot.ClientId))
+            //{
+            //    carriedScore[playerScoreSnapshot.ClientId] = playerScoreSnapshot.TotalScore;
+            //}
+            //else
+            //{
+            //    carriedScore.TryAdd(playerScoreSnapshot.ClientId, playerScoreSnapshot.TotalScore);
+            //}
             ScoreChanged?.Invoke(carriedScore);
         }
 

@@ -20,8 +20,7 @@ namespace TrollArena.Client.VFX
 
         private void Awake()
         {
-            MonoBehaviour[] behaviours =
-                GetComponents<MonoBehaviour>();
+            MonoBehaviour[] behaviours = GetComponents<MonoBehaviour>();
 
             foreach (MonoBehaviour behaviour in behaviours)
             {
@@ -32,6 +31,12 @@ namespace TrollArena.Client.VFX
                 }
             }
 
+            Debug.Log(
+                $"[VFX AWAKE] {name} | " +
+                $"Lifecycle={(lifecycle != null ? lifecycle.GetType().Name : "NULL")} | " +
+                $"ActiveVFX={(activeVFX != null ? activeVFX.name : "NULL")}"
+            );
+
             if (activeVFX != null)
                 activeVFX.SetActive(false);
         }
@@ -40,9 +45,7 @@ namespace TrollArena.Client.VFX
         {
             if (lifecycle == null)
             {
-                Debug.LogError(
-                    $"[VFX] No lifecycle source found on {name}."
-                );
+                Debug.LogError($"[VFX] Lifecycle NULL on {name}");
                 return;
             }
 

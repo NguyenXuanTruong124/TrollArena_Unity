@@ -14,6 +14,7 @@ namespace TrollArena.Client.Player
         private const float ReconciliationThreshold = 0.05f;
         private NetworkPlayerState playerState;
         private NetworkPlayerStamina playerStamina;
+        private bool forcedMovementActive;
 
         private void Awake()
         {
@@ -29,12 +30,26 @@ namespace TrollArena.Client.Player
             base.OnNetworkSpawn();
             if(!IsOwner) return; 
             networkPlayerMovement.ServerMovementStateReceived += HandlePendingInputs;
+            networkPlayerMovement.ForcedMovementStarted += HandleForcedMovementStarted;
+            networkPlayerMovement.ForcedMovementEnded += HandleForcedMovementEnded;
+            networkPlayerMovement.ForcedMovementReleased += HandleForcedMovementReleased;
+            if (playerState != null)
+            {
+                playerState.IsThunderShocked.OnValueChanged += HandleThunderShockChanged;
+            }
         }
 
         public override void OnNetworkDespawn()
         {
             if(!IsOwner ) return;
             networkPlayerMovement.ServerMovementStateReceived -= HandlePendingInputs;
+            networkPlayerMovement.ForcedMovementStarted -= HandleForcedMovementStarted;
+            networkPlayerMovement.ForcedMovementEnded -= HandleForcedMovementEnded;
+            networkPlayerMovement.ForcedMovementReleased -= HandleForcedMovementReleased;
+            if (playerState != null)
+            {
+                playerState.IsThunderShocked.OnValueChanged -= HandleThunderShockChanged;
+            }
             inputPendings.Clear();
             predictedStates.Clear();
             base.OnNetworkDespawn();
@@ -42,11 +57,12 @@ namespace TrollArena.Client.Player
 
         public void ReceiveInputCommand(MovementInputCommand inputCommand)
         {
+            if (forcedMovementActive || networkPlayerMovement.IsForcedMovementLocked) return;
             inputPendings.Add(inputCommand);
             float stateSpeedMultiplier = 1f;
             bool isStunned = false;
             bool hasStamina = false;
-            if (playerState != null)
+            if(playerState != null)
             {
                 isStunned = playerState.IsStunned.Value;
                 stateSpeedMultiplier = isStunned ? 0f : playerState.MovementSpeedMultiplier.Value;
@@ -63,18 +79,26 @@ namespace TrollArena.Client.Player
 
         private void HandlePendingInputs(ServerMovementState serverMovementState)
         {
+            if (forcedMovementActive)
+            {
+                simulation.ApplyState(serverMovementState.Position, serverMovementState.Rotation, serverMovementState.VerticalVelocity);
+                return;
+            }
+            if (networkPlayerMovement.IsForcedMovementLocked) return;
+            if (playerState != null && !playerState.IsAlive.Value) return;
             uint ack = serverMovementState.LastProcessedInputSequence;
 
             inputPendings.RemoveAll(input => input.Sequence <= ack);
 
             int predictedIndex = predictedStates.FindIndex(state => state.sequence == ack);
 
-            float error = 0f;
-
-            if (predictedIndex >= 0)
+            if (predictedIndex < 0)
             {
-                error = Vector3.Distance(predictedStates[predictedIndex].position, serverMovementState.Position);
+                predictedStates.RemoveAll(state => state.sequence <= ack);
+                return;
             }
+
+            float error = Vector3.Distance(predictedStates[predictedIndex].position, serverMovementState.Position);
 
             predictedStates.RemoveAll(state => state.sequence <= ack);
 
@@ -84,11 +108,7 @@ namespace TrollArena.Client.Player
                 $"[RECONCILE] ACK={ack}, Error={error:F4}"
             );
 
-            simulation.ApplyState(
-                serverMovementState.Position,
-                serverMovementState.Rotation,
-                serverMovementState.VerticalVelocity
-            );
+            simulation.ApplyState(serverMovementState.Position, serverMovementState.Rotation, serverMovementState.VerticalVelocity);
             float stateSpeedMultiplier = 1f;
             bool isStunned = false;
             bool hasStamina = false;
@@ -107,6 +127,64 @@ namespace TrollArena.Client.Player
                 MovementSpeedRule.ApplyMovementSpeedRule(input.Input, input.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
                 simulation.Simulate(input.Input, input.DeltaTime, finalSpeedMultiplier, jumPressed);
             }
+        }
+
+        private void HandleForcedMovementStarted(uint epoch)
+        {
+            forcedMovementActive = true;
+
+            inputPendings.Clear();
+            predictedStates.Clear();
+
+            simulation.StopSlip();
+
+            Debug.Log(
+                $"[FORCED MOVEMENT] Started | Epoch={epoch}"
+            );
+        }
+
+        private void HandleForcedMovementEnded(
+            uint epoch,
+            Vector3 position,
+            Quaternion rotation,
+            float verticalVelocity)
+        {
+            if (!forcedMovementActive) return;
+
+            inputPendings.Clear();
+            predictedStates.Clear();
+
+            simulation.StopSlip();
+
+            simulation.ApplyState(position, rotation, verticalVelocity);
+
+            networkPlayerMovement.ClientConfirmForcedMovement(epoch);
+
+            Debug.Log(
+                $"[FORCED MOVEMENT] End received | Epoch={epoch}"
+            );
+        }
+
+        private void HandleForcedMovementReleased()
+        {
+            forcedMovementActive = false;
+
+            inputPendings.Clear();
+            predictedStates.Clear();
+
+            Debug.Log("[FORCED MOVEMENT] Prediction resumed");
+        }
+
+        public void ResetForRespawn(Vector3 position, Quaternion rotation)
+        {
+            inputPendings.Clear();
+            predictedStates.Clear();
+            simulation.ApplyState(position, rotation, 0f);
+        }
+
+        private void HandleThunderShockChanged(bool previous, bool current)
+        {
+            if (!IsOwner) return;
         }
     }
 }   

@@ -1,4 +1,4 @@
-using TrollArena.Shared.Item;
+﻿using TrollArena.Shared.Item;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -9,13 +9,13 @@ namespace TrollArena.Client.Item
     public class ClientInventoryInput : NetworkBehaviour
     {
         private TrollArenaInputActions inputActions;
-        private NetworkPlayerInventory inventory;
         private NetworkPlayerState playerState;
+        private NetworkPlayerItemUse itemUse;
 
         private void Awake()
         {
             inputActions = new TrollArenaInputActions();
-            inventory = GetComponent<NetworkPlayerInventory>();
+            itemUse = GetComponent<NetworkPlayerItemUse>();
             playerState = GetComponent<NetworkPlayerState>();
         }
 
@@ -43,22 +43,32 @@ namespace TrollArena.Client.Item
             }
             if (inputActions.Player.EquipSlotQ.WasPressedThisFrame())
             {
-                Debug.Log("[INVENTORY INPUT] Q pressed");
-
-                inventory.ToggleEquipSlotRpc(
-                    NetworkPlayerInventory.SlotQ
-                );
+                RequestEquipSlot(NetworkPlayerInventory.SlotQ);
             }
 
             if (inputActions.Player.EquipSlotE.WasPressedThisFrame())
             {
-                Debug.Log("[INVENTORY INPUT] E pressed");
-
-                inventory.ToggleEquipSlotRpc(
-                    NetworkPlayerInventory.SlotE
-                );
+                RequestEquipSlot(NetworkPlayerInventory.SlotE);
             }
         }
+
+        private void RequestEquipSlot(int slot)
+        {
+            if (itemUse == null)
+            {
+                Debug.LogWarning(
+                    "[INVENTORY INPUT] " +
+                    "NetworkPlayerItemUse not found."
+                );
+
+                return;
+            }
+
+            itemUse.ToggleEquipSlotWithBombCancelRpc(
+                slot
+            );
+        }
+
 
         public override void OnNetworkDespawn()
         {
