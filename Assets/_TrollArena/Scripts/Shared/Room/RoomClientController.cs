@@ -253,6 +253,15 @@ namespace TrollArena.Shared.Room
             matchEndTime = currentRoomState.MatchEndTime;
             return true;
         }
+
+        public void ReturnToLobby()
+        {
+            if (networkRoomClient == null || !networkRoomClient.IsOwner) return;
+
+            if (currentRoomState == null || currentRoomState.RoomState != RoomState.ENDED) return;
+
+            networkRoomClient.ReturnToLobbyRpc();
+        }
     }
 }
 

@@ -29,6 +29,8 @@ namespace TrollArena.Client.UI
 
         private RoomClientController roomClientController;
         [SerializeField] private GameObject map;
+        [Header("Cursor")]
+        [SerializeField] private GameCursorController gameCursorController;
 
         private void OnEnable()
         {
@@ -51,6 +53,8 @@ namespace TrollArena.Client.UI
                 }
             }
             mainMenuButton.onClick.AddListener(HandleMainMenuClicked);
+            lobbyButton.onClick.AddListener(HandleReturnToLobbyClicked);
+            playAgainButton.onClick.AddListener(HandleReturnToLobbyClicked);
         }
 
         private void OnDisable()
@@ -65,23 +69,23 @@ namespace TrollArena.Client.UI
                 roomClientController.RoomLeft -= HandleRoomLeft;
             }
             mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
+            lobbyButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
+            playAgainButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
         }
 
         private void HandleMatchResult(MatchResultSnapshot snapshot)
         {
             endGamePanel.SetActive(true);
-
+            gameCursorController?.SetResultShowing(true);
             RenderPlayerResults(snapshot);
             RenderWinner(snapshot);
         }
 
         private void RenderPlayerResults(MatchResultSnapshot snapshot)
         {
-            PlayerMatchResultSnapshot[] results =
-                snapshot.PlayerMatchResultSnapshots;
+            PlayerMatchResultSnapshot[] results = snapshot.PlayerMatchResultSnapshots;
 
-            if (results == null || playerScoreSlots == null)
-                return;
+            if (results == null || playerScoreSlots == null) return;
 
             for (int i = 0; i < playerScoreSlots.Length; i++)
             {
@@ -148,6 +152,7 @@ namespace TrollArena.Client.UI
             switch (snapshot.RoomState)
             {
                 case RoomState.IN_MATCH:
+                    gameCursorController?.SetResultShowing(false);
                     if (inGameBackground != null)
                     {
                         inGameBackground.enabled = false;
@@ -169,6 +174,9 @@ namespace TrollArena.Client.UI
                     }
 
                     break;
+                case RoomState.LOBBY:
+                    ClientSceneManager.Instance.ShowLobby();
+                    break;
             }
         }
 
@@ -184,6 +192,20 @@ namespace TrollArena.Client.UI
         private void HandleRoomLeft()
         {
             ClientSceneManager.Instance.ShowRoomMenu();
+        }
+
+        private void HandleReturnToLobbyClicked()
+        {
+            if (roomClientController == null || roomClientController.CurrentRoomState == null) return;
+
+            if (roomClientController.CurrentRoomState.RoomState != RoomState.ENDED) return;
+
+            lobbyButton.interactable = false;
+            playAgainButton.interactable = false;
+
+            roomClientController.ReturnToLobby();
+
+            ClientSceneManager.Instance.ShowLobby();
         }
     }
 }

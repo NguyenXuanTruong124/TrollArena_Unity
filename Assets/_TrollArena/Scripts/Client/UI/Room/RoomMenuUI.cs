@@ -1,4 +1,5 @@
 ﻿using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Scene;
 using TrollArena.Shared.Room;
 using UnityEngine;
@@ -37,6 +38,7 @@ namespace TrollArena.Client.UI.Room
         {
             if (RoomClientController.Instance == null) return;
             roomClientController = RoomClientController.Instance;
+            AudioManager.Instance?.PlayMenuMusic();
             createRoomButton.onClick.AddListener(HandleCreateRoomClicked);
             joinRoomButton.onClick.AddListener(HandleJoinRoomClicked);
             roomClientController.RoomEntered += HandleRoomEntered;
@@ -49,6 +51,7 @@ namespace TrollArena.Client.UI.Room
             roomIdInput.onValueChanged.AddListener(HandleRoomCodeChanged);
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
+
 
         }
 
@@ -71,6 +74,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleCreateRoomClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             Debug.Log(
                 $"[ROOM MENU UI] Creating room. " +
                 $"GameMode={selectedMode}"
@@ -81,6 +85,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleJoinRoomClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             string roomId = roomIdInput.text.Trim().ToUpperInvariant();
 
             if (string.IsNullOrWhiteSpace(roomId))
@@ -101,11 +106,13 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleRoomEntered(string roomId)
         {
+            AudioManager.Instance?.PlayLobbyMusic();
             ClientSceneManager.Instance.ShowLobby();
         }
 
         private void HandleOpenCreateRoomClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedMode = GameMode.FFA;
             UpdateGameModeVisual();
             mainPanel.SetActive(false);
@@ -114,6 +121,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleBackToMainCanvasClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
             mainPanel.SetActive(true);
@@ -121,6 +129,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleOpenJoinRoomClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             roomIdInput.Select();
             roomIdInput.ActivateInputField();
             mainPanel.SetActive(false);
@@ -129,12 +138,14 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleFFASelected()
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedMode = GameMode.FFA;
             UpdateGameModeVisual();
         }
 
         private void HandleTeam2V2Selected()
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedMode = GameMode.TEAM_2V2;
             UpdateGameModeVisual();
         }

@@ -1,4 +1,5 @@
 using TrollArena.Shared.Item;
+using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -10,17 +11,14 @@ namespace TrollArena.Client.Item
         private float detectionRadius = 2.5f;
 
         private TrollArenaInputActions inputActions;
-
-        private NetworkPlayerItemInteraction
-            itemInteraction;
+        private NetworkWorldItem nearbyItem;
+        private NetworkPlayerPickupController pickupController;
 
         private void Awake()
         {
-            inputActions =
-                new TrollArenaInputActions();
+            inputActions = new TrollArenaInputActions();
 
-            itemInteraction =
-                GetComponent<NetworkPlayerItemInteraction>();
+            pickupController = GetComponent<NetworkPlayerPickupController>();
         }
 
         public override void OnNetworkSpawn()
@@ -37,7 +35,7 @@ namespace TrollArena.Client.Item
         {
             if (!IsOwner || !IsSpawned)
                 return;
-
+            UpdateNearbyItem();
             if (!inputActions.Player.Interact
                     .WasPressedThisFrame())
             {
@@ -82,18 +80,19 @@ namespace TrollArena.Client.Item
                 nearestItem = item;
             }
 
-            if (nearestItem == null)
+            if (nearestItem == null || pickupController == null)
                 return;
 
-            itemInteraction.TryPickupItemRpc(
+            pickupController.BeginItemPickupRpc(
                 nearestItem.NetworkObject
             );
         }
 
         public override void OnNetworkDespawn()
         {
-            if (IsOwner)
-                inputActions.Player.Disable();
+            PickupPromptUI.Instance?.Hide(this);
+            nearbyItem = null;
+            if (IsOwner) inputActions.Player.Disable();
 
             base.OnNetworkDespawn();
         }
@@ -101,6 +100,48 @@ namespace TrollArena.Client.Item
         private void OnDestroy()
         {
             inputActions?.Dispose();
+        }
+
+        private void UpdateNearbyItem()
+        {
+            Collider[] hits = Physics.OverlapSphere(
+                transform.position,
+                detectionRadius
+            );
+
+            NetworkWorldItem nearest = null;
+            float nearestDistance = float.MaxValue;
+
+            foreach (Collider hit in hits)
+            {
+                NetworkWorldItem item =
+                    hit.GetComponentInParent<NetworkWorldItem>();
+
+                if (item == null || !item.IsSpawned)
+                    continue;
+
+                float distance = Vector3.Distance(
+                    transform.position,
+                    item.transform.position
+                );
+
+                if (distance < nearestDistance)
+                {
+                    nearestDistance = distance;
+                    nearest = item;
+                }
+            }
+
+            if (nearbyItem == nearest)
+                return;
+
+            if (nearbyItem != null)
+                PickupPromptUI.Instance?.Hide(this);
+
+            nearbyItem = nearest;
+
+            if (nearbyItem != null)
+                PickupPromptUI.Instance?.Show(this);
         }
     }
 }

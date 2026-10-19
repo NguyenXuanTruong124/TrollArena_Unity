@@ -10,11 +10,14 @@ namespace TrollArena.Client.Player
         private NetworkPlayerMovement networkPlayerMovement;
         private TrollArenaInputActions inputActions;
         private Transform mainCamera;
+        private NetworkPlayerState playerState;
 
         private float movementAccumulator;
         private uint nextInputSequence;
 
         private bool jumpBuffered;
+        private bool sprintHeld;
+        public bool IsSprintHeld => sprintHeld;
 
         [SerializeField]
         private ClientPlayerMovementPrediction movementPrediction;
@@ -22,7 +25,7 @@ namespace TrollArena.Client.Player
         private void Awake()
         {
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
-
+            playerState = GetComponent<NetworkPlayerState>();
             inputActions = new TrollArenaInputActions();
         }
 
@@ -39,14 +42,35 @@ namespace TrollArena.Client.Player
             }
 
             inputActions.Player.Enable();
-
-            inputActions.Player.Jump.performed +=
-                HandleJumpPerformed;
-
+            networkPlayerMovement.RespawnTeleportReceived += HandleRespawnTeleport;
+            inputActions.Player.Jump.performed += HandleJumpPerformed;
+            inputActions.Player.Sprint.performed += HandleSprintPerformed;
+            inputActions.Player.Sprint.canceled += HandleSprintCanceled;
             nextInputSequence = 0;
             movementAccumulator = 0f;
             jumpBuffered = false;
+            sprintHeld = false;
         }
+
+        public override void OnNetworkDespawn()
+        {
+            if (!IsOwner)
+            {
+                base.OnNetworkDespawn();
+                return;
+            }
+            networkPlayerMovement.RespawnTeleportReceived -= HandleRespawnTeleport;
+            inputActions.Player.Jump.performed -= HandleJumpPerformed;
+            inputActions.Player.Sprint.performed -= HandleSprintPerformed;
+            inputActions.Player.Sprint.canceled -= HandleSprintCanceled;
+            inputActions.Player.Disable();
+            nextInputSequence = 0;
+            movementAccumulator = 0f;
+            jumpBuffered = false;
+            sprintHeld = false;
+            base.OnNetworkDespawn();
+        }
+
 
         private void HandleJumpPerformed(
             UnityEngine.InputSystem.InputAction.CallbackContext context)
@@ -54,44 +78,47 @@ namespace TrollArena.Client.Player
             jumpBuffered = true;
         }
 
+        private void HandleSprintPerformed(
+            UnityEngine.InputSystem.InputAction.CallbackContext context)
+        {
+            sprintHeld = true;
+        }
+
+        private void HandleSprintCanceled(
+            UnityEngine.InputSystem.InputAction.CallbackContext context)
+        {
+            sprintHeld = false;
+        }
+
         private void Update()
         {
-            if (!IsOwner || !IsSpawned)
-                return;
+            if (!IsOwner || !IsSpawned) return;
 
-            if (NetworkManager.Singleton == null)
-                return;
+            if (NetworkManager.Singleton == null) return;
 
-            if (!NetworkManager.Singleton.IsClient)
-                return;
+            if (!NetworkManager.Singleton.IsClient) return;
 
-            if (!NetworkManager.Singleton.IsConnectedClient)
-                return;
+            if (!NetworkManager.Singleton.IsConnectedClient) return;
 
-            if (mainCamera == null)
-                return;
-
-            Vector2 movementInput =
-                ReadMovementInput();
-
-            movementAccumulator +=
-                Time.unscaledDeltaTime;
-
-            while (movementAccumulator >=
-                   MovementConstants.TickDeltaTime)
+            if (mainCamera == null) return;
+            if (playerState != null && !playerState.IsAlive.Value)
             {
-                movementAccumulator -=
-                    MovementConstants.TickDeltaTime;
-
-                bool jumpPressed =
-                    jumpBuffered;
-
+                movementAccumulator = 0f;
                 jumpBuffered = false;
+                return;
+            }
 
-                SimulateMovementTick(
-                    movementInput,
-                    jumpPressed
-                );
+            Vector2 movementInput = ReadMovementInput();
+
+            movementAccumulator += Time.unscaledDeltaTime;
+
+            while (movementAccumulator >= MovementConstants.TickDeltaTime)
+            {
+                movementAccumulator -= MovementConstants.TickDeltaTime;
+                bool jumpPressed = jumpBuffered;
+                jumpBuffered = false;
+                bool sprintPressed = sprintHeld;
+                SimulateMovementTick(movementInput, jumpPressed, sprintPressed);
             }
         }
 
@@ -124,7 +151,8 @@ namespace TrollArena.Client.Player
 
         private void SimulateMovementTick(
             Vector2 movementInput,
-            bool jumpPressed)
+            bool jumpPressed,
+            bool sprintPressed)
         {
             nextInputSequence++;
 
@@ -133,43 +161,33 @@ namespace TrollArena.Client.Player
                     nextInputSequence,
                     movementInput,
                     MovementConstants.TickDeltaTime,
-                    jumpPressed
-                );
-            movementPrediction.ReceiveInputCommand(
-                command
-            );
-
-            networkPlayerMovement
-                .SubmitMovementInputRpc(
-                    movementInput,
                     jumpPressed,
-                    nextInputSequence
+                    sprintPressed
                 );
+            movementPrediction.ReceiveInputCommand(command);
+            networkPlayerMovement.SubmitMovementInputRpc(movementInput, jumpPressed, sprintPressed, nextInputSequence, networkPlayerMovement.MovementEpoch);
         }
 
-        public override void OnNetworkDespawn()
-        {
-            if (!IsOwner)
-            {
-                base.OnNetworkDespawn();
-                return;
-            }
-
-            inputActions.Player.Jump.performed -=
-                HandleJumpPerformed;
-
-            inputActions.Player.Disable();
-
-            nextInputSequence = 0;
-            movementAccumulator = 0f;
-            jumpBuffered = false;
-
-            base.OnNetworkDespawn();
-        }
-
+        
         private void OnDestroy()
         {
             inputActions?.Dispose();
+        }
+
+        private void HandleRespawnTeleport(Vector3 position, Quaternion rotation)
+        {
+            if (!IsOwner || !IsSpawned) return;
+
+            if (movementPrediction == null || networkPlayerMovement == null) return;
+            movementAccumulator = 0f;
+            jumpBuffered = false;
+            sprintHeld = false;
+
+            movementPrediction.ResetForRespawn(position, rotation);
+
+            networkPlayerMovement.ClientConfirmRespawn(nextInputSequence);
+
+            Debug.Log("[RESPAWN] Client prediction reset");
         }
     }
 }

@@ -1,0 +1,334 @@
+using System.Collections;
+using UnityEngine;
+
+namespace TrollArena.Client.Audio
+{
+    public class AudioManager : MonoBehaviour
+    {
+        public static AudioManager Instance { get; private set; }
+
+        [Header("References")]
+        [SerializeField] private AudioLibrary audioLibrary;
+        [SerializeField] private AudioSource musicSource;
+        [SerializeField] private AudioSource sfxSource;
+
+        [Header("Settings")]
+        [SerializeField, Range(0f, 1f)]
+        private float musicVolume = 0.15f;
+
+        [SerializeField, Range(0f, 1f)]
+        private float sfxVolume = 1f;
+
+        [SerializeField]
+        private float fadeDuration = 0.5f;
+
+        private Coroutine musicFadeCoroutine;
+
+        public AudioLibrary Library => audioLibrary;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+            DontDestroyOnLoad(gameObject);
+
+            if (musicSource != null)
+            {
+                musicSource.playOnAwake = false;
+                musicSource.loop = true;
+                musicSource.spatialBlend = 0f;
+                musicSource.volume = musicVolume;
+            }
+
+            if (sfxSource != null)
+            {
+                sfxSource.playOnAwake = false;
+                sfxSource.spatialBlend = 0f;
+            }
+        }
+
+        public void PlayMusic(AudioClip clip)
+        {
+            if (clip == null || musicSource == null)
+                return;
+
+            if (musicSource.clip == clip && musicSource.isPlaying)
+                return;
+
+            if (musicFadeCoroutine != null)
+                StopCoroutine(musicFadeCoroutine);
+
+            musicFadeCoroutine = StartCoroutine(
+                FadeMusic(clip)
+            );
+        }
+
+        private IEnumerator FadeMusic(AudioClip nextClip)
+        {
+            if (musicSource.isPlaying)
+            {
+                float startVolume = musicSource.volume;
+                float elapsed = 0f;
+
+                while (elapsed < fadeDuration)
+                {
+                    elapsed += Time.unscaledDeltaTime;
+
+                    float t = Mathf.Clamp01(
+                        elapsed / Mathf.Max(0.001f, fadeDuration)
+                    );
+
+                    musicSource.volume =
+                        Mathf.Lerp(startVolume, 0f, t);
+
+                    yield return null;
+                }
+            }
+
+            musicSource.Stop();
+            musicSource.clip = nextClip;
+            musicSource.volume = 0f;
+            musicSource.Play();
+
+            float fadeElapsed = 0f;
+
+            while (fadeElapsed < fadeDuration)
+            {
+                fadeElapsed += Time.unscaledDeltaTime;
+
+                float t = Mathf.Clamp01(
+                    fadeElapsed / Mathf.Max(0.001f, fadeDuration)
+                );
+
+                musicSource.volume =
+                    Mathf.Lerp(0f, musicVolume, t);
+
+                yield return null;
+            }
+
+            musicSource.volume = musicVolume;
+            musicFadeCoroutine = null;
+        }
+
+        public void PlaySFX(AudioClip clip)
+        {
+            if (clip == null || sfxSource == null)
+                return;
+
+            sfxSource.PlayOneShot(clip, sfxVolume);
+        }
+
+        public void PlayMenuMusic()
+        {
+            if (audioLibrary != null)
+                PlayMusic(audioLibrary.menuMusic);
+        }
+
+        public void PlayLobbyMusic()
+        {
+            if (audioLibrary != null)
+                PlayMusic(audioLibrary.lobbyMusic);
+        }
+
+        public void PlayGameplayMusic()
+        {
+            if (audioLibrary != null)
+                PlayMusic(audioLibrary.gameplayMusic);
+        }
+
+        public void PlayResultMusic()
+        {
+            if (audioLibrary != null)
+                PlayMusic(audioLibrary.resultMusic);
+        }
+
+        public void PlayButtonClick()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.buttonClick);
+        }
+
+        public void PlayGiftPickup()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.giftPickup);
+        }
+
+        public void PlayItemPickup()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.itemPickup);
+        }
+
+        public void PlayButtonHover()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.buttonHover);
+        }
+
+        public void PlayPanelOpen()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.panelOpen);
+        }
+
+        public void PlayPanelClose()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.panelClose);
+        }
+
+        public void PlayPlayerReady()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.playerReady);
+        }
+
+        public void PlayMatchStart()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.matchStart);
+        }
+
+        public void PlayGiftDeposit()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.giftDeposit);
+        }
+
+        public void PlaySFX3D(
+    AudioClip clip,
+    Vector3 position,
+    float volume = 1f,
+    float minDistance = 2f,
+    float maxDistance = 35f)
+        {
+            if (clip == null) return;
+
+            GameObject audioObject = new GameObject($"SFX_{clip.name}");
+            audioObject.transform.position = position;
+
+            AudioSource source = audioObject.AddComponent<AudioSource>();
+
+            source.clip = clip;
+            source.playOnAwake = false;
+            source.spatialBlend = 1f;
+            source.rolloffMode = AudioRolloffMode.Linear;
+            source.minDistance = minDistance;
+            source.maxDistance = maxDistance;
+            source.volume = Mathf.Clamp01(volume * sfxVolume);
+
+            source.Play();
+
+            Destroy(audioObject, clip.length + 0.1f);
+        }
+
+        public void PlayBombExplosion(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.bombExplosion, position, 1f, 4f, 45f);
+        }
+
+        public void PlayGunFire(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.gunFire, position, 1f, 2f, 35f);
+        }
+
+        public void PlayBulletHit(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.bulletHit, position, 1f, 2f, 25f);
+        }
+        public void PlayPlayerDeath(Vector3 position)
+        {
+            if (audioLibrary == null)
+                return;
+
+            PlaySFX3D(
+                audioLibrary.playerDeath,
+                position,
+                1f,
+                3f,
+                30f
+            );
+        }
+        public void PlayMagnetActivate(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.magnetActivate, position, 1f, 3f, 35f);
+        }
+
+        //public void PlayThunderStrike(Vector3 position)
+        //{
+        //    if (audioLibrary == null) return;
+
+        //    PlaySFX3D(audioLibrary.thunderStrike, position, 1f, 5f, 50f);
+        //}
+        public void PlayThunderStrike(Vector3 position)
+        {
+            Debug.Log(
+    $"[AUDIO SOURCE] " +
+    $"Enabled={sfxSource.enabled}, " +
+    $"Active={sfxSource.gameObject.activeInHierarchy}, " +
+    $"Mute={sfxSource.mute}, " +
+    $"Volume={sfxSource.volume}, " +
+    $"SpatialBlend={sfxSource.spatialBlend}, " +
+    $"ListenerVolume={AudioListener.volume}"
+);
+            if (audioLibrary == null || audioLibrary.thunderStrike == null)
+            {
+                Debug.LogError("[AUDIO] Thunder clip is NULL");
+                return;
+            }
+
+            Debug.Log("[AUDIO] Playing Thunder 2D");
+
+            PlaySFX(audioLibrary.thunderStrike);
+        }
+
+        public void PlayTrapPlace(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.trapPlace, position, 1f, 2f, 25f);
+        }
+
+        public void PlayBananaPlace(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.bananaPlace, position, 1f, 2f, 25f);
+        }
+
+        public void PlayGlovePunch(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.glovePunch, position, 1f, 3f, 30f);
+        }
+
+        public void PlayBananaSlip(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.bananaSlip, position, 1f, 3f, 30f);
+        }
+
+        public void PlayPlayerFall(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.playerFall, position, 1f, 3f, 30f);
+        }
+    }
+}
