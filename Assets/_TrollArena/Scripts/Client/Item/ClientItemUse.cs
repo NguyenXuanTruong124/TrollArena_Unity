@@ -1,4 +1,5 @@
 ﻿using TrollArena.Client.Combat;
+using TrollArena.Client.Player;
 using TrollArena.Shared.Item;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
@@ -14,7 +15,12 @@ namespace TrollArena.Client.Item
         private ClientAimController aimController;
         private NetworkPlayerState playerState;
         private bool isCookingBomb;
-
+        private ClientPlayerAnimator playerAnimator;
+        private bool isWaitingBombRelease;
+        private Vector3 pendingBombAimPoint;
+        private bool isWaitingPlaceItem;
+        private Vector3 pendingPlaceAimPoint;
+        private ItemType pendingPlaceItem;
 
         private void Awake()
         {
@@ -23,6 +29,7 @@ namespace TrollArena.Client.Item
             inventory = GetComponent<NetworkPlayerInventory>();
             aimController = GetComponent<ClientAimController>();
             playerState = GetComponent<NetworkPlayerState>();
+            playerAnimator = GetComponent<ClientPlayerAnimator>();
         }
 
 
@@ -35,6 +42,11 @@ namespace TrollArena.Client.Item
             if(itemUse != null)
             {
                 itemUse.LocalBombCookEnded += OnBombCookEnded;
+            }
+            if (playerAnimator != null)
+            {
+                playerAnimator.BombReleaseReached += HandleBombRelease;
+                playerAnimator.PlaceItemReached += HandlePlaceItem;
             }
             isCookingBomb = false;
 
@@ -60,25 +72,29 @@ namespace TrollArena.Client.Item
 
         private void HandleUsePressed()
         {
-            if (!inputActions.Player.UseItem
-                    .WasPressedThisFrame())
+            if (!inputActions.Player.UseItem.WasPressedThisFrame()) return;
+
+            if (aimController == null || itemUse == null || inventory == null) return;
+
+            ItemType equippedItem = inventory.GetEquippedItem();
+
+            Vector3 aimPoint = aimController.GetAimPoint();
+            if (isWaitingPlaceItem || isWaitingBombRelease)
+                return;
+
+            if (equippedItem == ItemType.Trap ||
+                equippedItem == ItemType.Banana)
             {
+                if (playerAnimator == null ||
+                    !playerAnimator.PlayPlaceItem())
+                    return;
+
+                pendingPlaceItem = equippedItem;
+                pendingPlaceAimPoint = aimPoint;
+                isWaitingPlaceItem = true;
+
                 return;
             }
-
-            if (aimController == null ||
-                itemUse == null ||
-                inventory == null)
-            {
-                return;
-            }
-
-            ItemType equippedItem =
-                inventory.GetEquippedItem();
-
-            Vector3 aimPoint =
-                aimController.GetAimPoint();
-
             if (equippedItem == ItemType.Bomb)
             {
                 if (isCookingBomb)
@@ -101,29 +117,23 @@ namespace TrollArena.Client.Item
 
         private void HandleUseReleased()
         {
-            if (!inputActions.Player.UseItem
-                    .WasReleasedThisFrame())
-            {
-                return;
-            }
+            if (!inputActions.Player.UseItem.WasReleasedThisFrame()) return;
 
-            if (!isCookingBomb)
-                return;
+            if (!isCookingBomb || isWaitingBombRelease) return;
+            if (aimController == null || itemUse == null) return;
 
             isCookingBomb = false;
 
-            if (aimController == null ||
-                itemUse == null)
+            pendingBombAimPoint = aimController.GetAimPoint();
+            if (playerAnimator == null)
             {
+                itemUse.ThrowBombRpc(pendingBombAimPoint);
                 return;
             }
 
-            Vector3 aimPoint =
-                aimController.GetAimPoint();
+            isWaitingBombRelease = true;
 
-            itemUse.ThrowBombRpc(
-                aimPoint
-            );
+            playerAnimator.PlayThrowBomb();
         }
 
 
@@ -154,12 +164,43 @@ namespace TrollArena.Client.Item
             {
                 itemUse.LocalBombCookEnded -= OnBombCookEnded;
             }
+            if (playerAnimator != null)
+            {
+                playerAnimator.BombReleaseReached -= HandleBombRelease;
+                playerAnimator.PlaceItemReached -= HandlePlaceItem;
+            }
             isCookingBomb = false;
-
+            isWaitingBombRelease = false;
+            isWaitingPlaceItem = false;
             base.OnNetworkDespawn();
         }
+        private void HandleBombRelease()
+        {
+            if (!IsOwner || !isWaitingBombRelease)
+                return;
 
+            isWaitingBombRelease = false;
 
+            if (itemUse == null)
+                return;
+
+            itemUse.ThrowBombRpc(pendingBombAimPoint);
+        }
+        private void HandlePlaceItem()
+        {
+            if (!IsOwner || !isWaitingPlaceItem)
+                return;
+
+            isWaitingPlaceItem = false;
+
+            if (itemUse == null || inventory == null)
+                return;
+
+            if (inventory.GetEquippedItem() != pendingPlaceItem)
+                return;
+
+            itemUse.UseEquippedItemRpc(pendingPlaceAimPoint);
+        }
         private void OnDestroy()
         {
             inputActions?.Dispose();

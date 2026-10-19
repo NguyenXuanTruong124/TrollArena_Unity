@@ -1,4 +1,5 @@
 using TrollArena.Shared.Item;
+using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -10,15 +11,14 @@ namespace TrollArena.Client.Item
         private float detectionRadius = 2.5f;
 
         private TrollArenaInputActions inputActions;
-
-        private NetworkPlayerItemInteraction itemInteraction;
         private NetworkWorldItem nearbyItem;
+        private NetworkPlayerPickupController pickupController;
 
         private void Awake()
         {
             inputActions = new TrollArenaInputActions();
 
-            itemInteraction = GetComponent<NetworkPlayerItemInteraction>();
+            pickupController = GetComponent<NetworkPlayerPickupController>();
         }
 
         public override void OnNetworkSpawn()
@@ -80,10 +80,10 @@ namespace TrollArena.Client.Item
                 nearestItem = item;
             }
 
-            if (nearestItem == null)
+            if (nearestItem == null || pickupController == null)
                 return;
 
-            itemInteraction.TryPickupItemRpc(
+            pickupController.BeginItemPickupRpc(
                 nearestItem.NetworkObject
             );
         }

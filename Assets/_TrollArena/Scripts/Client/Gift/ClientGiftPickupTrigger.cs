@@ -1,5 +1,7 @@
 using TrollArena.Client.Player;
 using TrollArena.Shared.Gift;
+using TrollArena.Shared.Player;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -9,7 +11,6 @@ namespace TrollArena.Client.Gift
     {
         private NetworkScoringGift gift;
         private ClientPlayerSetup localPlayer;
-
         private bool playerInRange;
 
         private void Awake()
@@ -27,6 +28,7 @@ namespace TrollArena.Client.Gift
 
             localPlayer = player;
             playerInRange = true;
+
             PickupPromptUI.Instance?.Show(this);
         }
 
@@ -40,49 +42,43 @@ namespace TrollArena.Client.Gift
 
             playerInRange = false;
             localPlayer = null;
+
             PickupPromptUI.Instance?.Hide(this);
         }
 
         private void Update()
         {
-            if (!playerInRange || localPlayer == null)
-                return;
-
-            if (gift == null ||
-                !gift.IsSpawned ||
-                gift.GiftInstanceId.Value <= 0)
+            if (!CanPickup)
                 return;
 
             if (Keyboard.current == null ||
                 !Keyboard.current.fKey.wasPressedThisFrame)
                 return;
 
-            if (GiftNetworkBridgeProvider.GiftNetworkBridge == null)
-                return;
-            Debug.Log(
-    $"[GIFT PICKUP DEBUG] " +
-    $"GiftId={gift.GiftInstanceId.Value} | " +
-    $"GiftType={gift.GiftType.Value}"
-);
-            GiftNetworkBridgeProvider.GiftNetworkBridge
-                .PickupGiftRequestRpc(gift.GiftInstanceId.Value);
+            NetworkPlayerPickupController pickup =
+                localPlayer.GetComponent<NetworkPlayerPickupController>();
 
-            Debug.Log(
-                $"[GIFT PICKUP] F pressed | GiftId={gift.GiftInstanceId.Value}"
+            if (pickup == null)
+                return;
+
+            pickup.BeginGiftPickupRpc(
+                gift.GiftInstanceId.Value,
+                gift.NetworkObject
             );
         }
 
         private void OnDisable()
         {
             PickupPromptUI.Instance?.Hide(this);
-            playerInRange = false;
             localPlayer = null;
+            playerInRange = false;
         }
 
         public bool CanPickup =>
             playerInRange &&
             localPlayer != null &&
             gift != null &&
-            gift.IsSpawned;
+            gift.IsSpawned &&
+            gift.GiftInstanceId.Value > 0;
     }
 }

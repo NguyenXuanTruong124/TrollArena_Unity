@@ -30,3 +30,10 @@ MonoBehaviour:
   gunFire: {fileID: 8300000, guid: 635c8624967044f429609f43625bd320, type: 3}
   bulletHit: {fileID: 8300000, guid: e3ada9775d92bd84791db94621380eda, type: 3}
   playerDeath: {fileID: 8300000, guid: 2fa3cc38f6ac63d409a7274a1077e16c, type: 3}
+  magnetActivate: {fileID: 8300000, guid: 86c88a089df917a48b53449528bb0417, type: 3}
+  thunderStrike: {fileID: 8300000, guid: d82e3eb2b9731234f9a2b0a43df12806, type: 3}
+  trapPlace: {fileID: 0}
+  bananaPlace: {fileID: 0}
+  glovePunch: {fileID: 8300000, guid: 740eb5d9debc34a46a9d31426ecc900b, type: 3}
+  bananaSlip: {fileID: 8300000, guid: 005d969441df2e542b4bd39859f04504, type: 3}
+  playerFall: {fileID: 8300000, guid: 3e0053aa858055744b23a41e22ae335e, type: 3}

@@ -4,6 +4,7 @@ using System.Collections;
 using TrollArena.Shared.Combat;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
+using Unity.VisualScripting;
 using UnityEngine;
 
 namespace TrollArena.Shared.Item
@@ -49,12 +50,15 @@ namespace TrollArena.Shared.Item
         [SerializeField] private float lightningHeightOffset = 0f;
         [SerializeField] private float lightningVfxLifetime = 2f;
 
+        [SerializeField] private NetworkCombatAudio audio;
+
         private NetworkPlayerInventory inventory;
         private NetworkObject activeBombObject;
         private NetworkBomb activeBomb;
         private Coroutine findBombCoroutine;
         public event Action<NetworkBomb> LocalBombCookStarted;
         public event Action LocalBombCookEnded;
+        public event Action BombThrowAnimationReceived;
 
 
         private void Awake()
@@ -559,7 +563,10 @@ namespace TrollArena.Shared.Item
             );
 
             trap.Spawn();
-
+            audio?.ServerPlaySound(
+    CombatSoundType.TrapPlace,
+    hit.point
+);
             Debug.Log(
                 $"[TRAP] Placed. " +
                 $"Owner={OwnerClientId}, " +
@@ -631,7 +638,10 @@ namespace TrollArena.Shared.Item
             bananaTrap.ServerInitialize(OwnerClientId);
 
             banana.Spawn();
-
+            audio?.ServerPlaySound(
+    CombatSoundType.BananaPlace,
+    hit.point
+);
             Debug.Log(
                 $"[BANANA] Placed | Owner={OwnerClientId} | " +
                 $"Position={hit.point}"
@@ -751,6 +761,10 @@ namespace TrollArena.Shared.Item
             {
                 NetworkPlayerCombatAnimation targetAnimation = closestTarget.GetComponent<NetworkPlayerCombatAnimation>();
                 targetAnimation?.ServerPlayHit();
+                audio?.ServerPlaySound(
+        CombatSoundType.GlovePunch,
+        closestTarget.transform.position
+    );
             }
 
             Debug.Log(
@@ -793,6 +807,15 @@ namespace TrollArena.Shared.Item
 
                 targetHealth.ServerTakeDamage(thunderDamage);
                 PlayThunderVfxRpc(targetState.transform.position);
+                Debug.Log(
+    $"[AUDIO DEBUG] Found={audio != null}, " +
+    $"IsServer={IsServer}, " +
+    $"IsSpawned={IsSpawned}"
+);
+                audio?.ServerPlaySound(
+    CombatSoundType.ThunderStrike,
+    targetState.transform.position
+);
                 if (targetHealth.Health.Value > 0 && targetState.IsAlive.Value)
                 {
                     targetState.ServerApplyThunderShock(thunderStunDuration);
@@ -851,6 +874,28 @@ namespace TrollArena.Shared.Item
             Debug.Log(
                 $"[MAGNET] Expired | Player={OwnerClientId} | Consumed={consumed}"
             );
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        public void RequestBombThrowAnimationRpc()
+        {
+            if (!IsServer || !IsSpawned)
+                return;
+
+            if (activeBomb == null ||
+                activeBombObject == null ||
+                !activeBombObject.IsSpawned ||
+                activeBomb.IsThrown ||
+                activeBomb.IsExploded)
+                return;
+
+            PlayBombThrowAnimationRpc();
+        }
+
+        [Rpc(SendTo.ClientsAndHost)]
+        private void PlayBombThrowAnimationRpc()
+        {
+            BombThrowAnimationReceived?.Invoke();
         }
     }
 }

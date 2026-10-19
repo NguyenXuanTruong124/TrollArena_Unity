@@ -126,6 +126,23 @@ namespace TrollArena.Client.UI
             }
             icon.sprite = sprite;
             icon.enabled = sprite != null;
+            icon.preserveAspect = true;
+
+            float scale = 1f;
+
+            if (sprite != null)
+            {
+                scale = itemType switch
+                {
+                    ItemType.Banana => 0.5f,
+                    ItemType.Magnet => 0.5f,
+                    ItemType.Thunder => 0.5f,
+                    _ => 1f
+                };
+            }
+
+            icon.rectTransform.localScale =
+                new Vector3(scale, scale, 1f);
         }
 
         private void PlayPickupAnimation(ItemType itemType, Image icon)
