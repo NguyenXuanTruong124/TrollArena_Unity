@@ -33,6 +33,29 @@ namespace TrollArena.Client.Item
         {
             inventory = GetComponent<NetworkPlayerInventory>();
             combatAnimation = GetComponent<NetworkPlayerCombatAnimation>();
+            if (inventory == null)
+            {
+                Debug.LogError(
+                    "[ITEM VISUAL] NetworkPlayerInventory missing!",
+                    this
+                );
+            }
+            if (combatAnimation == null)
+            {
+                Debug.LogWarning(
+                    "[ITEM VISUAL] NetworkPlayerCombatAnimation missing!",
+                    this
+                );
+            }
+            Debug.Log(
+        $"[ITEM VISUAL] Awake | " +
+        $"Player={gameObject.name} | " +
+        $"Bomb={bombVisual != null} | " +
+        $"IceGun={iceGunVisual != null} | " +
+        $"Glove={gloveVisual != null}",
+        this
+    );
+            HideAllVisuals();
         }
 
         public override void OnNetworkSpawn()
@@ -41,17 +64,30 @@ namespace TrollArena.Client.Item
 
             if (inventory == null)
             {
+                Debug.LogError(
+                    "[ITEM VISUAL] NetworkPlayerInventory missing!",
+                    this
+                );
                 return;
             }
+
             if (combatAnimation != null)
             {
                 combatAnimation.PunchReceived += HandlePunch;
             }
+
             inventory.EquippedSlot.OnValueChanged += HandleEquippedSlotChanged;
             inventory.SlotQItem.OnValueChanged += HandleItemChanged;
             inventory.SlotEItem.OnValueChanged += HandleItemChanged;
 
+            HideAllVisuals();
             RefreshVisual();
+
+            Debug.Log(
+                $"[ITEM VISUAL] Initialized | " +
+                $"Equipped={inventory.GetEquippedItem()}",
+                this
+            );
         }
 
         private void HandleEquippedSlotChanged(
@@ -83,6 +119,13 @@ namespace TrollArena.Client.Item
             if (inventory == null) return;
 
             ItemType equipped = inventory.GetEquippedItem();
+            Debug.Log(
+        $"[ITEM VISUAL] Refresh | " +
+        $"Player={gameObject.name} | " +
+        $"Equipped={equipped} | " +
+        $"BombRef={bombVisual != null}",
+        this
+    );
             SetVisualActive(
                 bombVisual,
                 equipped == ItemType.Bomb
@@ -122,10 +165,14 @@ namespace TrollArena.Client.Item
             GameObject visual,
             bool active)
         {
-            if (visual != null)
-            {
-                visual.SetActive(active);
-            }
+            if (visual == null) return;
+            visual.SetActive(active);
+            Debug.Log(
+       $"[ITEM VISUAL] {visual.name} | " +
+       $"Active={active} | " +
+       $"ActiveInHierarchy={visual.activeInHierarchy}",
+       this
+   );
         }
 
         private void HandlePunch()
@@ -186,6 +233,16 @@ namespace TrollArena.Client.Item
             }
 
             base.OnNetworkDespawn();
+        }
+        private void HideAllVisuals()
+        {
+            SetVisualActive(bombVisual, false);
+            SetVisualActive(iceGunVisual, false);
+            SetVisualActive(trapVisual, false);
+            SetVisualActive(bananaVisual, false);
+            SetVisualActive(gloveVisual, false);
+            SetVisualActive(thunderVisual, false);
+            SetVisualActive(magnetVisual, false);
         }
     }
 }

@@ -1,4 +1,5 @@
 using TrollArena.Shared.Combat;
+using TrollArena.Shared.Item;
 using UnityEngine;
 
 namespace TrollArena.Client.Audio
@@ -7,20 +8,32 @@ namespace TrollArena.Client.Audio
     {
         private void OnEnable()
         {
-            //CombatVfxEvents.BombExplosion += HandleBombExplosion;
             CombatVfxEvents.PlayerHit += HandlePlayerHit;
 
             CombatAudioEvents.GunFire += HandleGunFire;
             CombatAudioEvents.PlayerDeath += HandlePlayerDeath;
+            CombatAudioEvents.MagnetActivate += HandleMagnetActivate;
+            CombatAudioEvents.ThunderStrike += HandleThunderStrike;
+            CombatAudioEvents.TrapPlace += HandleTrapPlace;
+            CombatAudioEvents.BananaPlace += HandleBananaPlace;
+            CombatAudioEvents.GlovePunch += HandleGlovePunch;
+            CombatAudioEvents.BananaSlip += HandleBananaSlip;
+            CombatAudioEvents.PlayerFall += HandlePlayerFall;
         }
 
         private void OnDisable()
         {
-            //CombatVfxEvents.BombExplosion -= HandleBombExplosion;
             CombatVfxEvents.PlayerHit -= HandlePlayerHit;
 
             CombatAudioEvents.GunFire -= HandleGunFire;
             CombatAudioEvents.PlayerDeath -= HandlePlayerDeath;
+            CombatAudioEvents.MagnetActivate -= HandleMagnetActivate;
+            CombatAudioEvents.ThunderStrike -= HandleThunderStrike;
+            CombatAudioEvents.TrapPlace -= HandleTrapPlace;
+            CombatAudioEvents.BananaPlace -= HandleBananaPlace;
+            CombatAudioEvents.GlovePunch -= HandleGlovePunch;
+            CombatAudioEvents.BananaSlip -= HandleBananaSlip;
+            CombatAudioEvents.PlayerFall -= HandlePlayerFall;
         }
 
         private void HandleBombExplosion(Vector3 position)
@@ -42,5 +55,25 @@ namespace TrollArena.Client.Audio
         {
             AudioManager.Instance?.PlayPlayerDeath(position);
         }
+        private void HandleMagnetActivate(Vector3 position)
+    => AudioManager.Instance?.PlayMagnetActivate(position);
+
+        private void HandleThunderStrike(Vector3 position)
+            => AudioManager.Instance?.PlayThunderStrike(position);
+
+        private void HandleTrapPlace(Vector3 position)
+            => AudioManager.Instance?.PlayTrapPlace(position);
+
+        private void HandleBananaPlace(Vector3 position)
+            => AudioManager.Instance?.PlayBananaPlace(position);
+
+        private void HandleGlovePunch(Vector3 position)
+            => AudioManager.Instance?.PlayGlovePunch(position);
+
+        private void HandleBananaSlip(Vector3 position)
+            => AudioManager.Instance?.PlayBananaSlip(position);
+
+        private void HandlePlayerFall(Vector3 position)
+            => AudioManager.Instance?.PlayPlayerFall(position);
     }
 }

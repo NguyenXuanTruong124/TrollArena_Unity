@@ -35,5 +35,15 @@ namespace TrollArena.Client.Audio
         public AudioClip gunFire;
         public AudioClip bulletHit;
         public AudioClip playerDeath;
+
+        [Header("Item Effects")]
+        public AudioClip magnetActivate;
+        public AudioClip thunderStrike;
+        public AudioClip trapPlace;
+        public AudioClip bananaPlace;
+        public AudioClip glovePunch;
+        public AudioClip bananaSlip;
+        public AudioClip playerFall;
+
     }
 }

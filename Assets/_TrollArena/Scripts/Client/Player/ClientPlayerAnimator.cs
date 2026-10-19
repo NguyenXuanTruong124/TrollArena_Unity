@@ -1,4 +1,5 @@
-﻿using TrollArena.Shared.Player;
+﻿using System;
+using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -52,6 +53,26 @@ namespace TrollArena.Client.Player
         private static readonly int HitHash = Animator.StringToHash("Hit");
         private static readonly int ThunderShockHash = Animator.StringToHash("IsThunderShocked");
         private static readonly int MagnetHash = Animator.StringToHash("IsUsingMagnet");
+        private static readonly int ThrowBombHash = Animator.StringToHash("ThrowBomb");
+        private static readonly int PlaceItemHash = Animator.StringToHash("PlaceItem");
+        private static readonly int PickupHash = Animator.StringToHash("Pickup");
+
+        public event Action PickupReached;
+        public event Action PickupFinished;
+
+        private bool isPickingUp;
+        private bool pickupTriggered;
+
+        public event Action PlaceItemReached;
+
+        private bool isPlacingItem;
+        private bool placeItemTriggered;
+
+        public event Action BombReleaseReached;
+
+        private bool isThrowingBomb;
+        private bool bombReleaseTriggered;
+        private NetworkPlayerPickupController networkPickup;
 
 
         public void SetSprinting(bool sprinting)
@@ -65,6 +86,7 @@ namespace TrollArena.Client.Player
             playerInput = GetComponent<ClientPlayerInput>();
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
             combatAnimation = GetComponent<NetworkPlayerCombatAnimation>();
+            networkPickup = GetComponent<NetworkPlayerPickupController>();
         }
 
         public override void OnNetworkSpawn()
@@ -90,6 +112,13 @@ namespace TrollArena.Client.Player
             {
                 combatAnimation.HitReceived += PlayHit;
             }
+            if (networkPickup != null)
+            {
+                networkPickup.PickupAnimationRequested += HandlePickupAnimation;
+                networkPickup.PickupCancelled += CancelPickup;
+            }
+
+            PickupReached += HandlePickupReached;
         }
 
         public override void OnNetworkDespawn()
@@ -109,6 +138,14 @@ namespace TrollArena.Client.Player
             {
                 combatAnimation.HitReceived -= PlayHit;
             }
+            if (networkPickup != null)
+            {
+                networkPickup.PickupAnimationRequested -= HandlePickupAnimation;
+                networkPickup.PickupCancelled -= CancelPickup;
+            }
+
+            PickupReached -= HandlePickupReached;
+            CancelPickup();
             ResetRemoteState();
             base.OnNetworkDespawn();
         }
@@ -290,6 +327,122 @@ namespace TrollArena.Client.Player
             Debug.Log(
                 $"[MAGNET ANIM] Player={OwnerClientId} | Active={current}"
             );
+        }
+
+        public void PlayThrowBomb()
+        {
+            if (animator == null || isThrowingBomb)
+                return;
+
+            isThrowingBomb = true;
+            bombReleaseTriggered = false;
+
+            animator.ResetTrigger(ThrowBombHash);
+            animator.SetTrigger(ThrowBombHash);
+        }
+
+        public void OnBombRelease()
+        {
+            if (!isThrowingBomb || bombReleaseTriggered)
+                return;
+
+            bombReleaseTriggered = true;
+            BombReleaseReached?.Invoke();
+        }
+        public void OnBombThrowFinished()
+        {
+            isThrowingBomb = false;
+            bombReleaseTriggered = false;
+        }
+        public bool PlayPlaceItem()
+        {
+            if (animator == null || isPlacingItem)
+                return false;
+
+            isPlacingItem = true;
+            placeItemTriggered = false;
+
+            animator.ResetTrigger(PlaceItemHash);
+            animator.SetTrigger(PlaceItemHash);
+
+            return true;
+        }
+
+        public void OnPlaceItem()
+        {
+            if (!isPlacingItem || placeItemTriggered)
+                return;
+
+            placeItemTriggered = true;
+            PlaceItemReached?.Invoke();
+        }
+
+        public void OnPlaceFinished()
+        {
+            isPlacingItem = false;
+            placeItemTriggered = false;
+        }
+        public bool PlayPickup()
+        {
+            if (animator == null || isPickingUp)
+                return false;
+
+            isPickingUp = true;
+            pickupTriggered = false;
+
+            animator.ResetTrigger(PickupHash);
+            animator.SetTrigger(PickupHash);
+
+            return true;
+        }
+
+        public void OnPickup()
+        {
+            if (!isPickingUp || pickupTriggered)
+                return;
+
+            pickupTriggered = true;
+            Debug.Log(
+        $"[PICKUP ANIM] OnPickup reached | Owner={IsOwner}"
+    );
+            PickupReached?.Invoke();
+        }
+
+        public void OnPickupFinished()
+        {
+            if (!isPickingUp)
+                return;
+
+            isPickingUp = false;
+            pickupTriggered = false;
+
+            PickupFinished?.Invoke();
+        }
+
+        public void CancelPickup()
+        {
+            isPickingUp = false;
+            pickupTriggered = false;
+
+            if (animator != null)
+                animator.ResetTrigger(PickupHash);
+        }
+        public void PlayPickupFromNetwork()
+        {
+            PlayPickup();
+        }
+        private void HandlePickupAnimation()
+        {
+            PlayPickup();
+        }
+
+        private void HandlePickupReached()
+        {
+            if (!IsOwner || networkPickup == null)
+                return;
+            Debug.Log("[PICKUP CLIENT] Sending CompletePickupRpc");
+
+            networkPickup.CompletePickupRpc();
         }
     }
 }
