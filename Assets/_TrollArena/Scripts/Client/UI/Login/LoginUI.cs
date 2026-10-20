@@ -21,10 +21,29 @@ namespace TrollArena.Client.UI.Login
         [SerializeField] private GameObject loginPanel;
         [SerializeField] private GameObject roomMenuPanel;
 
+        [Header("Password Visibility")]
+        [SerializeField] private Button togglePasswordVisibilityButton;
+        [SerializeField] private GameObject openEyeVisual;
+        [SerializeField] private GameObject closeEyeVisual;
+        [SerializeField] private Sprite openEyeSprite;
+        [SerializeField] private Sprite closeEyeSprite;
+
+        private Image mainEyeImage;
+        private GameObject mainEyeGo;
         private AuthManager subscribedAuthManager;
+        private bool isPasswordVisible = false;
+
+        private void Awake()
+        {
+            // Xóa sạch text có sẵn để không bắt người chơi phải bấm xóa trước khi gõ
+            ClearInputs();
+        }
 
         private void Start()
         {
+            ClearInputs();
+            SetupPasswordToggle();
+
             if (loginButton != null)
             {
                 loginButton.onClick.AddListener(HandleLoginClicked);
@@ -56,11 +75,128 @@ namespace TrollArena.Client.UI.Login
                 errorText.text = "";
         }
 
+        private void ClearInputs()
+        {
+            if (usernameInput != null)
+                usernameInput.text = "";
+
+            if (passwordInput != null)
+            {
+                passwordInput.text = "";
+                passwordInput.contentType = TMP_InputField.ContentType.Password;
+                passwordInput.ForceLabelUpdate();
+            }
+        }
+
+        private void SetupPasswordToggle()
+        {
+            // Chọn GameObject chính (ưu tiên openEyeVisual vì đã nằm đúng vị trí)
+            mainEyeGo = openEyeVisual != null ? openEyeVisual : closeEyeVisual;
+            if (mainEyeGo == null && togglePasswordVisibilityButton != null)
+                mainEyeGo = togglePasswordVisibilityButton.gameObject;
+
+            if (mainEyeGo == null)
+                return;
+
+            mainEyeImage = mainEyeGo.GetComponent<Image>();
+
+            // Lấy sprite tự động nếu chưa gán
+            if (openEyeSprite == null && openEyeVisual != null)
+            {
+                Image img = openEyeVisual.GetComponent<Image>();
+                if (img != null) openEyeSprite = img.sprite;
+            }
+
+            if (closeEyeSprite == null && closeEyeVisual != null)
+            {
+                Image img = closeEyeVisual.GetComponent<Image>();
+                if (img != null) closeEyeSprite = img.sprite;
+            }
+
+            // Gắn Button lên con mắt chính để click là ăn
+            Button eyeBtn = mainEyeGo.GetComponent<Button>();
+            if (eyeBtn == null) eyeBtn = mainEyeGo.AddComponent<Button>();
+            eyeBtn.onClick.RemoveListener(TogglePasswordVisibility);
+            eyeBtn.onClick.AddListener(TogglePasswordVisibility);
+
+            if (togglePasswordVisibilityButton != null && togglePasswordVisibilityButton.gameObject != mainEyeGo)
+            {
+                togglePasswordVisibilityButton.onClick.RemoveListener(TogglePasswordVisibility);
+                togglePasswordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);
+            }
+
+            // Đảm bảo con mắt chính luôn bật và nổi lên trên cùng
+            mainEyeGo.SetActive(true);
+            mainEyeGo.transform.SetAsLastSibling();
+
+            // Nếu closeEyeVisual là GameObject khác, ẩn nó đi vì ta đổi Sprite trực tiếp trên con mắt chính
+            if (closeEyeVisual != null && closeEyeVisual != mainEyeGo)
+            {
+                closeEyeVisual.SetActive(false);
+            }
+
+            isPasswordVisible = false;
+            UpdatePasswordVisibilityVisual();
+        }
+
+        public void TogglePasswordVisibility()
+        {
+            isPasswordVisible = !isPasswordVisible;
+
+            if (passwordInput != null)
+            {
+                passwordInput.contentType = isPasswordVisible
+                    ? TMP_InputField.ContentType.Standard
+                    : TMP_InputField.ContentType.Password;
+
+                passwordInput.ForceLabelUpdate();
+            }
+
+            UpdatePasswordVisibilityVisual();
+        }
+
+        private void UpdatePasswordVisibilityVisual()
+        {
+            if (mainEyeImage != null)
+            {
+                // Khi đang hiện mật khẩu (123456): hiện icon con mắt đóng / gạch chéo để người dùng bấm vào ẨN lại
+                // Khi đang ẩn mật khẩu (******): hiện icon con mắt mở để người dùng bấm vào MỞ ra xem
+                Sprite targetSprite = isPasswordVisible ? closeEyeSprite : openEyeSprite;
+                if (targetSprite != null)
+                {
+                    mainEyeImage.sprite = targetSprite;
+                }
+
+                if (mainEyeGo != null)
+                {
+                    mainEyeGo.SetActive(true);
+                    mainEyeGo.transform.SetAsLastSibling();
+                }
+            }
+            else
+            {
+                // Fallback nếu không có Image component
+                if (openEyeVisual != null) openEyeVisual.SetActive(!isPasswordVisible);
+                if (closeEyeVisual != null) closeEyeVisual.SetActive(isPasswordVisible);
+            }
+        }
+
         private void OnDestroy()
         {
             if (loginButton != null)
             {
                 loginButton.onClick.RemoveListener(HandleLoginClicked);
+            }
+
+            if (togglePasswordVisibilityButton != null)
+            {
+                togglePasswordVisibilityButton.onClick.RemoveListener(TogglePasswordVisibility);
+            }
+
+            if (mainEyeGo != null)
+            {
+                Button btn = mainEyeGo.GetComponent<Button>();
+                if (btn != null) btn.onClick.RemoveListener(TogglePasswordVisibility);
             }
 
             if (subscribedAuthManager != null)
