@@ -22,9 +22,14 @@ namespace TrollArena.Client.UI.Login
         [SerializeField] private GameObject registerPanel;
         [SerializeField] private GameObject verificationPanel;
         [SerializeField] private GameObject roomMenuPanel;
+        [SerializeField] private GameObject forgotPasswordPanel;
+        [SerializeField] private GameObject verificationResetPasswordPanel;
 
         [Header("Switch To Register")]
         [SerializeField] private Button openRegisterButton;
+
+        [Header("Switch To Forgot Password")]
+        [SerializeField] private Button forgotPasswordButton;
 
         [Header("Password Visibility")]
         [SerializeField] private Button togglePasswordVisibilityButton;
@@ -50,6 +55,8 @@ namespace TrollArena.Client.UI.Login
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
             if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
+            if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
             // Xóa sạch text có sẵn để không bắt người chơi phải bấm xóa trước khi gõ
             ClearInputs();
@@ -63,6 +70,8 @@ namespace TrollArena.Client.UI.Login
             if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
+            if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
+            if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
             if (loginButton != null)
             {
@@ -76,6 +85,23 @@ namespace TrollArena.Client.UI.Login
             if (openRegisterButton != null)
             {
                 openRegisterButton.onClick.AddListener(HandleOpenRegisterClicked);
+            }
+
+            // Tự động tìm nút quên mật khẩu nếu chưa gán
+            if (forgotPasswordButton == null)
+            {
+                Transform foundBtn = transform.Find("Table_Login/Buton_Forgetpassword");
+                if (foundBtn == null) foundBtn = transform.Find("Table_Login/Button_Forgetpassword");
+                if (foundBtn != null)
+                {
+                    forgotPasswordButton = foundBtn.GetComponent<Button>();
+                    if (forgotPasswordButton == null) forgotPasswordButton = foundBtn.gameObject.AddComponent<Button>();
+                }
+            }
+
+            if (forgotPasswordButton != null)
+            {
+                forgotPasswordButton.onClick.AddListener(HandleOpenForgotPasswordClicked);
             }
 
             subscribedAuthManager = AuthManager.Instance;
@@ -120,6 +146,26 @@ namespace TrollArena.Client.UI.Login
             }
         }
 
+        private void HandleOpenForgotPasswordClicked()
+        {
+            if (forgotPasswordPanel != null)
+            {
+                RectTransform rt = forgotPasswordPanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                forgotPasswordPanel.SetActive(true);
+            }
+
+            if (loginPanel != null)
+            {
+                loginPanel.SetActive(false);
+            }
+
+            if (roomMenuPanel != null)
+            {
+                roomMenuPanel.SetActive(false);
+            }
+        }
+
         public void ShowLoginPanel(string prefillUsername = null)
         {
             if (loginPanel != null)
@@ -131,6 +177,8 @@ namespace TrollArena.Client.UI.Login
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
             if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
+            if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
             if (errorText != null) errorText.text = "";
             if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
@@ -255,6 +303,11 @@ namespace TrollArena.Client.UI.Login
             if (openRegisterButton != null)
             {
                 openRegisterButton.onClick.RemoveListener(HandleOpenRegisterClicked);
+            }
+
+            if (forgotPasswordButton != null)
+            {
+                forgotPasswordButton.onClick.RemoveListener(HandleOpenForgotPasswordClicked);
             }
 
             if (togglePasswordVisibilityButton != null)

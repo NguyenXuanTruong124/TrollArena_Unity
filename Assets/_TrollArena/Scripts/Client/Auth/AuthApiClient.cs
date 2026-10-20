@@ -184,6 +184,82 @@ namespace TrollArena.Client.Auth
             onSuccess?.Invoke(response);
         }
 
+        public IEnumerator RequestPasswordReset(
+            RequestPasswordResetRequest requestData,
+            Action<RequestPasswordResetResponse> onSuccess,
+            Action<string> onError)
+        {
+            string json = JsonUtility.ToJson(requestData);
+
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/request-password-reset",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<RequestPasswordResetResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null)
+            {
+                onError?.Invoke("Phản hồi yêu cầu đặt lại mật khẩu không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
+        public IEnumerator ResetPassword(
+            ResetPasswordRequest resetData,
+            Action<ResetPasswordResponse> onSuccess,
+            Action<string> onError)
+        {
+            string json = JsonUtility.ToJson(resetData);
+
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/reset-password",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(json));
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<ResetPasswordResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null)
+            {
+                onError?.Invoke("Phản hồi đặt lại mật khẩu không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
         private string ExtractErrorMessage(UnityWebRequest request)
         {
             if (request == null) return "Lỗi không xác định.";
