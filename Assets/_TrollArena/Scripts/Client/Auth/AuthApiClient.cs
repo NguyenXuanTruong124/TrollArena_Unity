@@ -35,22 +35,14 @@ namespace TrollArena.Client.Auth
             );
 
             request.downloadHandler = new DownloadHandlerBuffer();
-
-            request.SetRequestHeader(
-                "Content-Type",
-                "application/json"
-            );
-
+            request.SetRequestHeader("Content-Type", "application/json");
             request.timeout = 15;
 
             yield return request.SendWebRequest();
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                onError?.Invoke(
-                    $"HTTP {request.responseCode}: " +
-                    request.downloadHandler.text
-                );
+                onError?.Invoke(ExtractErrorMessage(request));
                 yield break;
             }
 
@@ -62,11 +54,182 @@ namespace TrollArena.Client.Auth
                 response.user == null ||
                 string.IsNullOrEmpty(response.accessToken))
             {
-                onError?.Invoke("Invalid login response.");
+                onError?.Invoke("Phản hồi đăng nhập không hợp lệ.");
                 yield break;
             }
 
             onSuccess?.Invoke(response);
+        }
+
+        public IEnumerator Register(
+            RegisterRequest registerData,
+            Action<RegisterResponse> onSuccess,
+            Action<string> onError)
+        {
+            string json = JsonUtility.ToJson(registerData);
+
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/register",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.uploadHandler = new UploadHandlerRaw(
+                Encoding.UTF8.GetBytes(json)
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<RegisterResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null)
+            {
+                onError?.Invoke("Phản hồi đăng ký không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
+        public IEnumerator VerifyOtp(
+            VerifyOtpRequest verifyData,
+            Action<VerifyOtpResponse> onSuccess,
+            Action<string> onError)
+        {
+            string json = JsonUtility.ToJson(verifyData);
+
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/verify-otp",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.uploadHandler = new UploadHandlerRaw(
+                Encoding.UTF8.GetBytes(json)
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<VerifyOtpResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null)
+            {
+                onError?.Invoke("Phản hồi xác thực OTP không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
+        public IEnumerator ResendOtp(
+            ResendOtpRequest resendData,
+            Action<ResendOtpResponse> onSuccess,
+            Action<string> onError)
+        {
+            string json = JsonUtility.ToJson(resendData);
+
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/resend-otp",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.uploadHandler = new UploadHandlerRaw(
+                Encoding.UTF8.GetBytes(json)
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<ResendOtpResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null)
+            {
+                onError?.Invoke("Phản hồi gửi lại OTP không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
+        private string ExtractErrorMessage(UnityWebRequest request)
+        {
+            if (request == null) return "Lỗi không xác định.";
+
+            string body = request.downloadHandler?.text;
+            if (string.IsNullOrWhiteSpace(body))
+            {
+                return $"Lỗi kết nối máy chủ (Mã: {request.responseCode})";
+            }
+
+            try
+            {
+                // NestJS exception: {"statusCode": 400, "message": "Nội dung", ...}
+                int msgIndex = body.IndexOf("\"message\":", StringComparison.OrdinalIgnoreCase);
+                if (msgIndex >= 0)
+                {
+                    string sub = body.Substring(msgIndex + 10).TrimStart();
+                    if (sub.StartsWith("\""))
+                    {
+                        int endQuote = sub.IndexOf('\"', 1);
+                        if (endQuote > 1)
+                        {
+                            return sub.Substring(1, endQuote - 1);
+                        }
+                    }
+                    else if (sub.StartsWith("["))
+                    {
+                        int endBracket = sub.IndexOf(']');
+                        if (endBracket > 1)
+                        {
+                            string arrayContent = sub.Substring(1, endBracket - 1);
+                            string[] items = arrayContent.Split(',');
+                            if (items.Length > 0)
+                            {
+                                return items[0].Trim().Trim('\"');
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Fallback nếu parse thất bại
+            }
+
+            return $"HTTP {request.responseCode}: {body}";
         }
     }
 }

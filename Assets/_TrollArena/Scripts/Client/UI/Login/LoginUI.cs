@@ -19,7 +19,12 @@ namespace TrollArena.Client.UI.Login
 
         [Header("Panels")]
         [SerializeField] private GameObject loginPanel;
+        [SerializeField] private GameObject registerPanel;
+        [SerializeField] private GameObject verificationPanel;
         [SerializeField] private GameObject roomMenuPanel;
+
+        [Header("Switch To Register")]
+        [SerializeField] private Button openRegisterButton;
 
         [Header("Password Visibility")]
         [SerializeField] private Button togglePasswordVisibilityButton;
@@ -35,6 +40,17 @@ namespace TrollArena.Client.UI.Login
 
         private void Awake()
         {
+            // Luôn đảm bảo khi mở game màn hình Login hiện lên đầu tiên
+            if (loginPanel != null)
+            {
+                RectTransform rt = loginPanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                loginPanel.SetActive(true);
+            }
+            if (registerPanel != null) registerPanel.SetActive(false);
+            if (verificationPanel != null) verificationPanel.SetActive(false);
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+
             // Xóa sạch text có sẵn để không bắt người chơi phải bấm xóa trước khi gõ
             ClearInputs();
         }
@@ -44,6 +60,10 @@ namespace TrollArena.Client.UI.Login
             ClearInputs();
             SetupPasswordToggle();
 
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            if (registerPanel != null) registerPanel.SetActive(false);
+            if (verificationPanel != null) verificationPanel.SetActive(false);
+
             if (loginButton != null)
             {
                 loginButton.onClick.AddListener(HandleLoginClicked);
@@ -51,6 +71,11 @@ namespace TrollArena.Client.UI.Login
             else
             {
                 Debug.LogError("[LOGIN UI] Login Button is null.");
+            }
+
+            if (openRegisterButton != null)
+            {
+                openRegisterButton.onClick.AddListener(HandleOpenRegisterClicked);
             }
 
             subscribedAuthManager = AuthManager.Instance;
@@ -73,6 +98,45 @@ namespace TrollArena.Client.UI.Login
 
             if (errorText != null)
                 errorText.text = "";
+        }
+
+        private void HandleOpenRegisterClicked()
+        {
+            if (registerPanel != null)
+            {
+                RectTransform rt = registerPanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                registerPanel.SetActive(true);
+            }
+
+            if (loginPanel != null)
+            {
+                loginPanel.SetActive(false);
+            }
+
+            if (roomMenuPanel != null)
+            {
+                roomMenuPanel.SetActive(false);
+            }
+        }
+
+        public void ShowLoginPanel(string prefillUsername = null)
+        {
+            if (loginPanel != null)
+            {
+                RectTransform rt = loginPanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                loginPanel.SetActive(true);
+            }
+            if (registerPanel != null) registerPanel.SetActive(false);
+            if (verificationPanel != null) verificationPanel.SetActive(false);
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+
+            if (errorText != null) errorText.text = "";
+            if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
+            {
+                usernameInput.text = prefillUsername;
+            }
         }
 
         private void ClearInputs()
@@ -186,6 +250,11 @@ namespace TrollArena.Client.UI.Login
             if (loginButton != null)
             {
                 loginButton.onClick.RemoveListener(HandleLoginClicked);
+            }
+
+            if (openRegisterButton != null)
+            {
+                openRegisterButton.onClick.RemoveListener(HandleOpenRegisterClicked);
             }
 
             if (togglePasswordVisibilityButton != null)
