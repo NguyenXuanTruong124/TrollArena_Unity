@@ -1,80 +1,119 @@
+
 using TrollArena.Client.Scene;
 using TrollArena.Shared.Network;
+using TrollArena.Client.Auth;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace TrollArena.Client.Network
 {
     public class ClientMultiplayerBootstrap : MonoBehaviour
     {
         [Header("Server Connection")]
-        [SerializeField] private string serverAddress = "34.142.191.52";
+        [SerializeField] private string serverAddress = "127.0.0.1";
         [SerializeField] private int serverPort = 7777;
 
-        [Header("Coonection Payload")]
+        [Header("Connection Payload")]
         [SerializeField] private string playerId = "Player123";
-        [SerializeField] private string clientVersion = "2.0.0";
-        [SerializeField] private string protocolVersion = "2.0.0";
+        [SerializeField] private string clientVersion = "1.0.0";
+        [SerializeField] private string protocolVersion = "1.0.0";
 
         private NetworkManager networkManager;
         private UnityTransport unityTransport;
 
         [SerializeField] private ClientSceneManager clientSceneManager;
 
-
-        void Start()
+        private void Start()
         {
             networkManager = NetworkManager.Singleton;
+
             if (networkManager == null)
             {
                 Debug.LogError("[CLIENT] NetworkManager.Singleton not found.");
                 return;
             }
+
             unityTransport = networkManager.GetComponent<UnityTransport>();
+
             if (unityTransport == null)
             {
-                Debug.LogError("[CLIENT] UnityTransport component not found on NetworkManager.");
+                Debug.LogError("[CLIENT] UnityTransport component not found.");
                 return;
             }
+
             ConfigureTransport();
             RegisterCallbacks();
+
             Debug.Log(
                 $"[CLIENT] Multiplayer bootstrap ready. " +
                 $"Target={serverAddress}:{serverPort}"
             );
-            Connect();
+
+            if (clientSceneManager != null)
+            {
+                clientSceneManager.ShowRoomMenu();
+            }
+            else
+            {
+                Debug.LogError("[CLIENT] ClientSceneManager is null.");
+            }
         }
 
         private void ConfigureTransport()
         {
-            unityTransport.SetConnectionData(serverAddress, (ushort)serverPort);
-            Debug.Log($"[CLIENT] Transport configured to connect to {serverAddress}:{serverPort}");
+            unityTransport.SetConnectionData(
+                serverAddress,
+                (ushort)serverPort
+            );
+
+            Debug.Log(
+                $"[CLIENT] Transport configured to connect to " +
+                $"{serverAddress}:{serverPort}"
+            );
         }
 
         public void Connect()
         {
+            if (AuthManager.Instance == null ||
+                !AuthManager.Instance.IsLoggedIn)
+            {
+                Debug.LogWarning(
+                    "[CLIENT] Cannot connect: User is not logged in."
+                );
+                return;
+            }
+
             if (networkManager == null)
             {
-                Debug.LogError("[CLIENT] Cannot connect: NetworkManager is null.");
+                Debug.LogError(
+                    "[CLIENT] Cannot connect: NetworkManager is null."
+                );
                 return;
             }
-            if(networkManager.IsClient || networkManager.IsServer)
+
+            if (networkManager.IsClient || networkManager.IsServer)
             {
-                Debug.LogWarning("[CLIENT] NetworkManager is already running.");
+                Debug.LogWarning(
+                    "[CLIENT] NetworkManager is already running."
+                );
                 return;
             }
-            networkManager.NetworkConfig.ConnectionData = BuildConnectionPayload();
+
+            ConfigureTransport();
+
+            networkManager.NetworkConfig.ConnectionData =
+                BuildConnectionPayload();
+
             Debug.Log(
-                $"[CLIENT] Connecting to " +
-                $"{serverAddress}:{serverPort}..."
+                $"[CLIENT] Connecting to {serverAddress}:{serverPort}..."
             );
+
             bool started = networkManager.StartClient();
+
             if (started)
             {
                 Debug.Log("[CLIENT] Client started successfully.");
-
             }
             else
             {
@@ -84,34 +123,49 @@ namespace TrollArena.Client.Network
 
         private byte[] BuildConnectionPayload()
         {
+            string activePlayerId = playerId;
+            if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
+            {
+                var user = AuthManager.Instance.CurrentUser;
+                activePlayerId = !string.IsNullOrWhiteSpace(user.displayName)
+                    ? user.displayName
+                    : (!string.IsNullOrWhiteSpace(user.username) ? user.username : user.id);
+            }
+
             ConnectionPayload payload = new ConnectionPayload
             {
-                playerId = playerId,
+                playerId = activePlayerId,
                 clientVersion = clientVersion,
                 protocolVersion = protocolVersion
             };
+
             string json = JsonUtility.ToJson(payload);
+
             return System.Text.Encoding.UTF8.GetBytes(json);
         }
+
         private void OnClientConnected(ulong clientId)
         {
             Debug.Log(
-                $"[CLIENT] Connected successfully. " +
-                $"ClientId={clientId}"
+                $"[CLIENT] Connected successfully. ClientId={clientId}"
             );
-            clientSceneManager.ShowRoomMenu();
         }
 
         private void OnClientDisconnected(ulong clientId)
         {
-            string reason =
-                networkManager.DisconnectReason;
+            string reason = networkManager != null
+                ? networkManager.DisconnectReason
+                : "Unknown";
 
             Debug.LogWarning(
                 $"[CLIENT] Disconnected. " +
-                $"ClientId={clientId}, " +
-                $"Reason={reason}"
+                $"ClientId={clientId}, Reason={reason}"
             );
+
+            if (networkManager != null && (networkManager.IsClient || networkManager.IsServer))
+            {
+                networkManager.Shutdown();
+            }
         }
 
         private void RegisterCallbacks()
@@ -125,11 +179,8 @@ namespace TrollArena.Client.Network
             if (networkManager == null)
                 return;
 
-            networkManager.OnClientConnectedCallback -=
-                OnClientConnected;
-
-            networkManager.OnClientDisconnectCallback -=
-                OnClientDisconnected;
+            networkManager.OnClientConnectedCallback -= OnClientConnected;
+            networkManager.OnClientDisconnectCallback -= OnClientDisconnected;
         }
     }
 }
