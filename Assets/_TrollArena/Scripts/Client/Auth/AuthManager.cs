@@ -23,6 +23,8 @@ namespace TrollArena.Client.Auth
         public bool IsRegistering { get; private set; }
         public bool IsVerifyingOtp { get; private set; }
         public bool IsResendingOtp { get; private set; }
+        public bool IsRequestingPasswordReset { get; private set; }
+        public bool IsResettingPassword { get; private set; }
 
         // Login events
         public event Action<UserData> OnLoginSuccess;
@@ -40,6 +42,12 @@ namespace TrollArena.Client.Auth
         // Resend OTP events
         public event Action<ResendOtpResponse> OnResendOtpSuccess;
         public event Action<string> OnResendOtpFailed;
+
+        // Password Reset events
+        public event Action<RequestPasswordResetResponse> OnRequestPasswordResetSuccess;
+        public event Action<string> OnRequestPasswordResetFailed;
+        public event Action<ResetPasswordResponse> OnResetPasswordSuccess;
+        public event Action<string> OnResetPasswordFailed;
 
         private void Awake()
         {
@@ -302,6 +310,115 @@ namespace TrollArena.Client.Auth
             );
 
             IsResendingOtp = false;
+        }
+        #endregion
+
+        #region Password Reset
+        public void RequestPasswordReset(string email)
+        {
+            if (IsRequestingPasswordReset)
+                return;
+
+            email = email?.Trim();
+
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains("@") || !email.Contains("."))
+            {
+                OnRequestPasswordResetFailed?.Invoke("Vui lòng nhập địa chỉ email hợp lệ.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnRequestPasswordResetFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(RequestPasswordResetRoutine(new RequestPasswordResetRequest
+            {
+                email = email
+            }));
+        }
+
+        private IEnumerator RequestPasswordResetRoutine(RequestPasswordResetRequest data)
+        {
+            IsRequestingPasswordReset = true;
+
+            yield return authApiClient.RequestPasswordReset(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] Password reset OTP sent to: {res.email}");
+                    OnRequestPasswordResetSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Request password reset failed: {err}");
+                    OnRequestPasswordResetFailed?.Invoke(err);
+                }
+            );
+
+            IsRequestingPasswordReset = false;
+        }
+
+        public void ResetPassword(string email, string otp, string newPassword)
+        {
+            if (IsResettingPassword)
+                return;
+
+            email = email?.Trim();
+            otp = otp?.Trim();
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                OnResetPasswordFailed?.Invoke("Thiếu địa chỉ email khôi phục.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
+            {
+                OnResetPasswordFailed?.Invoke("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 6)
+            {
+                OnResetPasswordFailed?.Invoke("Mật khẩu mới phải có tối thiểu 6 ký tự.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnResetPasswordFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(ResetPasswordRoutine(new ResetPasswordRequest
+            {
+                email = email,
+                otp = otp,
+                newPassword = newPassword
+            }));
+        }
+
+        private IEnumerator ResetPasswordRoutine(ResetPasswordRequest data)
+        {
+            IsResettingPassword = true;
+
+            yield return authApiClient.ResetPassword(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] Reset password success: {res.message}");
+                    OnResetPasswordSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Reset password failed: {err}");
+                    OnResetPasswordFailed?.Invoke(err);
+                }
+            );
+
+            IsResettingPassword = false;
         }
         #endregion
 
