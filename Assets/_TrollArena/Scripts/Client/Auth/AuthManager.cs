@@ -20,10 +20,26 @@ namespace TrollArena.Client.Auth
             !string.IsNullOrEmpty(AccessToken);
 
         public bool IsLoggingIn { get; private set; }
+        public bool IsRegistering { get; private set; }
+        public bool IsVerifyingOtp { get; private set; }
+        public bool IsResendingOtp { get; private set; }
 
+        // Login events
         public event Action<UserData> OnLoginSuccess;
         public event Action<string> OnLoginFailed;
         public event Action OnLogout;
+
+        // Register events
+        public event Action<RegisterResponse> OnRegisterSuccess;
+        public event Action<string> OnRegisterFailed;
+
+        // Verify OTP events
+        public event Action<VerifyOtpResponse> OnVerifyOtpSuccess;
+        public event Action<string> OnVerifyOtpFailed;
+
+        // Resend OTP events
+        public event Action<ResendOtpResponse> OnResendOtpSuccess;
+        public event Action<string> OnResendOtpFailed;
 
         private void Awake()
         {
@@ -41,6 +57,7 @@ namespace TrollArena.Client.Auth
                 authApiClient = GetComponent<AuthApiClient>();
         }
 
+        #region Login
         public void Login(string username, string password)
         {
             if (IsLoggingIn)
@@ -111,6 +128,182 @@ namespace TrollArena.Client.Auth
 
             OnLoginFailed?.Invoke(error);
         }
+        #endregion
+
+        #region Register
+        public void Register(string username, string email, string password, string displayName)
+        {
+            if (IsRegistering)
+                return;
+
+            username = username?.Trim();
+            email = email?.Trim();
+            displayName = displayName?.Trim();
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                OnRegisterFailed?.Invoke("Vui lòng nhập tên tài khoản (Username).");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains("@"))
+            {
+                OnRegisterFailed?.Invoke("Vui lòng nhập địa chỉ email hợp lệ.");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(password) || password.Length < 6)
+            {
+                OnRegisterFailed?.Invoke("Mật khẩu phải có tối thiểu 6 ký tự.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                displayName = username;
+            }
+
+            if (authApiClient == null)
+            {
+                OnRegisterFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(RegisterRoutine(new RegisterRequest
+            {
+                username = username,
+                email = email,
+                password = password,
+                displayName = displayName
+            }));
+        }
+
+        private IEnumerator RegisterRoutine(RegisterRequest data)
+        {
+            IsRegistering = true;
+
+            yield return authApiClient.Register(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] Register OTP sent to: {res.email}");
+                    OnRegisterSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Register failed: {err}");
+                    OnRegisterFailed?.Invoke(err);
+                }
+            );
+
+            IsRegistering = false;
+        }
+        #endregion
+
+        #region Verify OTP
+        public void VerifyOtp(string email, string otp)
+        {
+            if (IsVerifyingOtp)
+                return;
+
+            email = email?.Trim();
+            otp = otp?.Trim();
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                OnVerifyOtpFailed?.Invoke("Thiếu địa chỉ email xác thực.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
+            {
+                OnVerifyOtpFailed?.Invoke("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnVerifyOtpFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(VerifyOtpRoutine(new VerifyOtpRequest
+            {
+                email = email,
+                otp = otp
+            }));
+        }
+
+        private IEnumerator VerifyOtpRoutine(VerifyOtpRequest data)
+        {
+            IsVerifyingOtp = true;
+
+            yield return authApiClient.VerifyOtp(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] OTP Verified successfully for: {res.user?.username}");
+                    OnVerifyOtpSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Verify OTP failed: {err}");
+                    OnVerifyOtpFailed?.Invoke(err);
+                }
+            );
+
+            IsVerifyingOtp = false;
+        }
+        #endregion
+
+        #region Resend OTP
+        public void ResendOtp(string email, string type = "register")
+        {
+            if (IsResendingOtp)
+                return;
+
+            email = email?.Trim();
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                OnResendOtpFailed?.Invoke("Thiếu địa chỉ email để gửi lại mã.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnResendOtpFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(ResendOtpRoutine(new ResendOtpRequest
+            {
+                email = email,
+                type = type
+            }));
+        }
+
+        private IEnumerator ResendOtpRoutine(ResendOtpRequest data)
+        {
+            IsResendingOtp = true;
+
+            yield return authApiClient.ResendOtp(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] Resent OTP successfully: {res.message}");
+                    OnResendOtpSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Resend OTP failed: {err}");
+                    OnResendOtpFailed?.Invoke(err);
+                }
+            );
+
+            IsResendingOtp = false;
+        }
+        #endregion
 
         public void ClearSession()
         {
