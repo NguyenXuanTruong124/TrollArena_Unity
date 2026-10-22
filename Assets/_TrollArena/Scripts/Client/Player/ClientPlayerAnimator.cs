@@ -1,0 +1,448 @@
+﻿using System;
+using TrollArena.Shared.Player;
+using Unity.Netcode;
+using UnityEngine;
+
+namespace TrollArena.Client.Player
+{
+    public class ClientPlayerAnimator : NetworkBehaviour
+    {
+        [Header("References")]
+        [SerializeField]
+        private Animator animator;
+
+        [SerializeField]
+        private PlayerMovementSimulation movementSimulation;
+
+        [Header("Local Movement")]
+        [SerializeField]
+        private float movementThreshold = 0.1f;
+
+        [Header("Remote Movement")]
+        [SerializeField]
+        private float remoteMovementThreshold = 0.01f;
+
+        [Header("Animation Speed")]
+        [SerializeField] private float walkThreshold = 0.5f;
+        [SerializeField] private float runSpeedThreshold = 6f;
+        [SerializeField] private float speedSmoothTime = 0.1f;
+
+        private float remoteHorizontalSpeed;
+        private float remoteVerticalVelocity;
+
+        [SerializeField]
+        private float remoteMovementGraceTime = 0.15f;
+
+        private NetworkPlayerState playerState;
+        private NetworkPlayerMovement networkPlayerMovement;
+        private ClientPlayerInput playerInput;
+        private NetworkPlayerCombatAnimation combatAnimation;
+
+        private Vector3 lastRemotePosition;
+        private bool hasRemotePosition;
+        private float lastRemoteMovementTime;
+        private bool isSprinting;
+        private bool remoteIsGrounded = true;
+        private double lastRemoteServerTime;
+
+        private static readonly int SpeedHash = Animator.StringToHash("Speed");
+        private static readonly int MovementPhaseHash = Animator.StringToHash("MovementPhase");
+        private static readonly int IsGroundedHash = Animator.StringToHash("Grounded");
+        private static readonly int VerticalVelocityHash = Animator.StringToHash("VerticalVelocity");
+        private static readonly int IsStunnedHash = Animator.StringToHash("IsStunned");
+        private static readonly int HitHash = Animator.StringToHash("Hit");
+        private static readonly int ThunderShockHash = Animator.StringToHash("IsThunderShocked");
+        private static readonly int MagnetHash = Animator.StringToHash("IsUsingMagnet");
+        private static readonly int ThrowBombHash = Animator.StringToHash("ThrowBomb");
+        private static readonly int PlaceItemHash = Animator.StringToHash("PlaceItem");
+        private static readonly int PickupHash = Animator.StringToHash("Pickup");
+
+        public event Action PickupReached;
+        public event Action PickupFinished;
+
+        private bool isPickingUp;
+        private bool pickupTriggered;
+
+        public event Action PlaceItemReached;
+
+        private bool isPlacingItem;
+        private bool placeItemTriggered;
+
+        public event Action BombReleaseReached;
+
+        private bool isThrowingBomb;
+        private bool bombReleaseTriggered;
+        private NetworkPlayerPickupController networkPickup;
+
+
+        public void SetSprinting(bool sprinting)
+        {
+            isSprinting = sprinting;
+        }
+
+        private void Awake()
+        {
+            playerState = GetComponent<NetworkPlayerState>();
+            playerInput = GetComponent<ClientPlayerInput>();
+            networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
+            combatAnimation = GetComponent<NetworkPlayerCombatAnimation>();
+            networkPickup = GetComponent<NetworkPlayerPickupController>();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+
+            if (!IsOwner && networkPlayerMovement != null)
+            {
+                networkPlayerMovement.RemoteMovementStateReceived += HandleRemoteMovementSnapshot;
+            }
+            if (playerState != null)
+            {
+                playerState.MovementPhase.OnValueChanged += HandleMovementPhaseChanged;
+                playerState.IsStunned.OnValueChanged += HandleStunnedChanged;
+                ApplyMovementPhase(playerState.MovementPhase.Value);
+                animator.SetBool(IsStunnedHash, playerState.IsStunned.Value);
+                playerState.IsThunderShocked.OnValueChanged += HandleThunderShockChanged;
+                HandleThunderShockChanged(false, playerState.IsThunderShocked.Value);
+                playerState.IsUsingMagnet.OnValueChanged += HandleMagnetChanged;
+                HandleMagnetChanged(false, playerState.IsUsingMagnet.Value);
+            }
+            if (combatAnimation != null)
+            {
+                combatAnimation.HitReceived += PlayHit;
+            }
+            if (networkPickup != null)
+            {
+                networkPickup.PickupAnimationRequested += HandlePickupAnimation;
+                networkPickup.PickupCancelled += CancelPickup;
+            }
+
+            PickupReached += HandlePickupReached;
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (!IsOwner && networkPlayerMovement != null)
+            {
+                networkPlayerMovement.RemoteMovementStateReceived -= HandleRemoteMovementSnapshot;
+            }
+            if (playerState != null)
+            {
+                playerState.MovementPhase.OnValueChanged -= HandleMovementPhaseChanged;
+                playerState.IsStunned.OnValueChanged -= HandleStunnedChanged;
+                playerState.IsThunderShocked.OnValueChanged -= HandleThunderShockChanged;
+                playerState.IsUsingMagnet.OnValueChanged -= HandleMagnetChanged;
+            }
+            if (combatAnimation != null)
+            {
+                combatAnimation.HitReceived -= PlayHit;
+            }
+            if (networkPickup != null)
+            {
+                networkPickup.PickupAnimationRequested -= HandlePickupAnimation;
+                networkPickup.PickupCancelled -= CancelPickup;
+            }
+
+            PickupReached -= HandlePickupReached;
+            CancelPickup();
+            ResetRemoteState();
+            base.OnNetworkDespawn();
+        }
+
+        private void Update()
+        {
+            if (!IsSpawned || animator == null)
+                return;
+            if (playerState != null && playerState.IsInForcedMovement)
+            {
+                animator.SetFloat(SpeedHash, 0f);
+                animator.SetBool(IsGroundedHash, true);
+                return;
+            }
+            if (IsOwner)
+            {
+                UpdateLocalAnimator();
+            }
+            else
+            {
+                UpdateRemoteAnimator();
+            }
+        }
+
+        private void UpdateLocalAnimator()
+        {
+            bool isStunned = playerState != null && playerState.IsStunned.Value;
+
+            bool isMoving = movementSimulation != null && movementSimulation.LastMovementInput.sqrMagnitude > movementThreshold * movementThreshold;
+
+            bool isGrounded = movementSimulation != null && movementSimulation.IsGrounded;
+
+            float verticalVelocity = movementSimulation != null ? movementSimulation.VerticalVelocity : 0f;
+
+            bool isSprinting = playerInput != null && playerInput.IsSprintHeld;
+
+            float targetSpeed = 0f;
+
+            if (isMoving && !isStunned)
+            {
+                targetSpeed = isSprinting ? 1f : 0.5f;
+            }
+
+            animator.SetFloat(SpeedHash, targetSpeed, speedSmoothTime, Time.deltaTime);
+            animator.SetBool(IsGroundedHash, isGrounded);
+            animator.SetFloat(VerticalVelocityHash, verticalVelocity);
+        }
+
+        private void UpdateRemoteAnimator()
+        {
+            bool isStunned = playerState != null && playerState.IsStunned.Value;
+
+            bool isMoving = hasRemotePosition && Time.time - lastRemoteMovementTime <= remoteMovementGraceTime;
+
+            float targetSpeed = 0f;
+
+            if (isMoving && !isStunned)
+            {
+                targetSpeed = remoteHorizontalSpeed >= runSpeedThreshold ? 1f : 0.5f;
+            }
+
+            animator.SetFloat(SpeedHash, targetSpeed, speedSmoothTime, Time.deltaTime);
+            animator.SetFloat(VerticalVelocityHash, remoteVerticalVelocity);
+            animator.SetBool(IsGroundedHash, remoteIsGrounded);
+        }
+
+        private void HandleRemoteMovementSnapshot(
+            RemoteMovementSnapshot snapshot)
+        {
+            remoteIsGrounded = snapshot.IsGrounded;
+            if (!hasRemotePosition)
+            {
+                lastRemotePosition = snapshot.Position;
+                lastRemoteServerTime = snapshot.ServerTime;
+                hasRemotePosition = true;
+                return;
+            }
+
+            double deltaTime =
+                snapshot.ServerTime - lastRemoteServerTime;
+
+            if (deltaTime <= 0.000001)
+                return;
+
+            Vector3 delta =
+                snapshot.Position - lastRemotePosition;
+
+            lastRemotePosition = snapshot.Position;
+            lastRemoteServerTime = snapshot.ServerTime;
+
+            remoteVerticalVelocity =
+                delta.y / (float)deltaTime;
+
+            delta.y = 0f;
+
+            remoteHorizontalSpeed =
+                delta.magnitude / (float)deltaTime;
+
+            if (remoteHorizontalSpeed > remoteMovementThreshold)
+            {
+                lastRemoteMovementTime = Time.time;
+            }
+        }
+        private void ApplyMovementPhase(ForcedMovementPhase phase)
+        {
+            if (animator == null)
+                return;
+
+            int animationPhase = phase switch
+            {
+                ForcedMovementPhase.Slipping => 1,
+                ForcedMovementPhase.Falling => 1,
+                ForcedMovementPhase.GettingUp => 3,
+                _ => 0
+            };
+
+            animator.SetInteger(MovementPhaseHash, animationPhase);
+
+            if (phase != ForcedMovementPhase.Normal)
+            {
+                animator.SetFloat(SpeedHash, 0f);
+                animator.SetBool(IsGroundedHash, true);
+            }
+        }
+        private void HandleMovementPhaseChanged(
+           ForcedMovementPhase previous,
+           ForcedMovementPhase current)
+        {
+            ApplyMovementPhase(current);
+        }
+        private void ResetRemoteState()
+        {
+            hasRemotePosition = false;
+            lastRemotePosition = Vector3.zero;
+            lastRemoteMovementTime = 0f;
+            lastRemoteServerTime = 0;
+
+            remoteHorizontalSpeed = 0f;
+            remoteVerticalVelocity = 0f;
+            remoteIsGrounded = true;
+        }
+
+        private void HandleStunnedChanged(bool previous, bool current)
+        {
+            if (animator == null) return;
+
+            animator.SetBool(IsStunnedHash, current);
+        }
+
+        public void PlayHit()
+        {
+            if (animator == null)
+            {
+                Debug.LogWarning("[PLAYER ANIM] PlayHit | Animator is null");
+                return;
+            }
+
+            animator.ResetTrigger(HitHash);
+            animator.SetTrigger(HitHash);
+        }
+
+        private void HandleThunderShockChanged(bool previous, bool current)
+        {
+            if (animator == null) return;
+
+            animator.SetBool(ThunderShockHash, current);
+
+            Debug.Log(
+                $"[THUNDER ANIM] Player={OwnerClientId} | Shock={current}"
+            );
+        }
+
+        private void HandleMagnetChanged(bool previous, bool current)
+        {
+            if (animator == null) return;
+
+            animator.SetBool(MagnetHash, current);
+
+            Debug.Log(
+                $"[MAGNET ANIM] Player={OwnerClientId} | Active={current}"
+            );
+        }
+
+        public void PlayThrowBomb()
+        {
+            if (animator == null || isThrowingBomb)
+                return;
+
+            isThrowingBomb = true;
+            bombReleaseTriggered = false;
+
+            animator.ResetTrigger(ThrowBombHash);
+            animator.SetTrigger(ThrowBombHash);
+        }
+
+        public void OnBombRelease()
+        {
+            if (!isThrowingBomb || bombReleaseTriggered)
+                return;
+
+            bombReleaseTriggered = true;
+            BombReleaseReached?.Invoke();
+        }
+        public void OnBombThrowFinished()
+        {
+            isThrowingBomb = false;
+            bombReleaseTriggered = false;
+        }
+        public bool PlayPlaceItem()
+        {
+            if (animator == null || isPlacingItem)
+                return false;
+
+            isPlacingItem = true;
+            placeItemTriggered = false;
+
+            animator.ResetTrigger(PlaceItemHash);
+            animator.SetTrigger(PlaceItemHash);
+
+            return true;
+        }
+
+        public void OnPlaceItem()
+        {
+            if (!isPlacingItem || placeItemTriggered)
+                return;
+
+            placeItemTriggered = true;
+            PlaceItemReached?.Invoke();
+        }
+
+        public void OnPlaceFinished()
+        {
+            isPlacingItem = false;
+            placeItemTriggered = false;
+        }
+        public bool PlayPickup()
+        {
+            if (animator == null || isPickingUp)
+                return false;
+
+            isPickingUp = true;
+            pickupTriggered = false;
+
+            animator.ResetTrigger(PickupHash);
+            animator.SetTrigger(PickupHash);
+
+            return true;
+        }
+
+        public void OnPickup()
+        {
+            if (!isPickingUp || pickupTriggered)
+                return;
+
+            pickupTriggered = true;
+            Debug.Log(
+        $"[PICKUP ANIM] OnPickup reached | Owner={IsOwner}"
+    );
+            PickupReached?.Invoke();
+        }
+
+        public void OnPickupFinished()
+        {
+            if (!isPickingUp)
+                return;
+
+            isPickingUp = false;
+            pickupTriggered = false;
+
+            PickupFinished?.Invoke();
+        }
+
+        public void CancelPickup()
+        {
+            isPickingUp = false;
+            pickupTriggered = false;
+
+            if (animator != null)
+                animator.ResetTrigger(PickupHash);
+        }
+        public void PlayPickupFromNetwork()
+        {
+            PlayPickup();
+        }
+        private void HandlePickupAnimation()
+        {
+            PlayPickup();
+        }
+
+        private void HandlePickupReached()
+        {
+            if (!IsOwner || networkPickup == null)
+                return;
+            Debug.Log("[PICKUP CLIENT] Sending CompletePickupRpc");
+
+            networkPickup.CompletePickupRpc();
+        }
+    }
+}

@@ -11,6 +11,12 @@ namespace TrollArena.Shared.Room
         public RoomStateSnapshot CurrentRoomState => currentRoomState;
 
         private NetworkRoomClient networkRoomClient;
+        public event Action LocalRoomClientReady;
+
+        public bool IsLocalRoomClientReady =>
+            networkRoomClient != null &&
+            networkRoomClient.IsSpawned &&
+            networkRoomClient.IsOwner;
 
         public event Action<RoomStateSnapshot> RoomStateChanged;
 
@@ -24,6 +30,7 @@ namespace TrollArena.Shared.Room
         public event Action MatchStarting;
 
         public event Action MatchEnded;
+        
 
         private void Awake()
         {
@@ -158,12 +165,18 @@ namespace TrollArena.Shared.Room
         private void HandleNetworkRoomSpawned(NetworkRoomClient networkRoomClient)
         {
             if (networkRoomClient == null) return;
-            if(!networkRoomClient.IsOwner) return;
+            if (!networkRoomClient.IsOwner) return;
+
             this.networkRoomClient = networkRoomClient;
+
             Debug.Log(
-                $"[CLIENT CONTROLLER] OwnerClientId={networkRoomClient.OwnerClientId}");
+                $"[CLIENT CONTROLLER] OwnerClientId={networkRoomClient.OwnerClientId}"
+            );
+
             networkRoomClient.RoomCreated += HandleRoomEntered;
             networkRoomClient.RoomJoined += HandleRoomEntered;
+
+            LocalRoomClientReady?.Invoke();
         }
 
         private void HandleNetworkRoomDespawned(NetworkRoomClient networkRoomClient)
@@ -252,6 +265,15 @@ namespace TrollArena.Shared.Room
             if (currentRoomState.MatchEndTime == 0) return false;
             matchEndTime = currentRoomState.MatchEndTime;
             return true;
+        }
+
+        public void ReturnToLobby()
+        {
+            if (networkRoomClient == null || !networkRoomClient.IsOwner) return;
+
+            if (currentRoomState == null || currentRoomState.RoomState != RoomState.ENDED) return;
+
+            networkRoomClient.ReturnToLobbyRpc();
         }
     }
 }

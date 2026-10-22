@@ -70,6 +70,10 @@ namespace TrollArena.Client.Scene
             {
                 SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
             }
+            if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
+            {
+                SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
+            }
         }
 
         public void ShowGameplay()

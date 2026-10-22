@@ -1,0 +1,413 @@
+
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using TrollArena.Client.Auth;
+using TrollArena.Client.Network;
+
+namespace TrollArena.Client.UI.Login
+{
+    public class LoginUI : MonoBehaviour
+    {
+        [Header("Input")]
+        [SerializeField] private TMP_InputField usernameInput;
+        [SerializeField] private TMP_InputField passwordInput;
+
+        [Header("UI")]
+        [SerializeField] private Button loginButton;
+        [SerializeField] private TMP_Text errorText;
+
+        [Header("Panels")]
+        [SerializeField] private GameObject loginPanel;
+        [SerializeField] private GameObject registerPanel;
+        [SerializeField] private GameObject verificationPanel;
+        [SerializeField] private GameObject roomMenuPanel;
+        [SerializeField] private GameObject forgotPasswordPanel;
+        [SerializeField] private GameObject verificationResetPasswordPanel;
+
+        [Header("Switch To Register")]
+        [SerializeField] private Button openRegisterButton;
+
+        [Header("Switch To Forgot Password")]
+        [SerializeField] private Button forgotPasswordButton;
+
+        [Header("Password Visibility")]
+        [SerializeField] private Button togglePasswordVisibilityButton;
+        [SerializeField] private GameObject openEyeVisual;
+        [SerializeField] private GameObject closeEyeVisual;
+        [SerializeField] private Sprite openEyeSprite;
+        [SerializeField] private Sprite closeEyeSprite;
+
+        private Image mainEyeImage;
+        private GameObject mainEyeGo;
+        private AuthManager subscribedAuthManager;
+        private bool isPasswordVisible = false;
+
+        private void Awake()
+        {
+            // Luôn đảm bảo khi mở game màn hình Login hiện lên đầu tiên
+            if (loginPanel != null)
+            {
+                RectTransform rt = loginPanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                loginPanel.SetActive(true);
+            }
+            if (registerPanel != null) registerPanel.SetActive(false);
+            if (verificationPanel != null) verificationPanel.SetActive(false);
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
+            if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
+
+            // Xóa sạch text có sẵn để không bắt người chơi phải bấm xóa trước khi gõ
+            ClearInputs();
+        }
+
+        private void Start()
+        {
+            ClearInputs();
+            SetupPasswordToggle();
+
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            if (registerPanel != null) registerPanel.SetActive(false);
+            if (verificationPanel != null) verificationPanel.SetActive(false);
+            if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
+            if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
+
+            if (loginButton != null)
+            {
+                loginButton.onClick.AddListener(HandleLoginClicked);
+            }
+            else
+            {
+                Debug.LogError("[LOGIN UI] Login Button is null.");
+            }
+
+            if (openRegisterButton != null)
+            {
+                openRegisterButton.onClick.AddListener(HandleOpenRegisterClicked);
+            }
+
+            // Tự động tìm nút quên mật khẩu nếu chưa gán
+            if (forgotPasswordButton == null)
+            {
+                Transform foundBtn = transform.Find("Table_Login/Buton_Forgetpassword");
+                if (foundBtn == null) foundBtn = transform.Find("Table_Login/Button_Forgetpassword");
+                if (foundBtn != null)
+                {
+                    forgotPasswordButton = foundBtn.GetComponent<Button>();
+                    if (forgotPasswordButton == null) forgotPasswordButton = foundBtn.gameObject.AddComponent<Button>();
+                }
+            }
+
+            if (forgotPasswordButton != null)
+            {
+                forgotPasswordButton.onClick.AddListener(HandleOpenForgotPasswordClicked);
+            }
+
+            subscribedAuthManager = AuthManager.Instance;
+
+            if (subscribedAuthManager != null)
+            {
+                subscribedAuthManager.OnLoginSuccess += HandleLoginSuccess;
+                subscribedAuthManager.OnLoginFailed += HandleLoginFailed;
+
+                // Nếu đã đăng nhập trước đó
+                if (subscribedAuthManager.IsLoggedIn)
+                {
+                    HandleLoginSuccess(subscribedAuthManager.CurrentUser);
+                }
+            }
+            else
+            {
+                Debug.LogError("[LOGIN UI] AuthManager not found.");
+            }
+
+            if (errorText != null)
+                errorText.text = "";
+        }
+
+        private void HandleOpenRegisterClicked()
+        {
+            if (registerPanel != null)
+            {
+                RectTransform rt = registerPanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                registerPanel.SetActive(true);
+            }
+
+            if (loginPanel != null)
+            {
+                loginPanel.SetActive(false);
+            }
+
+            if (roomMenuPanel != null)
+            {
+                roomMenuPanel.SetActive(false);
+            }
+        }
+
+        private void HandleOpenForgotPasswordClicked()
+        {
+            if (forgotPasswordPanel != null)
+            {
+                RectTransform rt = forgotPasswordPanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                forgotPasswordPanel.SetActive(true);
+            }
+
+            if (loginPanel != null)
+            {
+                loginPanel.SetActive(false);
+            }
+
+            if (roomMenuPanel != null)
+            {
+                roomMenuPanel.SetActive(false);
+            }
+        }
+
+        public void ShowLoginPanel(string prefillUsername = null)
+        {
+            if (loginPanel != null)
+            {
+                RectTransform rt = loginPanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                loginPanel.SetActive(true);
+            }
+            if (registerPanel != null) registerPanel.SetActive(false);
+            if (verificationPanel != null) verificationPanel.SetActive(false);
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
+            if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
+
+            if (errorText != null) errorText.text = "";
+            if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
+            {
+                usernameInput.text = prefillUsername;
+            }
+        }
+
+        private void ClearInputs()
+        {
+            if (usernameInput != null)
+                usernameInput.text = "";
+
+            if (passwordInput != null)
+            {
+                passwordInput.text = "";
+                passwordInput.contentType = TMP_InputField.ContentType.Password;
+                passwordInput.ForceLabelUpdate();
+            }
+        }
+
+        private void SetupPasswordToggle()
+        {
+            // Chọn GameObject chính (ưu tiên openEyeVisual vì đã nằm đúng vị trí)
+            mainEyeGo = openEyeVisual != null ? openEyeVisual : closeEyeVisual;
+            if (mainEyeGo == null && togglePasswordVisibilityButton != null)
+                mainEyeGo = togglePasswordVisibilityButton.gameObject;
+
+            if (mainEyeGo == null)
+                return;
+
+            mainEyeImage = mainEyeGo.GetComponent<Image>();
+
+            // Lấy sprite tự động nếu chưa gán
+            if (openEyeSprite == null && openEyeVisual != null)
+            {
+                Image img = openEyeVisual.GetComponent<Image>();
+                if (img != null) openEyeSprite = img.sprite;
+            }
+
+            if (closeEyeSprite == null && closeEyeVisual != null)
+            {
+                Image img = closeEyeVisual.GetComponent<Image>();
+                if (img != null) closeEyeSprite = img.sprite;
+            }
+
+            // Gắn Button lên con mắt chính để click là ăn
+            Button eyeBtn = mainEyeGo.GetComponent<Button>();
+            if (eyeBtn == null) eyeBtn = mainEyeGo.AddComponent<Button>();
+            eyeBtn.onClick.RemoveListener(TogglePasswordVisibility);
+            eyeBtn.onClick.AddListener(TogglePasswordVisibility);
+
+            if (togglePasswordVisibilityButton != null && togglePasswordVisibilityButton.gameObject != mainEyeGo)
+            {
+                togglePasswordVisibilityButton.onClick.RemoveListener(TogglePasswordVisibility);
+                togglePasswordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);
+            }
+
+            // Đảm bảo con mắt chính luôn bật và nổi lên trên cùng
+            mainEyeGo.SetActive(true);
+            mainEyeGo.transform.SetAsLastSibling();
+
+            // Nếu closeEyeVisual là GameObject khác, ẩn nó đi vì ta đổi Sprite trực tiếp trên con mắt chính
+            if (closeEyeVisual != null && closeEyeVisual != mainEyeGo)
+            {
+                closeEyeVisual.SetActive(false);
+            }
+
+            isPasswordVisible = false;
+            UpdatePasswordVisibilityVisual();
+        }
+
+        public void TogglePasswordVisibility()
+        {
+            isPasswordVisible = !isPasswordVisible;
+
+            if (passwordInput != null)
+            {
+                passwordInput.contentType = isPasswordVisible
+                    ? TMP_InputField.ContentType.Standard
+                    : TMP_InputField.ContentType.Password;
+
+                passwordInput.ForceLabelUpdate();
+            }
+
+            UpdatePasswordVisibilityVisual();
+        }
+
+        private void UpdatePasswordVisibilityVisual()
+        {
+            if (mainEyeImage != null)
+            {
+                // Khi đang hiện mật khẩu (123456): hiện icon con mắt đóng / gạch chéo để người dùng bấm vào ẨN lại
+                // Khi đang ẩn mật khẩu (******): hiện icon con mắt mở để người dùng bấm vào MỞ ra xem
+                Sprite targetSprite = isPasswordVisible ? closeEyeSprite : openEyeSprite;
+                if (targetSprite != null)
+                {
+                    mainEyeImage.sprite = targetSprite;
+                }
+
+                if (mainEyeGo != null)
+                {
+                    mainEyeGo.SetActive(true);
+                    mainEyeGo.transform.SetAsLastSibling();
+                }
+            }
+            else
+            {
+                // Fallback nếu không có Image component
+                if (openEyeVisual != null) openEyeVisual.SetActive(!isPasswordVisible);
+                if (closeEyeVisual != null) closeEyeVisual.SetActive(isPasswordVisible);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (loginButton != null)
+            {
+                loginButton.onClick.RemoveListener(HandleLoginClicked);
+            }
+
+            if (openRegisterButton != null)
+            {
+                openRegisterButton.onClick.RemoveListener(HandleOpenRegisterClicked);
+            }
+
+            if (forgotPasswordButton != null)
+            {
+                forgotPasswordButton.onClick.RemoveListener(HandleOpenForgotPasswordClicked);
+            }
+
+            if (togglePasswordVisibilityButton != null)
+            {
+                togglePasswordVisibilityButton.onClick.RemoveListener(TogglePasswordVisibility);
+            }
+
+            if (mainEyeGo != null)
+            {
+                Button btn = mainEyeGo.GetComponent<Button>();
+                if (btn != null) btn.onClick.RemoveListener(TogglePasswordVisibility);
+            }
+
+            if (subscribedAuthManager != null)
+            {
+                subscribedAuthManager.OnLoginSuccess -= HandleLoginSuccess;
+                subscribedAuthManager.OnLoginFailed -= HandleLoginFailed;
+            }
+        }
+
+        private void HandleLoginClicked()
+        {
+            Debug.Log("[LOGIN UI] Login button clicked");
+
+            if (AuthManager.Instance == null)
+            {
+                ShowError("AuthManager chưa được khởi tạo.");
+                return;
+            }
+
+            if (usernameInput == null || passwordInput == null)
+            {
+                ShowError("Username hoặc Password Input chưa được gán.");
+                return;
+            }
+
+            if (AuthManager.Instance.IsLoggingIn)
+                return;
+
+            if (errorText != null)
+                errorText.text = "";
+
+            AuthManager.Instance.Login(
+                usernameInput.text,
+                passwordInput.text
+            );
+        }
+
+        private void HandleLoginSuccess(UserData user)
+        {
+            Debug.Log(
+                $"[LOGIN UI] Login successful. Welcome {user.displayName}"
+            );
+
+            if (passwordInput != null)
+                passwordInput.text = "";
+
+            // Tự động kết nối Game Server ngay khi Login thành công
+            ClientMultiplayerBootstrap bootstrap = FindFirstObjectByType<ClientMultiplayerBootstrap>();
+            if (bootstrap != null)
+            {
+                bootstrap.Connect();
+            }
+
+            if (roomMenuPanel == null || loginPanel == null)
+            {
+                Debug.LogError(
+                    "[LOGIN UI] LoginPanel or RoomMenuPanel is null."
+                );
+                return;
+            }
+
+            // Hiển thị màn hình Create Room / Join Room
+            roomMenuPanel.SetActive(true);
+
+            // Ẩn màn hình Login
+            loginPanel.SetActive(false);
+
+            Debug.Log(
+                "[LOGIN UI] Switched to RoomMenuPanel successfully."
+            );
+        }
+
+        private void HandleLoginFailed(string error)
+        {
+            Debug.LogWarning(
+                $"[LOGIN UI] Login failed: {error}"
+            );
+
+            ShowError(error);
+        }
+
+        private void ShowError(string message)
+        {
+            if (errorText != null)
+            {
+                errorText.text = message;
+            }
+
+            Debug.LogWarning($"[LOGIN UI] {message}");
+        }
+    }
+}
