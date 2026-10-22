@@ -34,6 +34,10 @@ namespace TrollArena.Client.UI.Room
         [SerializeField] private TMP_Text[] roomCodeTexts;
         [SerializeField] private Button backFromJoinRoomPanel;
 
+        [Header("Profile")]
+        [Tooltip("Text hiển thị tên người chơi ở Table_Profile/Text_Name")]
+        [SerializeField] private TMP_Text profileNameText;
+
         // NEW: Multiplayer connection
         [Header("Networking")]
         [SerializeField] private ClientMultiplayerBootstrap multiplayerBootstrap;
@@ -74,10 +78,29 @@ namespace TrollArena.Client.UI.Room
 
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
+
+            if (AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnLoginSuccess += HandleLoginSuccess;
+                AuthManager.Instance.OnLogout += HandleLogout;
+            }
+
+            UpdateProfileVisual();
+        }
+
+        private void Start()
+        {
+            UpdateProfileVisual();
         }
 
         private void OnDisable()
         {
+            if (AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnLoginSuccess -= HandleLoginSuccess;
+                AuthManager.Instance.OnLogout -= HandleLogout;
+            }
+
             // NEW: Stop pending request when UI is disabled
             if (roomRequestCoroutine != null)
             {
@@ -375,6 +398,57 @@ namespace TrollArena.Client.UI.Room
             team2V2SelectedVisual.SetActive(
                 selectedMode == GameMode.TEAM_2V2
             );
+        }
+
+        private void HandleLoginSuccess(UserData user)
+        {
+            UpdateProfileVisual(user);
+        }
+
+        private void HandleLogout()
+        {
+            if (profileNameText != null)
+            {
+                profileNameText.text = "";
+            }
+        }
+
+        public void UpdateProfileVisual(UserData user = null)
+        {
+            if (profileNameText == null)
+            {
+                if (mainPanel != null)
+                {
+                    Transform foundName = mainPanel.transform.Find("Table_Profile/Text_Name");
+                    if (foundName != null) profileNameText = foundName.GetComponent<TMP_Text>();
+                }
+
+                if (profileNameText == null)
+                {
+                    GameObject profileObj = GameObject.Find("Table_Profile");
+                    if (profileObj != null)
+                    {
+                        Transform foundName = profileObj.transform.Find("Text_Name");
+                        if (foundName != null) profileNameText = foundName.GetComponent<TMP_Text>();
+                    }
+                }
+            }
+
+            if (profileNameText == null) return;
+
+            if (user == null && AuthManager.Instance != null)
+            {
+                user = AuthManager.Instance.CurrentUser;
+            }
+
+            if (user != null)
+            {
+                string displayName = !string.IsNullOrWhiteSpace(user.displayName)
+                    ? user.displayName
+                    : (!string.IsNullOrWhiteSpace(user.username) ? user.username : "Guest");
+
+                profileNameText.text = displayName;
+            }
         }
     }
 }
