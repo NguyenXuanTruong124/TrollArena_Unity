@@ -807,12 +807,8 @@ namespace TrollArena.Shared.Item
 
                 targetHealth.ServerTakeDamage(thunderDamage);
                 PlayThunderVfxRpc(targetState.transform.position);
-                Debug.Log(
-    $"[AUDIO DEBUG] Found={audio != null}, " +
-    $"IsServer={IsServer}, " +
-    $"IsSpawned={IsSpawned}"
-);
-                audio?.ServerPlaySound(
+
+      audio?.ServerPlaySound(
     CombatSoundType.ThunderStrike,
     targetState.transform.position
 );
