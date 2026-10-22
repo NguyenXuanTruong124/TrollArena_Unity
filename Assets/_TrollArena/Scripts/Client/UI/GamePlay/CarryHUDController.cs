@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿
+using System.Collections.Generic;
 using TrollArena.Client.Audio;
 using TrollArena.Shared.Gift;
 using Unity.Netcode;
@@ -11,114 +12,144 @@ namespace TrollArena.Client.UI
         [Header("6 Carry Slots")]
         [SerializeField] private CarrySlotUI[] slots;
 
-        private readonly Dictionary<int, ScoringGiftType> previousGifts = new();
-        private readonly Dictionary<ScoringGiftType, int> slotByType = new();
+        // Mỗi GiftId tương ứng một slot riêng.
+        private readonly Dictionary<int, int> slotByGiftId = new();
+
+        private readonly Dictionary<int, ScoringGiftType>
+            previousGifts = new();
 
         private bool hasReceivedSnapshot;
 
         private void OnEnable()
         {
-            GiftNetworkBridge.CarrySnapshotReceived += OnCarrySnapshotReceived;
-            Debug.Log("[CARRY HUD] Subscribed to snapshot event");
+            GiftNetworkBridge.CarrySnapshotReceived +=
+                OnCarrySnapshotReceived;
         }
 
         private void OnDisable()
         {
-            GiftNetworkBridge.CarrySnapshotReceived -= OnCarrySnapshotReceived;
+            GiftNetworkBridge.CarrySnapshotReceived -=
+                OnCarrySnapshotReceived;
         }
 
-        private void OnCarrySnapshotReceived(PlayerCarrySnapshot snapshot)
+        private void OnCarrySnapshotReceived(
+            PlayerCarrySnapshot snapshot)
         {
-            NetworkManager networkManager = NetworkManager.Singleton;
+            NetworkManager manager = NetworkManager.Singleton;
 
-            if (networkManager == null || !networkManager.IsClient)
+            if (manager == null || !manager.IsClient)
                 return;
-            if (snapshot.ClientId != networkManager.LocalClientId)
+
+            if (snapshot.ClientId != manager.LocalClientId)
                 return;
-            Dictionary<ScoringGiftType, int> quantities = new();
-            Dictionary<int, ScoringGiftType> currentGifts = new();
+
+            if (slots == null || slots.Length == 0)
+                return;
+
+            Dictionary<int, ScoringGiftType> currentGifts =
+                new();
 
             for (int i = 0; i < snapshot.Count; i++)
             {
-                CarriedGiftSnapshot gift = snapshot.CarriedGiftSnapshots[i];
+                CarriedGiftSnapshot gift =
+                    snapshot.CarriedGiftSnapshots[i];
+
                 currentGifts[gift.GiftId] = gift.GiftType;
-
-                if (!quantities.ContainsKey(gift.GiftType))
-                    quantities[gift.GiftType] = 0;
-
-                quantities[gift.GiftType]++;
             }
 
-            Dictionary<ScoringGiftType, int> newSlotByType = new();
-            HashSet<int> occupiedSlots = new();
+            // Xóa mapping của những Gift đã Deposit/Drop.
+            List<int> removedGiftIds = new();
 
-            foreach (var pair in slotByType)
+            foreach (var pair in slotByGiftId)
             {
-                if (!quantities.ContainsKey(pair.Key))
-                    continue;
-
-                newSlotByType[pair.Key] = pair.Value;
-                occupiedSlots.Add(pair.Value);
+                if (!currentGifts.ContainsKey(pair.Key))
+                    removedGiftIds.Add(pair.Key);
             }
 
-            foreach (var pair in quantities)
+            foreach (int giftId in removedGiftIds)
+                slotByGiftId.Remove(giftId);
+
+            // Giữ nguyên vị trí các Gift còn lại.
+            HashSet<int> occupiedSlots = new(
+                slotByGiftId.Values
+            );
+
+            foreach (var pair in currentGifts)
             {
-                if (newSlotByType.ContainsKey(pair.Key))
+                int giftId = pair.Key;
+
+                if (slotByGiftId.ContainsKey(giftId))
                     continue;
 
-                for (int i = 0; i < slots.Length; i++)
+                int emptySlot = FindEmptySlot(occupiedSlots);
+
+                if (emptySlot < 0)
                 {
-                    if (occupiedSlots.Contains(i))
-                        continue;
+                    Debug.LogWarning(
+                        "[CARRY HUD] No empty slot for GiftId=" +
+                        giftId
+                    );
+                    continue;
+                }
 
-                    newSlotByType[pair.Key] = i;
-                    occupiedSlots.Add(i);
-                    break;
+                slotByGiftId[giftId] = emptySlot;
+                occupiedSlots.Add(emptySlot);
+            }
+
+            // Reset 6 ô trước khi cập nhật.
+            foreach (CarrySlotUI slot in slots)
+            {
+                if (slot != null)
+                {
+                    slot.SetData(
+                        ScoringGiftType.NONE,
+                        0,
+                        null
+                    );
                 }
             }
-            if (hasReceivedSnapshot)
+
+            // Hiển thị mỗi Gift trên một ô.
+            foreach (var pair in currentGifts)
             {
-                foreach (var pair in currentGifts)
+                int giftId = pair.Key;
+                ScoringGiftType giftType = pair.Value;
+
+                if (!slotByGiftId.TryGetValue(
+                        giftId, out int slotIndex))
+                    continue;
+
+                if (slots[slotIndex] == null)
+                    continue;
+
+                Sprite sprite =
+                    PickupIconDatabase.Instance != null
+                    ? PickupIconDatabase.Instance.GetGiftIcon(
+                        giftType)
+                    : null;
+
+                // Quantity = 1 cho mỗi Gift.
+                slots[slotIndex].SetData(
+                    giftType,
+                    1,
+                    sprite
+                );
+
+                // Animation chỉ chạy khi vừa nhặt Gift mới.
+                if (hasReceivedSnapshot &&
+                    !previousGifts.ContainsKey(giftId))
                 {
-                    if (previousGifts.ContainsKey(pair.Key))
-                        continue;
+                    if (sprite != null)
+                    {
+                        PickupFlyAnimationUI.Instance?.Play(
+                            sprite,
+                            slots[slotIndex].IconTarget
+                        );
+                    }
 
-                    ScoringGiftType giftType = pair.Value;
-
-                    if (!newSlotByType.TryGetValue(giftType, out int slotIndex))
-                        continue;
-
-                    Sprite sprite = PickupIconDatabase.Instance != null
-                        ? PickupIconDatabase.Instance.GetGiftIcon(giftType)
-                        : null;
-
-                    RectTransform target = slots[slotIndex].IconTarget;
-
-                    PickupFlyAnimationUI.Instance?.Play(sprite, target);
                     AudioManager.Instance?.PlayGiftPickup();
                 }
             }
-            for (int i = 0; i < slots.Length; i++)
-            {
-                slots[i].SetData(ScoringGiftType.NONE, 0, null);
-            }
-
-            foreach (var pair in quantities)
-            {
-                if (!newSlotByType.TryGetValue(pair.Key, out int index))
-                    continue;
-
-                Sprite sprite = PickupIconDatabase.Instance != null
-                    ? PickupIconDatabase.Instance.GetGiftIcon(pair.Key)
-                    : null;
-
-                slots[index].SetData(pair.Key, pair.Value, sprite);
-            }
-
-            slotByType.Clear();
-
-            foreach (var pair in newSlotByType)
-                slotByType[pair.Key] = pair.Value;
 
             previousGifts.Clear();
 
@@ -126,6 +157,22 @@ namespace TrollArena.Client.UI
                 previousGifts[pair.Key] = pair.Value;
 
             hasReceivedSnapshot = true;
+        }
+
+        private int FindEmptySlot(HashSet<int> occupiedSlots)
+        {
+            int maxSlots = Mathf.Min(slots.Length, 6);
+
+            for (int i = 0; i < maxSlots; i++)
+            {
+                if (slots[i] == null)
+                    continue;
+
+                if (!occupiedSlots.Contains(i))
+                    return i;
+            }
+
+            return -1;
         }
     }
 }
