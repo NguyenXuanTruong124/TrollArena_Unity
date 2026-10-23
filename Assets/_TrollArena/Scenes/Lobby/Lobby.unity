@@ -950,6 +950,18 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -16.235
       objectReference: {fileID: 0}
+    - target: {fileID: 2732347834302300212, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 9265a764db78a0b49bd0d292a91c7f8b, type: 2}
+    - target: {fileID: 2732347834302300212, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 592514649719639686, guid: 9265a764db78a0b49bd0d292a91c7f8b, type: 2}
+    - target: {fileID: 2732347834302300212, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3093745474724200748, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -1364,7 +1376,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8605951029876660912, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -102.9
+      value: -102.900024
       objectReference: {fileID: 0}
     - target: {fileID: 8692919725025611237, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_fontSize
@@ -1379,8 +1391,20 @@ PrefabInstance:
       value: 44.58
       objectReference: {fileID: 0}
     - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_fontAsset
+      value: 
+      objectReference: {fileID: 11400000, guid: 722c182ffb789ec4cabd817a9133d8dc, type: 2}
+    - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_fontSizeBase
       value: 44.58
+      objectReference: {fileID: 0}
+    - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_sharedMaterial
+      value: 
+      objectReference: {fileID: 3407760912100824970, guid: 722c182ffb789ec4cabd817a9133d8dc, type: 2}
+    - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_hasFontAssetChanged
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 9040662483028791156, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_Enabled
