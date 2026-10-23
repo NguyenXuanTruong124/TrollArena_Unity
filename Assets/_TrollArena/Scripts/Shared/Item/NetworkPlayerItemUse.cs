@@ -740,7 +740,7 @@ namespace TrollArena.Shared.Item
             IKnockbackReceiver receiver = null;
 
             foreach (MonoBehaviour component in
-                     closestTarget.GetComponents<MonoBehaviour>())
+                     closestTarget.GetComponents<MonoBehaviour>())  
             {
                 if (component is IKnockbackReceiver candidate)
                 {
