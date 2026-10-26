@@ -260,6 +260,91 @@ namespace TrollArena.Client.Auth
             onSuccess?.Invoke(response);
         }
 
+        public IEnumerator GetMyProfile(
+            string accessToken,
+            Action<UserData> onSuccess,
+            Action<string> onError)
+        {
+            using var request = UnityWebRequest.Get(
+                $"{baseUrl.TrimEnd('/')}/api/users/me"
+            );
+
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                request.SetRequestHeader("Authorization", $"Bearer {accessToken}");
+            }
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var user = JsonUtility.FromJson<UserData>(
+                request.downloadHandler.text
+            );
+
+            if (user == null || string.IsNullOrEmpty(user.id))
+            {
+                onError?.Invoke("Phản hồi hồ sơ người dùng không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(user);
+        }
+
+        public IEnumerator UpdateProfile(
+            string userId,
+            string accessToken,
+            UpdateProfileRequest updateData,
+            Action<UpdateProfileResponse> onSuccess,
+            Action<string> onError)
+        {
+            string json = JsonUtility.ToJson(updateData);
+
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/users/{userId}",
+                "PATCH"
+            );
+
+            request.uploadHandler = new UploadHandlerRaw(
+                Encoding.UTF8.GetBytes(json)
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                request.SetRequestHeader("Authorization", $"Bearer {accessToken}");
+            }
+
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<UpdateProfileResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null || response.user == null)
+            {
+                onError?.Invoke("Phản hồi cập nhật hồ sơ không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
         private string ExtractErrorMessage(UnityWebRequest request)
         {
             if (request == null) return "Lỗi không xác định.";

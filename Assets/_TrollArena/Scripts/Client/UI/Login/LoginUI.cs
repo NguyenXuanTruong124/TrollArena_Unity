@@ -24,6 +24,7 @@ namespace TrollArena.Client.UI.Login
         [SerializeField] private GameObject roomMenuPanel;
         [SerializeField] private GameObject forgotPasswordPanel;
         [SerializeField] private GameObject verificationResetPasswordPanel;
+        [SerializeField] private GameObject profilePanel;
 
         [Header("Switch To Register")]
         [SerializeField] private Button openRegisterButton;
@@ -58,6 +59,13 @@ namespace TrollArena.Client.UI.Login
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
+            if (profilePanel == null && transform.parent != null)
+            {
+                Transform foundProfile = transform.parent.Find("Profile_Panel");
+                if (foundProfile != null) profilePanel = foundProfile.gameObject;
+            }
+            if (profilePanel != null) profilePanel.SetActive(false);
+
             // Xóa sạch text có sẵn để không bắt người chơi phải bấm xóa trước khi gõ
             ClearInputs();
         }
@@ -72,6 +80,7 @@ namespace TrollArena.Client.UI.Login
             if (verificationPanel != null) verificationPanel.SetActive(false);
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
+            if (profilePanel != null) profilePanel.SetActive(false);
 
             if (loginButton != null)
             {

@@ -1,6 +1,8 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 using TrollArena.Client.Auth;
+using TrollArena.Client.Profile;
 
 namespace TrollArena.Client.UI.Room
 {
@@ -10,12 +12,26 @@ namespace TrollArena.Client.UI.Room
         [Tooltip("Text hiển thị tên người chơi (Text_Name)")]
         [SerializeField] private TMP_Text nameText;
 
+        [Header("Avatar Display")]
+        [Tooltip("Image hiển thị ảnh avatar người chơi")]
+        [SerializeField] private Image avatarImage;
+
+        [Tooltip("ScriptableObject chứa danh sách avatar (nếu để trống sẽ tự lấy từ Resources)")]
+        [SerializeField] private AvatarDatabaseSO avatarDatabase;
+
         [Header("Wallet Display (Optional)")]
         [Tooltip("Text hiển thị Gems (nếu có)")]
         [SerializeField] private TMP_Text gemsText;
 
         [Tooltip("Text hiển thị Coins (nếu có)")]
         [SerializeField] private TMP_Text coinsText;
+
+        [Header("Profile Panel Reference")]
+        [Tooltip("Button để click mở Profile (kéo chính Table_Profile hoặc Button vào đây, nếu để trống script sẽ tự lấy/thêm Button)")]
+        [SerializeField] private Button profileButton;
+
+        [Tooltip("GameObject Profile_Panel để mở khi click vào thanh Profile (kéo Profile_Panel từ Hierarchy vào đây)")]
+        [SerializeField] private GameObject profilePanel;
 
         [Header("Format")]
         [SerializeField] private string defaultName = "Guest";
@@ -32,6 +48,8 @@ namespace TrollArena.Client.UI.Room
             if (AuthManager.Instance != null)
             {
                 AuthManager.Instance.OnLoginSuccess += HandleLoginSuccess;
+                AuthManager.Instance.OnProfileLoaded += HandleLoginSuccess;
+                AuthManager.Instance.OnProfileUpdated += HandleLoginSuccess;
                 AuthManager.Instance.OnLogout += HandleLogout;
             }
 
@@ -43,13 +61,63 @@ namespace TrollArena.Client.UI.Room
             if (AuthManager.Instance != null)
             {
                 AuthManager.Instance.OnLoginSuccess -= HandleLoginSuccess;
+                AuthManager.Instance.OnProfileLoaded -= HandleLoginSuccess;
+                AuthManager.Instance.OnProfileUpdated -= HandleLoginSuccess;
                 AuthManager.Instance.OnLogout -= HandleLogout;
             }
         }
 
         private void Start()
         {
+            if (profileButton == null)
+            {
+                profileButton = GetComponent<Button>();
+                if (profileButton == null)
+                {
+                    profileButton = gameObject.AddComponent<Button>();
+                    profileButton.transition = Selectable.Transition.None;
+                }
+            }
+
+            profileButton.onClick.RemoveListener(OpenProfilePanel);
+            profileButton.onClick.AddListener(OpenProfilePanel);
+
             UpdateProfileDisplay();
+        }
+
+        public void OpenProfilePanel()
+        {
+            if (profilePanel == null)
+            {
+                // Tự động tìm Profile_Panel trong Canvas nếu chưa gán
+                Transform canvas = transform.root.Find("Canvas");
+                if (canvas == null && transform.parent != null && transform.parent.parent != null)
+                {
+                    canvas = transform.parent.parent;
+                }
+                if (canvas != null)
+                {
+                    Transform found = canvas.Find("Profile_Panel");
+                    if (found != null) profilePanel = found.gameObject;
+                }
+
+                if (profilePanel == null)
+                {
+                    GameObject foundObj = GameObject.Find("Profile_Panel");
+                    if (foundObj != null) profilePanel = foundObj;
+                }
+            }
+
+            if (profilePanel != null)
+            {
+                RectTransform rt = profilePanel.GetComponent<RectTransform>();
+                if (rt != null) rt.anchoredPosition = Vector2.zero;
+                profilePanel.SetActive(true);
+            }
+            else
+            {
+                Debug.LogWarning("[USER PROFILE UI] profilePanel chưa được gán! Vui lòng kéo GameObject 'Profile_Panel' vào trường Profile Panel trên Table_Profile.");
+            }
         }
 
         private void FindComponentsIfNeeded()
@@ -66,6 +134,15 @@ namespace TrollArena.Client.UI.Room
                 {
                     nameText = GetComponentInChildren<TMP_Text>();
                 }
+            }
+
+            // Tự động tìm avatar Image nếu chưa gán
+            if (avatarImage == null)
+            {
+                Transform foundAvatar = transform.Find("Avatar");
+                if (foundAvatar == null) foundAvatar = transform.Find("Image_Avatar");
+                if (foundAvatar == null) foundAvatar = transform.Find("Avatar_Mask/Avatar");
+                if (foundAvatar != null) avatarImage = foundAvatar.GetComponent<Image>();
             }
 
             // Tự động tìm Gems và Coins ở các Table lân cận (nếu chưa gán)
@@ -115,16 +192,26 @@ namespace TrollArena.Client.UI.Room
                     nameText.text = displayName;
                 }
 
-                if (user.wallets != null)
+                if (avatarImage != null)
+                {
+                    AvatarDatabaseSO db = avatarDatabase != null ? avatarDatabase : AvatarDatabaseSO.Instance;
+                    if (db != null)
+                    {
+                        avatarImage.sprite = db.GetAvatarSprite(user.avatar);
+                    }
+                }
+
+                var wallet = user.ActiveWallet;
+                if (wallet != null)
                 {
                     if (gemsText != null)
                     {
-                        gemsText.text = user.wallets.gems.ToString("N0");
+                        gemsText.text = wallet.gems.ToString("N0");
                     }
 
                     if (coinsText != null)
                     {
-                        coinsText.text = user.wallets.coins.ToString("N0");
+                        coinsText.text = wallet.coins.ToString("N0");
                     }
                 }
             }
