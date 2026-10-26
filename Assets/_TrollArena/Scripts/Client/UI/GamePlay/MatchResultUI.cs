@@ -1,7 +1,10 @@
-﻿using TrollArena.Client.Result;
+using System.Collections.Generic;
+using TrollArena.Client.Auth;
+using TrollArena.Client.Result;
 using TrollArena.Client.Scene;
 using TrollArena.Shared.Result;
 using TrollArena.Shared.Room;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -32,13 +35,15 @@ namespace TrollArena.Client.UI
         [Header("Cursor")]
         [SerializeField] private GameCursorController gameCursorController;
 
+        private readonly Dictionary<ulong, (string name, string avatarId)> playerCache = new();
+
         private void OnEnable()
         {
             if (clientMatchResultState != null)
             {
                 clientMatchResultState.MatchResultChanged += HandleMatchResult;
             }
-            if (clientMatchResultState.HasMatchResult)
+            if (clientMatchResultState != null && clientMatchResultState.HasMatchResult)
             {
                 HandleMatchResult(clientMatchResultState.CurrentMatchResult);
             }
@@ -49,6 +54,7 @@ namespace TrollArena.Client.UI
                 roomClientController.RoomLeft += HandleRoomLeft;
                 if (roomClientController.CurrentRoomState != null)
                 {
+                    CachePlayers(roomClientController.CurrentRoomState);
                     HandleRoomStateChanged(roomClientController.CurrentRoomState);
                 }
             }
@@ -71,6 +77,56 @@ namespace TrollArena.Client.UI
             mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
             lobbyButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
             playAgainButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
+        }
+
+        private void CachePlayers(RoomStateSnapshot snapshot)
+        {
+            if (snapshot?.Players == null) return;
+            foreach (var p in snapshot.Players)
+            {
+                if (p != null)
+                {
+                    playerCache[p.ClientId] = (p.PlayerId, p.AvatarId);
+                }
+            }
+        }
+
+        private void GetPlayerDisplayInfo(ulong clientId, out string playerName, out string avatarId)
+        {
+            if (playerCache.TryGetValue(clientId, out var info))
+            {
+                playerName = info.name;
+                avatarId = info.avatarId;
+                return;
+            }
+
+            if (roomClientController != null && roomClientController.CurrentRoomState != null && roomClientController.CurrentRoomState.Players != null)
+            {
+                foreach (var p in roomClientController.CurrentRoomState.Players)
+                {
+                    if (p != null && p.ClientId == clientId)
+                    {
+                        playerName = p.PlayerId;
+                        avatarId = p.AvatarId;
+                        playerCache[clientId] = (playerName, avatarId);
+                        return;
+                    }
+                }
+            }
+
+            if (NetworkManager.Singleton != null && 
+                NetworkManager.Singleton.LocalClientId == clientId &&
+                AuthManager.Instance != null && 
+                AuthManager.Instance.CurrentUser != null)
+            {
+                playerName = AuthManager.Instance.CurrentUser.username;
+                avatarId = AuthManager.Instance.CurrentUser.avatar;
+                playerCache[clientId] = (playerName, avatarId);
+                return;
+            }
+
+            playerName = "Player";
+            avatarId = "avatar_01";
         }
 
         private void HandleMatchResult(MatchResultSnapshot snapshot)
@@ -103,10 +159,14 @@ namespace TrollArena.Client.UI
 
                 slot.gameObject.SetActive(true);
 
+                GetPlayerDisplayInfo(result.ClientId, out string playerName, out string avatarId);
+                slot.SetPlayerInfo(playerName, avatarId);
                 slot.SetResult(
                     result.ClientId,
                     result.Score,
-                    result.Rank
+                    result.Rank,
+                    playerName,
+                    avatarId
                 );
             }
         }
@@ -130,10 +190,14 @@ namespace TrollArena.Client.UI
 
                 winnerSlot.gameObject.SetActive(true);
 
+                GetPlayerDisplayInfo(winner.ClientId, out string playerName, out string avatarId);
+                winnerSlot.SetPlayerInfo(playerName, avatarId);
                 winnerSlot.SetResult(
                     winner.ClientId,
                     winner.Score,
-                    winner.Rank
+                    winner.Rank,
+                    playerName,
+                    avatarId
                 );
 
                 return;
