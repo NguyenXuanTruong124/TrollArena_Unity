@@ -17,9 +17,13 @@ MonoBehaviour:
   avatars:
   - avatarId: avatar_01
     avatarName: "G\u1EA5u tuy\u1EBFt"
+    circleSprite: {fileID: 21300000, guid: 240f59b1c245a3046807436c3e1d3e63, type: 3}
+    squareSprite: {fileID: 21300000, guid: 490ebe6c4cf13a34c94359f99d9265ad, type: 3}
     avatarSprite: {fileID: 21300000, guid: 490ebe6c4cf13a34c94359f99d9265ad, type: 3}
     description: 
   - avatarId: avatar_02
     avatarName: "G\u1EA5u tuy\u1EBFt"
+    circleSprite: {fileID: 21300000, guid: 240f59b1c245a3046807436c3e1d3e63, type: 3}
+    squareSprite: {fileID: 21300000, guid: 0e8ac17e32f9e69498327b0f73cd58d2, type: 3}
     avatarSprite: {fileID: 21300000, guid: 0e8ac17e32f9e69498327b0f73cd58d2, type: 3}
     description: 

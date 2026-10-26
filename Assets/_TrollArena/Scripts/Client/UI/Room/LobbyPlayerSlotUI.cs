@@ -10,6 +10,7 @@ namespace TrollArena.Client.UI
         [SerializeField] private Image avatar;
         [SerializeField] private TMP_Text playerNameText;
         [SerializeField] private TMP_Text statusText;
+        [SerializeField] private TrollArena.Client.Profile.AvatarDatabaseSO avatarDatabase;
 
         public void SetPlayer(
             string playerName,
@@ -31,10 +32,15 @@ namespace TrollArena.Client.UI
 
             if (avatar != null)
             {
-                var db = TrollArena.Client.Profile.AvatarDatabaseSO.Instance;
+                var db = avatarDatabase != null ? avatarDatabase : TrollArena.Client.Profile.AvatarDatabaseSO.Instance;
                 if (db != null)
                 {
-                    avatar.sprite = db.GetAvatarSprite(avatarId);
+                    Sprite sprite = db.GetAvatarSprite(avatarId, TrollArena.Client.Profile.AvatarType.Circle);
+                    if (sprite != null)
+                    {
+                        avatar.sprite = sprite;
+                        avatar.preserveAspect = true;
+                    }
                 }
             }
 

@@ -38,6 +38,13 @@ namespace TrollArena.Client.UI.Room
         [Tooltip("Text hiển thị tên người chơi ở Table_Profile/Text_Name")]
         [SerializeField] private TMP_Text profileNameText;
 
+        [Header("Top Up / Payment")]
+        [Tooltip("Nút dấu cộng nạp tiền (Table_Gems/Button_Cộng)")]
+        [SerializeField] private Button addGemsButton;
+
+        [Tooltip("Đường link web nạp game")]
+        [SerializeField] private string topUpUrl = "https://trollarena.kaelvercula.me/";
+
         // NEW: Multiplayer connection
         [Header("Networking")]
         [SerializeField] private ClientMultiplayerBootstrap multiplayerBootstrap;
@@ -75,6 +82,23 @@ namespace TrollArena.Client.UI.Room
             ffaButton.onClick.AddListener(HandleFFASelected);
             team2V2Button.onClick.AddListener(HandleTeam2V2Selected);
             roomIdInput.onValueChanged.AddListener(HandleRoomCodeChanged);
+
+            if (addGemsButton == null && mainPanel != null)
+            {
+                Transform found = mainPanel.transform.Find("Table_Gems/Button_Cộng");
+                if (found == null) found = mainPanel.transform.Find("Table_Gems/Button_Cong");
+                if (found != null)
+                {
+                    addGemsButton = found.GetComponent<Button>();
+                    if (addGemsButton == null) addGemsButton = found.gameObject.AddComponent<Button>();
+                }
+            }
+
+            if (addGemsButton != null)
+            {
+                addGemsButton.onClick.RemoveListener(HandleTopUpClicked);
+                addGemsButton.onClick.AddListener(HandleTopUpClicked);
+            }
 
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
@@ -127,9 +151,29 @@ namespace TrollArena.Client.UI.Room
             team2V2Button.onClick.RemoveListener(HandleTeam2V2Selected);
             roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
 
+            if (addGemsButton != null)
+            {
+                addGemsButton.onClick.RemoveListener(HandleTopUpClicked);
+            }
+
             if (roomClientController != null)
             {
                 roomClientController.RoomEntered -= HandleRoomEntered;
+            }
+        }
+
+        public void HandleTopUpClicked()
+        {
+            AudioManager.Instance?.PlayButtonClick();
+
+            if (!string.IsNullOrEmpty(topUpUrl))
+            {
+                Debug.Log($"[ROOM MENU UI] Đang mở trang web nạp game: {topUpUrl}");
+                Application.OpenURL(topUpUrl);
+            }
+            else
+            {
+                Debug.LogWarning("[ROOM MENU UI] topUpUrl đang để trống!");
             }
         }
 
