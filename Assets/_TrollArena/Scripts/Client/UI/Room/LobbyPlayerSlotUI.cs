@@ -15,7 +15,8 @@ namespace TrollArena.Client.UI
             string playerName,
             bool isReady,
             bool isHost,
-            bool isLocalPlayer)
+            bool isLocalPlayer,
+            string avatarId = null)
         {
             playerNameText.text = playerName;
             if (isHost)
@@ -27,6 +28,16 @@ namespace TrollArena.Client.UI
                 playerNameText.text += " [YOU]";
             }
             statusText.text = isReady ? "READY" : "NOT READY";
+
+            if (avatar != null)
+            {
+                var db = TrollArena.Client.Profile.AvatarDatabaseSO.Instance;
+                if (db != null)
+                {
+                    avatar.sprite = db.GetAvatarSprite(avatarId);
+                }
+            }
+
             gameObject.SetActive(true);
         }
 

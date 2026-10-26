@@ -82,6 +82,8 @@ namespace TrollArena.Client.UI.Room
             if (AuthManager.Instance != null)
             {
                 AuthManager.Instance.OnLoginSuccess += HandleLoginSuccess;
+                AuthManager.Instance.OnProfileLoaded += HandleLoginSuccess;
+                AuthManager.Instance.OnProfileUpdated += HandleLoginSuccess;
                 AuthManager.Instance.OnLogout += HandleLogout;
             }
 
@@ -98,6 +100,8 @@ namespace TrollArena.Client.UI.Room
             if (AuthManager.Instance != null)
             {
                 AuthManager.Instance.OnLoginSuccess -= HandleLoginSuccess;
+                AuthManager.Instance.OnProfileLoaded -= HandleLoginSuccess;
+                AuthManager.Instance.OnProfileUpdated -= HandleLoginSuccess;
                 AuthManager.Instance.OnLogout -= HandleLogout;
             }
 

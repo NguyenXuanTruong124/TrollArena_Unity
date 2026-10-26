@@ -25,11 +25,19 @@ namespace TrollArena.Client.Auth
         public bool IsResendingOtp { get; private set; }
         public bool IsRequestingPasswordReset { get; private set; }
         public bool IsResettingPassword { get; private set; }
+        public bool IsLoadingProfile { get; private set; }
+        public bool IsUpdatingProfile { get; private set; }
 
         // Login events
         public event Action<UserData> OnLoginSuccess;
         public event Action<string> OnLoginFailed;
         public event Action OnLogout;
+
+        // Profile events
+        public event Action<UserData> OnProfileLoaded;
+        public event Action<string> OnProfileLoadFailed;
+        public event Action<UserData> OnProfileUpdated;
+        public event Action<string> OnProfileUpdateFailed;
 
         // Register events
         public event Action<RegisterResponse> OnRegisterSuccess;
@@ -419,6 +427,117 @@ namespace TrollArena.Client.Auth
             );
 
             IsResettingPassword = false;
+        }
+        #endregion
+
+        #region Profile Management
+        public void LoadMyProfile()
+        {
+            if (IsLoadingProfile)
+                return;
+
+            if (string.IsNullOrEmpty(AccessToken))
+            {
+                OnProfileLoadFailed?.Invoke("Chưa đăng nhập.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnProfileLoadFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(LoadMyProfileRoutine());
+        }
+
+        private IEnumerator LoadMyProfileRoutine()
+        {
+            IsLoadingProfile = true;
+
+            yield return authApiClient.GetMyProfile(
+                AccessToken,
+                responseUser =>
+                {
+                    IsLoadingProfile = false;
+                    CurrentUser = responseUser;
+                    Debug.Log($"[AUTH] Profile loaded for: {CurrentUser.username} (Avatar: {CurrentUser.avatar})");
+                    OnProfileLoaded?.Invoke(CurrentUser);
+                },
+                error =>
+                {
+                    IsLoadingProfile = false;
+                    Debug.LogWarning($"[AUTH] Load profile failed: {error}");
+                    OnProfileLoadFailed?.Invoke(error);
+                }
+            );
+        }
+
+        public void UpdateProfile(string displayName, string email, string avatar)
+        {
+            if (IsUpdatingProfile)
+                return;
+
+            if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id))
+            {
+                OnProfileUpdateFailed?.Invoke("Không tìm thấy thông tin tài khoản.");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(AccessToken))
+            {
+                OnProfileUpdateFailed?.Invoke("Chưa đăng nhập.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnProfileUpdateFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(UpdateProfileRoutine(displayName, email, avatar));
+        }
+
+        private IEnumerator UpdateProfileRoutine(string displayName, string email, string avatar)
+        {
+            IsUpdatingProfile = true;
+
+            var requestData = new UpdateProfileRequest
+            {
+                displayName = displayName,
+                email = email,
+                avatar = avatar
+            };
+
+            yield return authApiClient.UpdateProfile(
+                CurrentUser.id,
+                AccessToken,
+                requestData,
+                response =>
+                {
+                    IsUpdatingProfile = false;
+                    if (response.user != null)
+                    {
+                        // Giữ lại wallet nếu response cập nhật không chứa wallet
+                        if (response.user.wallets == null && response.user.wallet == null && CurrentUser != null)
+                        {
+                            response.user.wallets = CurrentUser.wallets;
+                            response.user.wallet = CurrentUser.wallet;
+                        }
+
+                        CurrentUser = response.user;
+                    }
+                    Debug.Log($"[AUTH] Profile updated: {response.message}");
+                    OnProfileUpdated?.Invoke(CurrentUser);
+                },
+                error =>
+                {
+                    IsUpdatingProfile = false;
+                    Debug.LogWarning($"[AUTH] Update profile failed: {error}");
+                    OnProfileUpdateFailed?.Invoke(error);
+                }
+            );
         }
         #endregion
 
