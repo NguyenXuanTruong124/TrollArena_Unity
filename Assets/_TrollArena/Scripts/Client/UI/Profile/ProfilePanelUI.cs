@@ -276,7 +276,7 @@ namespace TrollArena.Client.UI.Profile
                 AvatarDatabaseSO db = avatarDatabase != null ? avatarDatabase : AvatarDatabaseSO.Instance;
                 if (db != null)
                 {
-                    avatarImage.sprite = db.GetAvatarSprite(avatarId);
+                    avatarImage.sprite = db.GetAvatarSprite(avatarId, AvatarType.Square);
                 }
             }
         }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net.Sockets;
 using System.Text;
 using TMPro;
@@ -131,11 +131,16 @@ namespace TrollArena.Client.UI.Room
                 
                 bool isLocalPlayer = player.ClientId == localClientId;
 
+                string avatarId = !string.IsNullOrEmpty(player.AvatarId)
+                    ? player.AvatarId
+                    : (isLocalPlayer ? TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.avatar : "avatar_01");
+
                 playerSlots[i].SetPlayer(
                     player.PlayerId,
                     player.IsReady,
                     isHost,
-                    isLocalPlayer
+                    isLocalPlayer,
+                    avatarId
                 );
             }
         }

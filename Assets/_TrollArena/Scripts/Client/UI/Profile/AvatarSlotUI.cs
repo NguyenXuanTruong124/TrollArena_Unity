@@ -62,7 +62,7 @@ namespace TrollArena.Client.UI.Profile
 
             if (iconImage != null && item != null)
             {
-                iconImage.sprite = item.avatarSprite;
+                iconImage.sprite = item.GetSprite(AvatarType.Square);
             }
 
             SetSelected(isSelected);

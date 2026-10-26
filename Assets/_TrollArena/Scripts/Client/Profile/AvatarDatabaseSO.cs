@@ -41,9 +41,10 @@ namespace TrollArena.Client.Profile
         }
 
         /// <summary>
-        /// Lấy Sprite tương ứng với avatarId. Nếu không thấy, tự trả về avatar mặc định hoặc sprite dự phòng.
+        /// Lấy Sprite tương ứng với avatarId theo định dạng Tròn (Circle) hoặc Vuông (Square).
+        /// Mặc định: Circle (dùng cho Menu & Lobby), Square (dùng cho Profile Panel).
         /// </summary>
-        public Sprite GetAvatarSprite(string avatarId)
+        public Sprite GetAvatarSprite(string avatarId, AvatarType type = AvatarType.Circle)
         {
             if (string.IsNullOrWhiteSpace(avatarId))
             {
@@ -54,8 +55,8 @@ namespace TrollArena.Client.Profile
             {
                 if (avatars[i] != null && avatars[i].avatarId == avatarId)
                 {
-                    if (avatars[i].avatarSprite != null)
-                        return avatars[i].avatarSprite;
+                    Sprite s = avatars[i].GetSprite(type);
+                    if (s != null) return s;
                 }
             }
 
@@ -64,19 +65,23 @@ namespace TrollArena.Client.Profile
             {
                 if (avatars[i] != null && avatars[i].avatarId == defaultAvatarId)
                 {
-                    if (avatars[i].avatarSprite != null)
-                        return avatars[i].avatarSprite;
+                    Sprite s = avatars[i].GetSprite(type);
+                    if (s != null) return s;
                 }
             }
 
             // Fallback: Lấy avatar đầu tiên có Sprite hợp lệ
-            if (avatars.Count > 0 && avatars[0] != null && avatars[0].avatarSprite != null)
+            if (avatars.Count > 0 && avatars[0] != null)
             {
-                return avatars[0].avatarSprite;
+                Sprite s = avatars[0].GetSprite(type);
+                if (s != null) return s;
             }
 
             return defaultFallbackSprite;
         }
+
+        public Sprite GetCircleAvatar(string avatarId) => GetAvatarSprite(avatarId, AvatarType.Circle);
+        public Sprite GetSquareAvatar(string avatarId) => GetAvatarSprite(avatarId, AvatarType.Square);
 
         /// <summary>
         /// Lấy toàn bộ thông tin AvatarItem theo avatarId
