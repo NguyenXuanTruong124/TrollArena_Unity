@@ -1147,7 +1147,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 153913456}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
   m_LocalScale: {x: 0.99998814, y: 0.99998814, z: 0.99998814}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1156,8 +1156,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -171, y: -77}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchoredPosition: {x: -171, y: -68.543}
+  m_SizeDelta: {x: 100, y: 116.915}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &153913458
 MonoBehaviour:
@@ -1179,7 +1179,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 9fc190b1ab5352d4d9e05155be3f5052, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1209,12 +1209,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
+  nameText: {fileID: 1171246822}
+  avatarImage: {fileID: 153913458}
   rankText: {fileID: 0}
-  clientIdText: {fileID: 1171246822}
-  nameText: {fileID: 0}
   scoreText: {fileID: 0}
-  avatarImage: {fileID: 0}
-  avatarDatabase: {fileID: 0}
+  avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 1171246822}
 --- !u!43 &158754048
 Mesh:
   m_ObjectHideFlags: 0
@@ -2875,12 +2875,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
-  rankText: {fileID: 0}
-  clientIdText: {fileID: 473672633}
   nameText: {fileID: 473672633}
-  scoreText: {fileID: 524395340}
   avatarImage: {fileID: 703697716}
+  rankText: {fileID: 0}
+  scoreText: {fileID: 524395340}
   avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 473672633}
 --- !u!1 &295748889
 GameObject:
   m_ObjectHideFlags: 0
@@ -4233,7 +4233,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 9fc190b1ab5352d4d9e05155be3f5052, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -4263,12 +4263,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
+  nameText: {fileID: 1193407261}
+  avatarImage: {fileID: 471342194}
   rankText: {fileID: 0}
-  clientIdText: {fileID: 1193407261}
-  nameText: {fileID: 0}
   scoreText: {fileID: 0}
-  avatarImage: {fileID: 0}
-  avatarDatabase: {fileID: 0}
+  avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 1193407261}
 --- !u!1 &473672631
 GameObject:
   m_ObjectHideFlags: 0
@@ -4704,12 +4704,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
-  rankText: {fileID: 0}
-  clientIdText: {fileID: 1437260409}
   nameText: {fileID: 1437260409}
-  scoreText: {fileID: 1220092044}
   avatarImage: {fileID: 123847573}
+  rankText: {fileID: 0}
+  scoreText: {fileID: 1220092044}
   avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 1437260409}
 --- !u!1 &524395338
 GameObject:
   m_ObjectHideFlags: 0
@@ -6516,7 +6516,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 9fc190b1ab5352d4d9e05155be3f5052, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6546,12 +6546,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
+  nameText: {fileID: 1978273164}
+  avatarImage: {fileID: 701326557}
   rankText: {fileID: 0}
-  clientIdText: {fileID: 1978273164}
-  nameText: {fileID: 0}
   scoreText: {fileID: 0}
-  avatarImage: {fileID: 0}
-  avatarDatabase: {fileID: 0}
+  avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 1978273164}
 --- !u!1 &703697714
 GameObject:
   m_ObjectHideFlags: 0
@@ -6686,7 +6686,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 9fc190b1ab5352d4d9e05155be3f5052, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -6716,12 +6716,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
+  nameText: {fileID: 295748891}
+  avatarImage: {fileID: 706973993}
   rankText: {fileID: 0}
-  clientIdText: {fileID: 295748891}
-  nameText: {fileID: 0}
   scoreText: {fileID: 0}
-  avatarImage: {fileID: 0}
-  avatarDatabase: {fileID: 0}
+  avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 295748891}
 --- !u!43 &742834106
 Mesh:
   m_ObjectHideFlags: 0
@@ -8412,7 +8412,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 9fc190b1ab5352d4d9e05155be3f5052, type: 3}
+  m_Sprite: {fileID: 0}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -8442,12 +8442,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
+  nameText: {fileID: 193436393}
+  avatarImage: {fileID: 1025218587}
   rankText: {fileID: 0}
-  clientIdText: {fileID: 193436393}
-  nameText: {fileID: 0}
   scoreText: {fileID: 0}
-  avatarImage: {fileID: 0}
-  avatarDatabase: {fileID: 0}
+  avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 193436393}
 --- !u!1 &1036472760
 GameObject:
   m_ObjectHideFlags: 0
@@ -9701,8 +9701,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 235.317, y: 10.014}
-  m_SizeDelta: {x: 303.82, y: 79.973}
+  m_AnchoredPosition: {x: 235.317, y: -4.083}
+  m_SizeDelta: {x: 303.82, y: 78.094}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1171246822
 MonoBehaviour:
@@ -13333,12 +13333,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
-  rankText: {fileID: 0}
-  clientIdText: {fileID: 253908361}
   nameText: {fileID: 253908361}
-  scoreText: {fileID: 634782513}
   avatarImage: {fileID: 1498067294}
+  rankText: {fileID: 0}
+  scoreText: {fileID: 634782513}
   avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 253908361}
 --- !u!1 &1593265073
 GameObject:
   m_ObjectHideFlags: 0
@@ -16347,12 +16347,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 87c23ca76075e7a45a634e7bb8aae471, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchPlayerScoreSlotUI
-  rankText: {fileID: 0}
-  clientIdText: {fileID: 1572797472}
   nameText: {fileID: 1572797472}
-  scoreText: {fileID: 1959082240}
   avatarImage: {fileID: 1126125983}
+  rankText: {fileID: 0}
+  scoreText: {fileID: 1959082240}
   avatarDatabase: {fileID: 11400000, guid: 98bd7c19ab079134fa2ee9edb05a7145, type: 2}
+  clientIdText: {fileID: 1572797472}
 --- !u!1 &2015985393
 GameObject:
   m_ObjectHideFlags: 0
