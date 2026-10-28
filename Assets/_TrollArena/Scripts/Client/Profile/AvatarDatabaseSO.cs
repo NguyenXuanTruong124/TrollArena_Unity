@@ -82,6 +82,7 @@ namespace TrollArena.Client.Profile
 
         public Sprite GetCircleAvatar(string avatarId) => GetAvatarSprite(avatarId, AvatarType.Circle);
         public Sprite GetSquareAvatar(string avatarId) => GetAvatarSprite(avatarId, AvatarType.Square);
+        public Sprite GetFramedAvatar(string avatarId) => GetAvatarSprite(avatarId, AvatarType.Framed);
 
         /// <summary>
         /// Lấy toàn bộ thông tin AvatarItem theo avatarId
