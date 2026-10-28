@@ -1022,6 +1022,22 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0.000052929
       objectReference: {fileID: 0}
+    - target: {fileID: 1997026624474541774, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 538
+      objectReference: {fileID: 0}
+    - target: {fileID: 1997026624474541774, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 317
+      objectReference: {fileID: 0}
+    - target: {fileID: 1997026624474541774, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 257
+      objectReference: {fileID: 0}
+    - target: {fileID: 1997026624474541774, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -169
+      objectReference: {fileID: 0}
     - target: {fileID: 2125901174485100398, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_SizeDelta.x
       value: 509.049
