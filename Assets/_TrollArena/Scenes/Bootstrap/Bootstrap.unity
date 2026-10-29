@@ -505,8 +505,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8f15317bd5d761846a500a8e71ca58ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Network.ClientMultiplayerBootstrap
-  serverAddress: 127.0.2.2
-  serverPort: 7777
+  serverAddress: 147.185.221.217
+  serverPort: 38062
   playerId: Player123
   clientVersion: 1.0.0
   protocolVersion: 1.0.0
