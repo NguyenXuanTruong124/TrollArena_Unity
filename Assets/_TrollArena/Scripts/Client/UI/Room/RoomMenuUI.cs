@@ -14,6 +14,8 @@ namespace TrollArena.Client.UI.Room
 {
     public class RoomMenuUI : MonoBehaviour
     {
+        private bool isRequestingTopUp = false;
+        private Coroutine topUpPollingCoroutine;
         [Header("Create Room")]
         [SerializeField] private GameObject mainPanel;
         [SerializeField] private GameObject createRoomPanel;
@@ -138,6 +140,12 @@ namespace TrollArena.Client.UI.Room
 
             isProcessingRequest = false;
 
+            if (topUpPollingCoroutine != null)
+            {
+                StopCoroutine(topUpPollingCoroutine);
+                topUpPollingCoroutine = null;
+            }
+
             createRoomButton.interactable = true;
             joinRoomButton.interactable = true;
 
@@ -166,15 +174,83 @@ namespace TrollArena.Client.UI.Room
         {
             AudioManager.Instance?.PlayButtonClick();
 
-            if (!string.IsNullOrEmpty(topUpUrl))
+            if (string.IsNullOrEmpty(topUpUrl))
             {
-                Debug.Log($"[ROOM MENU UI] Đang mở trang web nạp game: {topUpUrl}");
-                Application.OpenURL(topUpUrl);
+                Debug.LogWarning("[ROOM MENU UI] topUpUrl đang để trống!");
+                return;
+            }
+
+            if (isRequestingTopUp) return;
+
+            string targetUrl = topUpUrl.TrimEnd('/');
+            if (!targetUrl.Contains("/topup") && !targetUrl.Contains("/nap-gems"))
+            {
+                targetUrl += "/topup";
+            }
+
+            if (AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
+            {
+                isRequestingTopUp = true;
+                Debug.Log("[ROOM MENU UI] Đang lấy SSO ticket để tự động đăng nhập Web nạp tiền...");
+                AuthManager.Instance.RequestSsoTicket(
+                    ticket =>
+                    {
+                        isRequestingTopUp = false;
+                        string separator = targetUrl.Contains("?") ? "&" : "?";
+                        string fullUrl = $"{targetUrl}{separator}ticket={ticket}";
+                        Debug.Log($"[ROOM MENU UI] Mở trang nạp game kèm SSO ticket: {fullUrl}");
+                        Application.OpenURL(fullUrl);
+                        StartTopUpPolling();
+                    },
+                    error =>
+                    {
+                        isRequestingTopUp = false;
+                        Debug.LogWarning($"[ROOM MENU UI] Không lấy được SSO ticket ({error}), mở web ở chế độ thường.");
+                        Application.OpenURL(targetUrl);
+                        StartTopUpPolling();
+                    }
+                );
             }
             else
             {
-                Debug.LogWarning("[ROOM MENU UI] topUpUrl đang để trống!");
+                Debug.Log($"[ROOM MENU UI] Chưa đăng nhập trong game, mở web ở chế độ thường: {targetUrl}");
+                Application.OpenURL(targetUrl);
             }
+        }
+
+        private void StartTopUpPolling()
+        {
+            if (topUpPollingCoroutine != null)
+            {
+                StopCoroutine(topUpPollingCoroutine);
+            }
+            topUpPollingCoroutine = StartCoroutine(PollWalletAfterTopUpRoutine());
+        }
+
+        private IEnumerator PollWalletAfterTopUpRoutine()
+        {
+            int initialGems = AuthManager.Instance?.CurrentUser?.ActiveWallet?.gems ?? 0;
+            Debug.Log($"[ROOM MENU UI] Bắt đầu tự động kiểm tra số dư sau nạp tiền (Số Gems hiện tại: {initialGems})...");
+
+            for (int i = 0; i < 60; i++)
+            {
+                yield return new WaitForSecondsRealtime(3f);
+
+                if (AuthManager.Instance == null || !AuthManager.Instance.IsLoggedIn)
+                    yield break;
+
+                AuthManager.Instance.LoadMyProfile();
+
+                int currentGems = AuthManager.Instance?.CurrentUser?.ActiveWallet?.gems ?? 0;
+                if (currentGems > initialGems)
+                {
+                    Debug.Log($"[ROOM MENU UI] ✅ Đã nhận diện thanh toán thành công! Gems tăng từ {initialGems} -> {currentGems}");
+                    topUpPollingCoroutine = null;
+                    yield break;
+                }
+            }
+
+            topUpPollingCoroutine = null;
         }
 
         private void HandleCreateRoomClicked()
