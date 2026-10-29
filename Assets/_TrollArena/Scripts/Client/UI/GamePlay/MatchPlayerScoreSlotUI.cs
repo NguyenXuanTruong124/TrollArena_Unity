@@ -7,13 +7,26 @@ namespace TrollArena.Client.UI
 {
     public class MatchPlayerScoreSlotUI : MonoBehaviour
     {
-        [Header("UI References")]
-        [SerializeField] private TMP_Text rankText;
-        [SerializeField] private TMP_Text clientIdText;
+        [Header("Player Display")]
+        [Tooltip("Text hiển thị tên người chơi (Name hoặc Name_01)")]
         [SerializeField] private TMP_Text nameText;
-        [SerializeField] private TMP_Text scoreText;
+
+        [Tooltip("Image hiển thị avatar người chơi (Avatar hoặc chính Image của Slot)")]
         [SerializeField] private Image avatarImage;
+
+        [Header("Match Stats")]
+        [Tooltip("Text hiển thị thứ hạng (number_01 hoặc Rank)")]
+        [SerializeField] private TMP_Text rankText;
+
+        [Tooltip("Text hiển thị điểm số (Score)")]
+        [SerializeField] private TMP_Text scoreText;
+
+        [Header("Database")]
+        [Tooltip("ScriptableObject AvatarDatabase (nếu để trống script tự nạp từ Resources)")]
         [SerializeField] private AvatarDatabaseSO avatarDatabase;
+
+        [HideInInspector]
+        [SerializeField] private TMP_Text clientIdText; // Giữ ẩn để không mất reference cũ của scene
 
         private void Awake()
         {
@@ -29,15 +42,35 @@ namespace TrollArena.Client.UI
         {
             if (nameText == null)
             {
-                Transform foundName = transform.Find("Name");
-                if (foundName != null) nameText = foundName.GetComponent<TMP_Text>();
-                else if (clientIdText != null) nameText = clientIdText;
+                // Nếu scene cũ đã kéo Name_01 vào clientIdText, tận dụng luôn
+                if (clientIdText != null)
+                {
+                    nameText = clientIdText;
+                }
+                else
+                {
+                    Transform foundName = transform.Find("Name");
+                    if (foundName == null) foundName = transform.Find("Name_01");
+                    if (foundName == null)
+                    {
+                        foreach (Transform child in transform)
+                        {
+                            if (child.name.ToLower().Contains("name"))
+                            {
+                                foundName = child;
+                                break;
+                            }
+                        }
+                    }
+                    if (foundName != null) nameText = foundName.GetComponent<TMP_Text>();
+                }
             }
 
             if (avatarImage == null)
             {
                 Transform foundAva = transform.Find("Avatar");
                 if (foundAva != null) avatarImage = foundAva.GetComponent<Image>();
+                else avatarImage = GetComponent<Image>(); // Trên Avatar_01, chính nó là Image
             }
 
             if (scoreText == null)
@@ -76,6 +109,7 @@ namespace TrollArena.Client.UI
                     if (s != null)
                     {
                         avatarImage.sprite = s;
+                        avatarImage.preserveAspect = true;
                         avatarImage.gameObject.SetActive(true);
                     }
                 }
@@ -103,11 +137,17 @@ namespace TrollArena.Client.UI
         public void SetResult(
             ulong clientId,
             int score,
-            int rank)
+            int rank,
+            string playerName = null,
+            string avatarId = null)
         {
             SetClientIdText(clientId);
             SetScoreText(score);
             SetRankText(rank);
+            if (!string.IsNullOrEmpty(playerName) || !string.IsNullOrEmpty(avatarId))
+            {
+                SetPlayerInfo(playerName, avatarId);
+            }
         }
 
         public void Clear()

@@ -50,6 +50,10 @@ namespace TrollArena.Shared.Room
             NetworkRoomClient.RoomLeft += HandleRoomLeft;
             NetworkRoomClient.NetworkRoomSpawned += HandleNetworkRoomSpawned;
             NetworkRoomClient.NetworkRoomDespawned += HandleNetworkRoomDespawned;
+            if (TrollArena.Client.Auth.AuthManager.Instance != null)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance.OnProfileUpdated += HandleProfileUpdated;
+            }
         }
 
         private void OnDisable()
@@ -59,9 +63,41 @@ namespace TrollArena.Shared.Room
             NetworkRoomClient.RoomLeft -= HandleRoomLeft;
             NetworkRoomClient.NetworkRoomSpawned -= HandleNetworkRoomSpawned;
             NetworkRoomClient.NetworkRoomDespawned -= HandleNetworkRoomDespawned;
+            if (TrollArena.Client.Auth.AuthManager.Instance != null)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance.OnProfileUpdated -= HandleProfileUpdated;
+            }
             if(networkBridge != null)
             {
                 networkBridge.OnRoomStateChanged -= HandleRoomStateChanged;
+            }
+        }
+
+        private void HandleProfileUpdated(TrollArena.Client.Auth.UserData user)
+        {
+            if (user != null && !string.IsNullOrEmpty(user.avatar))
+            {
+                UpdateAvatar(user.avatar);
+            }
+        }
+
+        public void UpdateAvatar(string avatarId)
+        {
+            if (networkRoomClient == null || !networkRoomClient.IsSpawned || !networkRoomClient.IsOwner) return;
+            if (string.IsNullOrEmpty(avatarId)) return;
+            Debug.Log($"[ROOM CLIENT] Updating avatar to {avatarId}");
+            networkRoomClient.UpdateAvatarRpc(avatarId);
+        }
+
+        public void SyncLatestAvatarIfNeeded()
+        {
+            if (TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser != null)
+            {
+                string avatar = TrollArena.Client.Auth.AuthManager.Instance.CurrentUser.avatar;
+                if (!string.IsNullOrEmpty(avatar))
+                {
+                    UpdateAvatar(avatar);
+                }
             }
         }
 
@@ -75,6 +111,7 @@ namespace TrollArena.Shared.Room
                 return;
             }
             if (!networkRoomClient.IsOwner) return;
+            SyncLatestAvatarIfNeeded();
             Debug.Log(
                     "[ROOM] Sending create room request."
                 );
@@ -91,6 +128,7 @@ namespace TrollArena.Shared.Room
                 return;
             }
             if(!networkRoomClient.IsOwner) return;
+            SyncLatestAvatarIfNeeded();
             Debug.Log(
                 $"[ROOM CLIENT] Sending join request. " +
                 $"RoomId={roomId}"
@@ -175,6 +213,8 @@ namespace TrollArena.Shared.Room
 
             networkRoomClient.RoomCreated += HandleRoomEntered;
             networkRoomClient.RoomJoined += HandleRoomEntered;
+
+            SyncLatestAvatarIfNeeded();
 
             LocalRoomClientReady?.Invoke();
         }

@@ -5,8 +5,9 @@ namespace TrollArena.Client.Profile
 {
     public enum AvatarType
     {
-        Circle, // Dùng cho Menu chính và Lobby game
-        Square  // Dùng cho Profile Panel và lưới chọn Avatar
+        Circle, // Dùng cho Menu chính, Lobby phòng chờ, trong trận và kết thúc trận
+        Square, // Dùng cho bảng Profile Panel
+        Framed  // Dùng cho bảng chọn avatar (ChangeAvatarPanel) có khung sẵn
     }
 
     [Serializable]
@@ -18,34 +19,46 @@ namespace TrollArena.Client.Profile
         [Tooltip("Tên hiển thị của avatar (vd: Tuần Lộc, Troll Tuyết)")]
         public string avatarName;
 
-        [Tooltip("Ảnh tròn (dùng hiển thị ở Menu chính và Lobby phòng chờ)")]
+        [Tooltip("Ảnh tròn (dùng hiển thị ở Menu chính, Lobby, trong trận và kết thúc trận)")]
         public Sprite circleSprite;
 
-        [Tooltip("Ảnh vuông (dùng hiển thị ở bảng Profile và các ô chọn avatar)")]
+        [Tooltip("Ảnh vuông (dùng hiển thị ở bảng Profile)")]
         public Sprite squareSprite;
 
-        [Tooltip("Ảnh đại diện dự phòng (nếu để trống circleSprite/squareSprite)")]
+        [Tooltip("Ảnh có khung sẵn (dùng hiển thị ở bảng chọn avatar ChangeAvatarPanel)")]
+        public Sprite framedSprite;
+
+        [Tooltip("Ảnh đại diện dự phòng (nếu để trống circleSprite/squareSprite/framedSprite)")]
         public Sprite avatarSprite;
 
         [Tooltip("Mô tả ngắn (tùy chọn)")]
         public string description;
 
         /// <summary>
-        /// Lấy Sprite tương ứng theo định dạng Tròn hoặc Vuông
+        /// Lấy Sprite tương ứng theo định dạng Tròn, Vuông hoặc Có Khung Sẵn
         /// </summary>
         public Sprite GetSprite(AvatarType type = AvatarType.Circle)
         {
-            if (type == AvatarType.Circle)
+            switch (type)
             {
-                if (circleSprite != null) return circleSprite;
-                if (avatarSprite != null) return avatarSprite;
-                return squareSprite;
-            }
-            else
-            {
-                if (squareSprite != null) return squareSprite;
-                if (avatarSprite != null) return avatarSprite;
-                return circleSprite;
+                case AvatarType.Circle:
+                    if (circleSprite != null) return circleSprite;
+                    if (avatarSprite != null) return avatarSprite;
+                    return squareSprite != null ? squareSprite : framedSprite;
+
+                case AvatarType.Square:
+                    if (squareSprite != null) return squareSprite;
+                    if (avatarSprite != null) return avatarSprite;
+                    return framedSprite != null ? framedSprite : circleSprite;
+
+                case AvatarType.Framed:
+                    if (framedSprite != null) return framedSprite;
+                    if (squareSprite != null) return squareSprite;
+                    if (avatarSprite != null) return avatarSprite;
+                    return circleSprite;
+
+                default:
+                    return avatarSprite;
             }
         }
     }
