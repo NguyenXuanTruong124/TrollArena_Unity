@@ -17,6 +17,14 @@ namespace TrollArena.Client.Auth
         public WalletData wallets;
         public WalletData wallet;
 
-        public WalletData ActiveWallet => wallets ?? wallet;
+        public WalletData ActiveWallet
+        {
+            get
+            {
+                if (wallet != null && (wallet.coins > 0 || wallet.gems > 0)) return wallet;
+                if (wallets != null && (wallets.coins > 0 || wallets.gems > 0)) return wallets;
+                return wallet ?? wallets ?? new WalletData();
+            }
+        }
     }
 }
