@@ -24228,6 +24228,52 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1312381703}
   m_CullTransparentMesh: 1
+--- !u!1 &1323723129
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1323723131}
+  - component: {fileID: 1323723130}
+  m_Layer: 0
+  m_Name: ServerManagerApi
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1323723130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1323723129}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2e80269187a646d4fbba1197b26583cf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Network.ServerManagerApi
+  baseUrl: http://127.0.0.1:5000
+  requestTimeout: 10
+--- !u!4 &1323723131
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1323723129}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.44224, y: -0, z: -8.06336}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1332680676
 GameObject:
   m_ObjectHideFlags: 0
@@ -29230,7 +29276,11 @@ MonoBehaviour:
   addGemsButton: {fileID: 1366331234}
   topUpUrl: http://localhost:5173/
   multiplayerBootstrap: {fileID: 0}
+  serverManagerApi: {fileID: 1323723130}
   connectionTimeout: 20
+  createRoomErrorText: {fileID: 0}
+  joinRoomErrorText: {fileID: 0}
+  roomResponseTimeout: 10
 --- !u!4 &1717989094
 Transform:
   m_ObjectHideFlags: 0
@@ -34194,3 +34244,4 @@ SceneRoots:
   - {fileID: 1717989094}
   - {fileID: 463705119}
   - {fileID: 731150930}
+  - {fileID: 1323723131}

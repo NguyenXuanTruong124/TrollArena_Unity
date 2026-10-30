@@ -373,14 +373,6 @@ namespace TrollArena.Client.UI.Login
 
             if (passwordInput != null)
                 passwordInput.text = "";
-
-            // Tự động kết nối Game Server ngay khi Login thành công
-            ClientMultiplayerBootstrap bootstrap = FindFirstObjectByType<ClientMultiplayerBootstrap>();
-            if (bootstrap != null)
-            {
-                bootstrap.Connect();
-            }
-
             if (roomMenuPanel == null || loginPanel == null)
             {
                 Debug.LogError(

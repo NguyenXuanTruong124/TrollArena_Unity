@@ -50,8 +50,13 @@ namespace TrollArena.Client.UI.Room
         // NEW: Multiplayer connection
         [Header("Networking")]
         [SerializeField] private ClientMultiplayerBootstrap multiplayerBootstrap;
+        [SerializeField] private ServerManagerApi serverManagerApi;
         [SerializeField] private float connectionTimeout = 20f;
+        [Header("Room Request Feedback")]
+        [SerializeField] private TMP_Text createRoomErrorText;
+        [SerializeField] private TMP_Text joinRoomErrorText;
 
+        [SerializeField] private float roomResponseTimeout = 10f;
         private RoomClientController roomClientController;
 
         // NEW: Prevent duplicate room requests
@@ -65,6 +70,8 @@ namespace TrollArena.Client.UI.Room
             if (roomClientController != null)
             {
                 roomClientController.RoomEntered += HandleRoomEntered;
+                roomClientController.RoomCreateFailed += HandleRoomCreateFailed;
+                roomClientController.RoomJoinFailed += HandleRoomJoinFailed;
             }
             else
             {
@@ -123,6 +130,10 @@ namespace TrollArena.Client.UI.Room
 
         private void OnDisable()
         {
+            Debug.LogError(
+        $"[ROOM TEST 3] OnDisable CALLED. " +
+        $"Processing={isProcessingRequest}"
+    );
             if (AuthManager.Instance != null)
             {
                 AuthManager.Instance.OnLoginSuccess -= HandleLoginSuccess;
@@ -167,6 +178,8 @@ namespace TrollArena.Client.UI.Room
             if (roomClientController != null)
             {
                 roomClientController.RoomEntered -= HandleRoomEntered;
+                roomClientController.RoomCreateFailed -= HandleRoomCreateFailed;
+                roomClientController.RoomJoinFailed -= HandleRoomJoinFailed;
             }
         }
 
@@ -300,109 +313,161 @@ namespace TrollArena.Client.UI.Room
         }
 
         // NEW: Wait for network connection and local room client
+
         private IEnumerator ProcessRoomRequest(
             bool createRoom,
             GameMode gameMode,
             string roomId)
         {
+            Debug.LogError("[ROOM TEST 1] ProcessRoomRequest START");
             isProcessingRequest = true;
             createRoomButton.interactable = false;
             joinRoomButton.interactable = false;
+            ClearRoomErrors();
 
             if (AuthManager.Instance == null ||
                 !AuthManager.Instance.IsLoggedIn)
             {
-                Debug.LogWarning(
-                    "[ROOM MENU UI] User is not logged in."
-                );
-
+                ShowRoomError("Please log in first.", createRoom);
                 FinishRoomRequest();
                 yield break;
             }
 
             if (multiplayerBootstrap == null)
-            {
-                multiplayerBootstrap = FindFirstObjectByType<ClientMultiplayerBootstrap>();
-            }
+                multiplayerBootstrap =
+                    FindFirstObjectByType<ClientMultiplayerBootstrap>();
+            Debug.LogError(
+    $"[ROOM DEBUG] MultiplayerBootstrap found = " +
+    $"{multiplayerBootstrap != null}"
+);
+            if (serverManagerApi == null)
+                serverManagerApi =
+                    FindFirstObjectByType<ServerManagerApi>();
 
-            if (multiplayerBootstrap == null)
-            {
-                Debug.LogError(
-                    "[ROOM MENU UI] ClientMultiplayerBootstrap not found."
-                );
-
-                FinishRoomRequest();
-                yield break;
-            }
+            if (roomClientController == null)
+                roomClientController = RoomClientController.Instance;
 
             NetworkManager networkManager = NetworkManager.Singleton;
 
-            if (networkManager == null)
+            if (multiplayerBootstrap == null ||
+                serverManagerApi == null ||
+                roomClientController == null ||
+                networkManager == null)
             {
-                Debug.LogError(
-                    "[ROOM MENU UI] NetworkManager not found."
+                ShowRoomError(
+                    "Missing multiplayer components.",
+                    createRoom
                 );
-
                 FinishRoomRequest();
                 yield break;
             }
 
-            if (roomClientController == null)
-            {
-                roomClientController = RoomClientController.Instance;
-            }
+            // Bước 1: Hỏi Server Manager
+            ManagedRoomInfo managedRoom = null;
+            string apiError = null;
 
-            if (roomClientController == null)
+            if (createRoom)
             {
-                Debug.LogError(
-                    "[ROOM MENU UI] RoomClientController not found."
+                yield return serverManagerApi.CreateRoom(
+                    result => managedRoom = result,
+                    error => apiError = error
                 );
-
+            }
+            else
+            {
+                yield return serverManagerApi.GetRoom(
+                    roomId,
+                    result => managedRoom = result,
+                    error => apiError = error
+                );
+            }
+            Debug.LogError("[ROOM TEST 2] Server Manager API FINISHED");
+            if (!string.IsNullOrEmpty(apiError) || managedRoom == null)
+            {
+                ShowRoomError(
+                    apiError ?? "Room not found.",
+                    createRoom
+                );
                 FinishRoomRequest();
                 yield break;
             }
 
-            // NEW: Start connection if necessary
-            if (!networkManager.IsConnectedClient)
+            // Bước 2: Kiểm tra trạng thái NGO hiện tại.
+            // Không đổi endpoint khi đang kết nối server khác.
+            Debug.LogError(
+    $"[ROOM CHECK] " +
+    $"IsListening={networkManager.IsListening}, " +
+    $"IsClient={networkManager.IsClient}, " +
+    $"IsConnectedClient={networkManager.IsConnectedClient}, " +
+    $"LocalReady={roomClientController.IsLocalRoomClientReady}"
+);
+            if (networkManager.IsListening)
             {
-                if (!networkManager.IsClient &&
-                    !networkManager.IsServer)
-                {
-                    Debug.Log(
-                        "[ROOM MENU UI] Connecting to Dedicated Server..."
-                    );
-
-                    multiplayerBootstrap.Connect();
-                }
-                else
-                {
-                    Debug.Log(
-                        "[ROOM MENU UI] Waiting for existing connection..."
-                    );
-                }
+                ShowRoomError(
+                    "Already connected to a game server. " +
+                    "Disconnect before switching rooms.",
+                    createRoom
+                );
+                FinishRoomRequest();
+                yield break;
             }
+
+            // Bước 3: Cập nhật IP và port từ Manager
+            if (!multiplayerBootstrap.SetServerEndpoint(
+                managedRoom.serverIp,
+                managedRoom.port))
+            {
+                ShowRoomError(
+                    "Failed to configure game server endpoint.",
+                    createRoom
+                );
+                FinishRoomRequest();
+                yield break;
+            }
+
+            Debug.Log(
+                $"[ROOM MENU UI] Target Room={managedRoom.roomId}, " +
+                $"Server={managedRoom.serverIp}:{managedRoom.port}"
+            );
+
+            // Bước 4: Cho server mới thời gian khởi động.
+            // Đây là khoảng chờ tạm thời, chưa phải readiness check.
+            if (createRoom)
+                yield return new WaitForSecondsRealtime(0.5f);
+
+            multiplayerBootstrap.Connect();
 
             float startTime = Time.realtimeSinceStartup;
-
-            // NEW: Wait until local NetworkRoomClient is spawned
+            Debug.Log(
+    $"[ROOM DEBUG] Before wait: " +
+    $"Connected={networkManager.IsConnectedClient}, " +
+    $"LocalReady={roomClientController.IsLocalRoomClientReady}, " +
+    $"UIActive={gameObject.activeInHierarchy}"
+);
+            float nextDebugTime = 0f;
+            // Bước 5: Chờ NGO kết nối và local player spawn
             while (!networkManager.IsConnectedClient ||
                    !roomClientController.IsLocalRoomClientReady)
             {
-                if (!networkManager.IsClient && !networkManager.IsConnectedClient && (Time.realtimeSinceStartup - startTime > 2f))
+                if (Time.realtimeSinceStartup >= nextDebugTime)
                 {
-                    Debug.LogError(
-                        "[ROOM MENU UI] Failed to connect to Dedicated Server. Please verify that the Game Server is running and serverAddress is correct."
+                    Debug.LogWarning(
+                        $"[ROOM DEBUG] Waiting: " +
+                        $"Connected={networkManager.IsConnectedClient}, " +
+                        $"LocalReady={roomClientController.IsLocalRoomClientReady}"
                     );
-                    FinishRoomRequest();
-                    yield break;
-                }
 
+                    nextDebugTime = Time.realtimeSinceStartup + 1f;
+                }
                 if (Time.realtimeSinceStartup - startTime >= connectionTimeout)
                 {
-                    Debug.LogError(
-                        "[ROOM MENU UI] Connection timed out. " +
-                        "NetworkRoomClient is not ready."
+                    ShowRoomError(
+                        "Connection timed out. Game server may not be ready.",
+                        createRoom
                     );
+
+                    if (networkManager.IsListening)
+                        networkManager.Shutdown();
 
                     FinishRoomRequest();
                     yield break;
@@ -411,30 +476,44 @@ namespace TrollArena.Client.UI.Room
                 yield return null;
             }
 
-            Debug.Log(
-                "[ROOM MENU UI] Connected. Local NetworkRoomClient ready."
-            );
-
-            // Existing room core remains unchanged
+            // Bước 6: Gửi RPC đến đúng Dedicated Server
             if (createRoom)
             {
                 Debug.Log(
-                    $"[ROOM MENU UI] Sending CreateRoom. GameMode={gameMode}"
+                    $"[ROOM MENU UI] CreateRoomRpc: {managedRoom.roomId}"
                 );
-
+                Debug.Log("[ROOM DEBUG] Sending CreateRoomRpc NOW");
                 roomClientController.CreateRoom(gameMode);
             }
             else
             {
                 Debug.Log(
-                    $"[ROOM MENU UI] Sending JoinRoom. RoomId={roomId}"
+                    $"[ROOM MENU UI] JoinRoomRpc: {managedRoom.roomId}"
                 );
 
-                roomClientController.JoinRoom(roomId);
+                roomClientController.JoinRoom(managedRoom.roomId);
             }
 
-            FinishRoomRequest();
+            float responseStartTime = Time.realtimeSinceStartup;
+
+            while (isProcessingRequest)
+            {
+                if (Time.realtimeSinceStartup - responseStartTime
+                    >= roomResponseTimeout)
+                {
+                    ShowRoomError(
+                        "Server did not respond to room request.",
+                        createRoom
+                    );
+
+                    FinishRoomRequest();
+                    yield break;
+                }
+
+                yield return null;
+            }
         }
+
 
         // NEW: Reset UI after sending request or encountering an error
         private void FinishRoomRequest()
@@ -445,13 +524,55 @@ namespace TrollArena.Client.UI.Room
             createRoomButton.interactable = true;
             joinRoomButton.interactable = true;
         }
+        private void ShowRoomError(string error, bool isCreate)
+        {
+            TMP_Text target = isCreate
+                ? createRoomErrorText
+                : joinRoomErrorText;
 
+            if (target != null)
+            {
+                target.text = error;
+                target.gameObject.SetActive(true);
+            }
+        }
+
+        private void ClearRoomErrors()
+        {
+            if (createRoomErrorText != null)
+            {
+                createRoomErrorText.text = "";
+                createRoomErrorText.gameObject.SetActive(false);
+            }
+
+            if (joinRoomErrorText != null)
+            {
+                joinRoomErrorText.text = "";
+                joinRoomErrorText.gameObject.SetActive(false);
+            }
+        }
+
+        private void HandleRoomCreateFailed(string error)
+        {
+            Debug.LogWarning($"[ROOM MENU UI] Create failed: {error}");
+
+            ShowRoomError(error, true);
+            FinishRoomRequest();
+        }
+
+        private void HandleRoomJoinFailed(string error)
+        {
+            Debug.LogWarning($"[ROOM MENU UI] Join failed: {error}");
+
+            ShowRoomError(error, false);
+            FinishRoomRequest();
+        }
         private void HandleRoomEntered(string roomId)
         {
             Debug.Log(
                 $"[ROOM MENU UI] Entered room successfully. RoomId={roomId}"
             );
-
+            FinishRoomRequest();
             AudioManager.Instance?.PlayLobbyMusic();
             ClientSceneManager.Instance.ShowLobby();
         }
