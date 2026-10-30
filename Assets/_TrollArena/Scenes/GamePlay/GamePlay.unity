@@ -1975,7 +1975,7 @@ MonoBehaviour:
   ShoulderOffset: {x: 0.5, y: 0, z: 0}
   VerticalArmLength: 1
   CameraSide: 1
-  CameraDistance: 5
+  CameraDistance: 8
   AvoidObstacles:
     Enabled: 0
     CollisionFilter:
@@ -7712,9 +7712,9 @@ MonoBehaviour:
   playerScoreContainer: {fileID: 54944632}
   teamScoreContainer: {fileID: 445112215}
   clientScoreState: {fileID: 857248864}
-  firstSlotY: 0
-  slotHeight: 146
-  slotSpacing: 8
+  firstSlotY: -15
+  slotHeight: 111
+  slotSpacing: 0
   moveDuration: 0.4
   moveCurve:
     serializedVersion: 2
@@ -7900,6 +7900,8 @@ MonoBehaviour:
     sprite: {fileID: 21300000, guid: a9ff2dbc22367d846902c950f940a75d, type: 3}
   - itemType: 8
     sprite: {fileID: 21300000, guid: 2824694d8ff57ab48b750088c26628c6, type: 3}
+  - itemType: 5
+    sprite: {fileID: 21300000, guid: 0b98ee474f7cf2a4098d983cbe778c05, type: 3}
 --- !u!114 &857248873
 MonoBehaviour:
   m_ObjectHideFlags: 0

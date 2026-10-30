@@ -21,7 +21,8 @@ namespace TrollArena.Shared.Room
         public event Action<RoomStateSnapshot> RoomStateChanged;
 
         public event Action<string> RoomEntered;
-
+        public event Action<string> RoomCreateFailed;
+        public event Action<string> RoomJoinFailed;
         public event Action RoomLeft;
 
         private static RoomClientController instance;
@@ -213,7 +214,8 @@ namespace TrollArena.Shared.Room
 
             networkRoomClient.RoomCreated += HandleRoomEntered;
             networkRoomClient.RoomJoined += HandleRoomEntered;
-
+            networkRoomClient.RoomCreateFailed += HandleRoomCreateFailed;
+            networkRoomClient.RoomJoinFailed += HandleRoomJoinFailed;
             SyncLatestAvatarIfNeeded();
 
             LocalRoomClientReady?.Invoke();
@@ -224,6 +226,8 @@ namespace TrollArena.Shared.Room
             if(this.networkRoomClient != networkRoomClient) return;
             networkRoomClient.RoomCreated -= HandleRoomEntered;
             networkRoomClient.RoomJoined -= HandleRoomEntered;
+            networkRoomClient.RoomCreateFailed -= HandleRoomCreateFailed;
+            networkRoomClient.RoomJoinFailed -= HandleRoomJoinFailed;
             this.networkRoomClient = null;
             currentRoomState = null;
         }
@@ -280,7 +284,23 @@ namespace TrollArena.Shared.Room
         {
             RoomEntered?.Invoke(roomId);
         }
+        private void HandleRoomCreateFailed(string error)
+        {
+            Debug.LogWarning(
+                $"[ROOM CLIENT] Create room failed: {error}"
+            );
 
+            RoomCreateFailed?.Invoke(error);
+        }
+
+        private void HandleRoomJoinFailed(string error)
+        {
+            Debug.LogWarning(
+                $"[ROOM CLIENT] Join room failed: {error}"
+            );
+
+            RoomJoinFailed?.Invoke(error);
+        }
         public bool TryGetLocalClientId(out ulong clientId)
         {
             clientId = 0;

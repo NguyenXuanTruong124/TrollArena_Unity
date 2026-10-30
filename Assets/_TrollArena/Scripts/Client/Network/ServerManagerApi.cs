@@ -1,0 +1,132 @@
+
+using System;
+using System.Collections;
+using UnityEngine;
+using UnityEngine.Networking;
+
+namespace TrollArena.Client.Network
+{
+    [Serializable]
+    public class ManagedRoomInfo
+    {
+        public string roomId;
+        public string serverIp;
+        public int port;
+        public string status;
+    }
+
+    public class ServerManagerApi : MonoBehaviour
+    {
+        [Header("Server Manager HTTP API")]
+        [SerializeField]
+        private string baseUrl = "http://127.0.0.1:5000";
+
+        [SerializeField]
+        private float requestTimeout = 10f;
+
+        public IEnumerator CreateRoom(
+            Action<ManagedRoomInfo> onSuccess,
+            Action<string> onError)
+        {
+            yield return RequestRoom(
+                UnityWebRequest.kHttpVerbPOST,
+                "/api/rooms",
+                onSuccess,
+                onError
+            );
+        }
+
+        public IEnumerator GetRoom(
+            string roomId,
+            Action<ManagedRoomInfo> onSuccess,
+            Action<string> onError)
+        {
+            string safeId = UnityWebRequest.EscapeURL(
+                roomId.Trim().ToUpperInvariant()
+            );
+
+            yield return RequestRoom(
+                UnityWebRequest.kHttpVerbGET,
+                "/api/rooms/" + safeId,
+                onSuccess,
+                onError
+            );
+        }
+
+        private IEnumerator RequestRoom(
+            string method,
+            string path,
+            Action<ManagedRoomInfo> onSuccess,
+            Action<string> onError)
+        {
+            string url = baseUrl.TrimEnd('/') + path;
+
+            using (var request = new UnityWebRequest(url, method))
+            {
+                request.downloadHandler = new DownloadHandlerBuffer();
+                request.timeout = Mathf.Max(
+                    1,
+                    Mathf.CeilToInt(requestTimeout)
+                );
+
+                if (method == UnityWebRequest.kHttpVerbPOST)
+                {
+                    request.uploadHandler = new UploadHandlerRaw(
+                        Array.Empty<byte>()
+                    );
+                    request.SetRequestHeader(
+                        "Content-Type",
+                        "application/json"
+                    );
+                }
+
+                yield return request.SendWebRequest();
+
+                if (request.result != UnityWebRequest.Result.Success)
+                {
+                    onError?.Invoke(
+                        $"Server Manager request failed " +
+                        $"(HTTP {request.responseCode}): {request.error}"
+                    );
+                    yield break;
+                }
+
+                ManagedRoomInfo room;
+
+                try
+                {
+                    room = JsonUtility.FromJson<ManagedRoomInfo>(
+                        request.downloadHandler.text
+                    );
+                }
+                catch (Exception ex)
+                {
+                    onError?.Invoke(
+                        "Invalid Server Manager response: " + ex.Message
+                    );
+                    yield break;
+                }
+
+                if (room == null ||
+                    string.IsNullOrWhiteSpace(room.roomId) ||
+                    string.IsNullOrWhiteSpace(room.serverIp) ||
+                    room.port < 1 ||
+                    room.port > 65535)
+                {
+                    onError?.Invoke(
+                        "Server Manager returned invalid room data."
+                    );
+                    yield break;
+                }
+
+                Debug.Log(
+                    $"[MANAGER API] Room={room.roomId}, " +
+                    $"Endpoint={room.serverIp}:{room.port}, " +
+                    $"Status={room.status}"
+                );
+
+                onSuccess?.Invoke(room);
+            }
+        }
+    }
+}

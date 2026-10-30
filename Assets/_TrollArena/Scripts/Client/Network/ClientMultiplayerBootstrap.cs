@@ -72,7 +72,45 @@ namespace TrollArena.Client.Network
                 $"{serverAddress}:{serverPort}"
             );
         }
+        public bool SetServerEndpoint(string address, int port)
+        {
+            if (networkManager == null || unityTransport == null)
+            {
+                Debug.LogError("[CLIENT] Bootstrap not initialized.");
+                return false;
+            }
 
+            if (networkManager.IsListening)
+            {
+                Debug.LogWarning(
+                    "[CLIENT] Cannot change endpoint while connected."
+                );
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(address))
+            {
+                Debug.LogError("[CLIENT] Server address is empty.");
+                return false;
+            }
+
+            if (port < 1 || port > 65535)
+            {
+                Debug.LogError($"[CLIENT] Invalid server port: {port}");
+                return false;
+            }
+
+            serverAddress = address.Trim();
+            serverPort = port;
+
+            ConfigureTransport();
+
+            Debug.Log(
+                $"[CLIENT] Server endpoint updated: {serverAddress}:{serverPort}"
+            );
+
+            return true;
+        }
         public void Connect()
         {
             if (AuthManager.Instance == null ||
