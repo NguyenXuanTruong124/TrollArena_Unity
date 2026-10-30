@@ -287,6 +287,18 @@ namespace TrollArena.Client.Auth
                 request.downloadHandler.text
             );
 
+            if (user != null)
+            {
+                if (user.wallet != null && (user.wallets == null || (user.wallets.coins == 0 && user.wallets.gems == 0 && (user.wallet.coins > 0 || user.wallet.gems > 0))))
+                {
+                    user.wallets = user.wallet;
+                }
+                else if (user.wallets != null && (user.wallet == null || (user.wallet.coins == 0 && user.wallet.gems == 0 && (user.wallets.coins > 0 || user.wallets.gems > 0))))
+                {
+                    user.wallet = user.wallets;
+                }
+            }
+
             if (user == null || string.IsNullOrEmpty(user.id))
             {
                 onError?.Invoke("Phản hồi hồ sơ người dùng không hợp lệ.");
@@ -392,5 +404,42 @@ namespace TrollArena.Client.Auth
 
             return $"HTTP {request.responseCode}: {body}";
         }
+    
+        public IEnumerator CreateSsoTicket(
+            string accessToken,
+            Action<SsoTicketResponse> onSuccess,
+            Action<string> onError)
+        {
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/sso-ticket",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("Authorization", $"Bearer {accessToken}");
+            request.timeout = 10;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<SsoTicketResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null || string.IsNullOrEmpty(response.ticket))
+            {
+                onError?.Invoke("Phản hồi tạo vé SSO không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
     }
 }

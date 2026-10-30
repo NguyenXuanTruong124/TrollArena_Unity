@@ -73,6 +73,24 @@ namespace TrollArena.Client.Auth
                 authApiClient = GetComponent<AuthApiClient>();
         }
 
+        private float lastFocusRefreshTime = 0f;
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (hasFocus && IsLoggedIn && !string.IsNullOrEmpty(AccessToken))
+            {
+                // Khi người chơi quay lại cửa sổ game (từ trình duyệt nạp tiền, v.v.)
+                // Tự động tải lại hồ sơ để cập nhật số dư Gems / Coins mới nhất
+                if (Time.unscaledTime - lastFocusRefreshTime > 2f)
+                {
+                    lastFocusRefreshTime = Time.unscaledTime;
+                    Debug.Log("[AUTH] Game được focus trở lại, tự động cập nhật số dư ví...");
+                    LoadMyProfile();
+                }
+            }
+        }
+
+
         #region Login
         public void Login(string username, string password)
         {
@@ -461,7 +479,7 @@ namespace TrollArena.Client.Auth
                 {
                     IsLoadingProfile = false;
                     CurrentUser = responseUser;
-                    Debug.Log($"[AUTH] Profile loaded for: {CurrentUser.username} (Avatar: {CurrentUser.avatar})");
+                    Debug.Log($"[AUTH] Profile loaded for: {CurrentUser.username} (Gems: {CurrentUser.ActiveWallet?.gems}, Coins: {CurrentUser.ActiveWallet?.coins})");
                     OnProfileLoaded?.Invoke(CurrentUser);
                 },
                 error =>
@@ -549,5 +567,31 @@ namespace TrollArena.Client.Auth
 
             OnLogout?.Invoke();
         }
+    
+        #region SSO
+        public void RequestSsoTicket(Action<string> onSuccess, Action<string> onError)
+        {
+            if (!IsLoggedIn || string.IsNullOrEmpty(AccessToken))
+            {
+                onError?.Invoke("Bạn chưa đăng nhập.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                onError?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(
+                authApiClient.CreateSsoTicket(
+                    AccessToken,
+                    response => onSuccess?.Invoke(response.ticket),
+                    error => onError?.Invoke(error)
+                )
+            );
+        }
+        #endregion
+
     }
 }
