@@ -71,7 +71,6 @@ namespace TrollArena.Shared.Player
 
             if (!item.IsSpawned)
                 return;
-
             if (Vector3.Distance(
                     transform.position,
                     item.transform.position) > itemPickupDistance)
