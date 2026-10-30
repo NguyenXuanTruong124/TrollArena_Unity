@@ -33,9 +33,9 @@ namespace TrollArena.Client.UI
 
         private bool initMap;
         [Header("Ranking Animation")]
-        [SerializeField] private float firstSlotY = 0f;
-        [SerializeField] private float slotHeight = 146f;
-        [SerializeField] private float slotSpacing = 8f;
+        [SerializeField] private float firstSlotY = -15f;
+        [SerializeField] private float slotHeight = 111f;
+        [SerializeField] private float slotSpacing = 0f;
         [SerializeField] private float moveDuration = 0.4f;
 
         [SerializeField]

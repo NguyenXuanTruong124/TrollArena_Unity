@@ -73,7 +73,7 @@ namespace TrollArena.Shared.Item
             if (SlotEItem.Value == ItemType.None)
             {
                 SlotEItem.Value = itemType;
-                SlotQIceAmmo.Value = itemType == ItemType.IceGun ? IceGunMaxAmmo : 0;
+                SlotEIceAmmo.Value = itemType == ItemType.IceGun ? IceGunMaxAmmo : 0;
                 return true;
             }
             return false;
