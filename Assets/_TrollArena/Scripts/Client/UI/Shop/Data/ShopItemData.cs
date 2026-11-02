@@ -21,7 +21,7 @@ namespace TrollArena.Client.UI.Shop.Data
 
     /// <summary>
     /// Định nghĩa dữ liệu một món hàng trong Shop hoặc Túi đồ.
-    /// Có thể tạo nhanh bằng chuột phải: Create > Troll Arena > Shop Item Data.
+    /// Có thể tạo nhanh bằng chuột phải: Create > Troll Arena > Shop > Shop Item Data.
     /// </summary>
     [CreateAssetMenu(fileName = "NewShopItem", menuName = "Troll Arena/Shop/Shop Item Data", order = 1)]
     public class ShopItemData : ScriptableObject
@@ -82,6 +82,11 @@ namespace TrollArena.Client.UI.Shop.Data
             category = ShopItemCategory.Character;
             isDefaultOwned = string.Equals(skin.SkinId, "reiny_default", StringComparison.OrdinalIgnoreCase);
         }
+
+        public void UpdatePriceAndCurrency(int newPrice, ShopCurrencyType newCurrency)
+        {
+            price = newPrice;
+            currencyType = newCurrency;
+        }
     }
 }
-
