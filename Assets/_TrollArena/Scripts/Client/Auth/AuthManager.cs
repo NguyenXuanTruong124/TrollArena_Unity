@@ -10,6 +10,7 @@ namespace TrollArena.Client.Auth
 
         [Header("Dependencies")]
         [SerializeField] private AuthApiClient authApiClient;
+        public AuthApiClient ApiClient => authApiClient;
 
         public UserData CurrentUser { get; private set; }
         public string AccessToken { get; private set; }
