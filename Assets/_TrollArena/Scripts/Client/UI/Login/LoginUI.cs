@@ -66,6 +66,15 @@ namespace TrollArena.Client.UI.Login
             }
             if (profilePanel != null) profilePanel.SetActive(false);
 
+            if (transform.parent != null)
+            {
+                Transform foundShop = transform.parent.Find("ShopPanel");
+                if (foundShop != null) foundShop.gameObject.SetActive(false);
+
+                Transform foundInven = transform.parent.Find("InventoryPanel");
+                if (foundInven != null) foundInven.gameObject.SetActive(false);
+            }
+
             // Xóa sạch text có sẵn để không bắt người chơi phải bấm xóa trước khi gõ
             ClearInputs();
         }
@@ -81,6 +90,15 @@ namespace TrollArena.Client.UI.Login
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
             if (profilePanel != null) profilePanel.SetActive(false);
+
+            if (transform.parent != null)
+            {
+                Transform foundShop = transform.parent.Find("ShopPanel");
+                if (foundShop != null) foundShop.gameObject.SetActive(false);
+
+                Transform foundInven = transform.parent.Find("InventoryPanel");
+                if (foundInven != null) foundInven.gameObject.SetActive(false);
+            }
 
             if (loginButton != null)
             {

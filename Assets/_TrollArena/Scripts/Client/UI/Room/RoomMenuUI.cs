@@ -1,3 +1,4 @@
+using System;
 
 using System.Collections;
 using TMPro;
@@ -39,6 +40,18 @@ namespace TrollArena.Client.UI.Room
         [Header("Profile")]
         [Tooltip("Text hiển thị tên người chơi ở Table_Profile/Text_Name")]
         [SerializeField] private TMP_Text profileNameText;
+
+        [Header("Shop")]
+        [Tooltip("Bảng Shop UI (ShopPanel)")]
+        [SerializeField] private GameObject shopPanel;
+        [Tooltip("Nút mở Shop (Table_Shop)")]
+        [SerializeField] private Button openShopButton;
+
+        [Header("Inventory")]
+        [Tooltip("Bảng Inventory UI (InventoryPanel)")]
+        [SerializeField] private GameObject inventoryPanel;
+        [Tooltip("Nút mở Túi đồ (Table_Inventory / Button_Inventory)")]
+        [SerializeField] private Button openInventoryButton;
 
         [Header("Top Up / Payment")]
         [Tooltip("Nút dấu cộng nạp tiền (Table_Gems/Button_Cộng)")]
@@ -103,14 +116,85 @@ namespace TrollArena.Client.UI.Room
                 }
             }
 
+            if (openShopButton != null)
+            {
+                openShopButton.onClick.RemoveListener(HandleOpenShopClicked);
+            }
+
             if (addGemsButton != null)
             {
                 addGemsButton.onClick.RemoveListener(HandleTopUpClicked);
                 addGemsButton.onClick.AddListener(HandleTopUpClicked);
             }
 
+            if (openShopButton == null && mainPanel != null)
+            {
+                Transform foundShop = mainPanel.transform.Find("Table_Shop");
+                if (foundShop != null)
+                {
+                    openShopButton = foundShop.GetComponent<Button>();
+                    if (openShopButton == null) openShopButton = foundShop.gameObject.AddComponent<Button>();
+                }
+            }
+
+            if (openShopButton != null)
+            {
+                openShopButton.onClick.RemoveListener(HandleOpenShopClicked);
+                openShopButton.onClick.AddListener(HandleOpenShopClicked);
+            }
+
+            // Kiểm tra an toàn: Nếu kéo nhầm nút Table_Inventory vào ô inventoryPanel
+            if (inventoryPanel != null && inventoryPanel.name.IndexOf("Table_", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                Debug.LogWarning("[ROOM MENU UI] Phát hiện kéo nhầm Table_Inventory vào inventoryPanel, đang tự sửa lại...");
+                if (openInventoryButton == null) openInventoryButton = inventoryPanel.GetComponent<Button>();
+                inventoryPanel = null;
+            }
+
+            if (openInventoryButton == null && mainPanel != null)
+            {
+                Transform foundInven = mainPanel.transform.Find("Table_Inventory") ?? mainPanel.transform.Find("Table_Inven") ?? mainPanel.transform.Find("Button_Inventory");
+                if (foundInven != null)
+                {
+                    openInventoryButton = foundInven.GetComponent<Button>();
+                    if (openInventoryButton == null) openInventoryButton = foundInven.gameObject.AddComponent<Button>();
+                }
+            }
+
+            if (openInventoryButton != null)
+            {
+                openInventoryButton.gameObject.SetActive(true);
+                openInventoryButton.onClick.RemoveListener(HandleOpenInventoryClicked);
+                openInventoryButton.onClick.AddListener(HandleOpenInventoryClicked);
+            }
+
+            if (inventoryPanel == null)
+            {
+                // Tìm kiếm cả khi panel đang bị disable
+                foreach (var t in Resources.FindObjectsOfTypeAll<GameObject>())
+                {
+                    if (t.name.Equals("InventoryPanel", StringComparison.OrdinalIgnoreCase) && t.scene.isLoaded)
+                    {
+                        inventoryPanel = t;
+                        break;
+                    }
+                }
+            }
+            if (inventoryPanel != null && !inventoryPanel.name.StartsWith("Table_"))
+            {
+                inventoryPanel.SetActive(false);
+            }
+
+            if (shopPanel == null)
+            {
+                var found = GameObject.Find("ShopPanel");
+                if (found != null) shopPanel = found;
+            }
+
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
+            if (shopPanel != null) shopPanel.SetActive(false);
+            if (inventoryPanel != null) inventoryPanel.SetActive(false);
 
             if (AuthManager.Instance != null)
             {
@@ -173,6 +257,11 @@ namespace TrollArena.Client.UI.Room
             if (addGemsButton != null)
             {
                 addGemsButton.onClick.RemoveListener(HandleTopUpClicked);
+            }
+
+            if (openInventoryButton != null)
+            {
+                openInventoryButton.onClick.RemoveListener(HandleOpenInventoryClicked);
             }
 
             if (roomClientController != null)
@@ -526,6 +615,8 @@ namespace TrollArena.Client.UI.Room
         }
         private void ShowRoomError(string error, bool isCreate)
         {
+            string actionName = isCreate ? "Tạo phòng" : "Vào phòng";
+            Debug.LogError($"[ROOM MENU UI] {actionName} thất bại: {error}");
             TMP_Text target = isCreate
                 ? createRoomErrorText
                 : joinRoomErrorText;
@@ -586,11 +677,30 @@ namespace TrollArena.Client.UI.Room
             createRoomPanel.SetActive(true);
         }
 
+        private void HandleOpenShopClicked()
+        {
+            AudioManager.Instance?.PlayButtonClick();
+            if (shopPanel != null)
+            {
+                shopPanel.SetActive(true);
+            }
+        }
+
+        private void HandleOpenInventoryClicked()
+        {
+            AudioManager.Instance?.PlayButtonClick();
+            if (inventoryPanel != null)
+            {
+                inventoryPanel.SetActive(true);
+            }
+        }
+
         private void HandleBackToMainCanvasClicked()
         {
             AudioManager.Instance?.PlayButtonClick();
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
+            if (shopPanel != null) shopPanel.SetActive(false);
             mainPanel.SetActive(true);
         }
 
