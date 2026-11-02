@@ -10,6 +10,7 @@ namespace TrollArena.Client.Auth
     {
         [SerializeField]
         private string baseUrl = "http://localhost:3000";
+        public string BaseUrl => baseUrl;
 
         public IEnumerator Login(
             string username,

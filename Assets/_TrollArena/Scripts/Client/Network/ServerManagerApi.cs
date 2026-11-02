@@ -1,8 +1,8 @@
-
 using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
+using TrollArena.Client.Auth;
 
 namespace TrollArena.Client.Network
 {
@@ -17,12 +17,33 @@ namespace TrollArena.Client.Network
 
     public class ServerManagerApi : MonoBehaviour
     {
-        [Header("Server Manager HTTP API")]
+        [Header("Server Manager HTTP API (NestJS)")]
+        [Tooltip("Nếu bật, ServerManagerApi tự động đồng bộ lấy chung URL với AuthApiClient")]
         [SerializeField]
-        private string baseUrl = "http://127.0.0.1:5000";
+        private bool syncWithAuthApi = true;
+
+        [SerializeField]
+        private string baseUrl = "http://localhost:3000";
 
         [SerializeField]
         private float requestTimeout = 10f;
+
+        public string GetEffectiveBaseUrl()
+        {
+            if (syncWithAuthApi)
+            {
+                if (AuthManager.Instance != null && AuthManager.Instance.ApiClient != null && !string.IsNullOrEmpty(AuthManager.Instance.ApiClient.BaseUrl))
+                {
+                    return AuthManager.Instance.ApiClient.BaseUrl;
+                }
+                var authClient = FindFirstObjectByType<AuthApiClient>();
+                if (authClient != null && !string.IsNullOrEmpty(authClient.BaseUrl))
+                {
+                    return authClient.BaseUrl;
+                }
+            }
+            return !string.IsNullOrEmpty(baseUrl) ? baseUrl : "http://localhost:3000";
+        }
 
         public IEnumerator CreateRoom(
             Action<ManagedRoomInfo> onSuccess,
@@ -59,7 +80,10 @@ namespace TrollArena.Client.Network
             Action<ManagedRoomInfo> onSuccess,
             Action<string> onError)
         {
-            string url = baseUrl.TrimEnd('/') + path;
+            string effectiveBaseUrl = GetEffectiveBaseUrl();
+            string url = effectiveBaseUrl.TrimEnd('/') + path;
+
+            Debug.Log($"[MANAGER API] Sending {method} to {url}");
 
             using (var request = new UnityWebRequest(url, method))
             {
