@@ -30,7 +30,7 @@ namespace TrollArena.Client.UI.Shop
         [Tooltip("Nhãn hiển thị trạng thái ĐÃ SỞ HỮU (OWNED)")]
         [SerializeField] private GameObject ownedBadge;
 
-        [Tooltip("Viền phát sáng khi ô này đang được chọn")]
+        [Tooltip("Khung viền highlight khi ô này đang được chọn (Kéo GameObject Highlight vào đây)")]
         [SerializeField] private GameObject selectedHighlight;
 
         [Tooltip("Nút bấm chọn ô này")]
@@ -141,10 +141,16 @@ namespace TrollArena.Client.UI.Shop
         }
 
         /// <summary>
-        /// Bật/tắt viền sáng khi được click chọn
+        /// Bật/tắt khung viền highlight khi được click chọn
         /// </summary>
         public void SetSelected(bool isSelected)
         {
+            if (selectedHighlight == null)
+            {
+                var t = transform.Find("Highlight") ?? transform.Find("HighLigh");
+                if (t != null) selectedHighlight = t.gameObject;
+            }
+
             if (selectedHighlight != null)
             {
                 selectedHighlight.SetActive(isSelected);
@@ -157,4 +163,3 @@ namespace TrollArena.Client.UI.Shop
         }
     }
 }
-

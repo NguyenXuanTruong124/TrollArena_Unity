@@ -57,6 +57,24 @@ namespace TrollArena.Client.Network
         public int statusCode;
     }
 
+    [Serializable]
+    public class ShopBackendItem
+    {
+        public string id;
+        public string name;
+        public string item_type;
+        public int price;
+        public string currency_type;
+        public bool is_active;
+    }
+
+    [Serializable]
+    public class ShopItemsResponseWrapper
+    {
+        public int total;
+        public List<ShopBackendItem> data = new List<ShopBackendItem>();
+    }
+
     /// <summary>
     /// API Client kết nối các chức năng Shop và Inventory với NestJS Backend.
     /// </summary>
@@ -173,6 +191,36 @@ namespace TrollArena.Client.Network
             }
 
             onSuccess?.Invoke(ownedIds);
+        }
+
+        /// <summary>
+        /// Lấy toàn bộ danh mục vật phẩm trong Shop từ Backend
+        /// </summary>
+        public IEnumerator FetchShopItems(Action<List<ShopBackendItem>> onSuccess, Action<string> onError)
+        {
+            string url = $"{GetEffectiveBaseUrl().TrimEnd('/')}/api/items?limit=100";
+
+            using var request = UnityWebRequest.Get(url);
+            request.timeout = 10;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke($"Lỗi tải danh mục shop ({request.responseCode}): {request.error}");
+                yield break;
+            }
+
+            try
+            {
+                string rawJson = request.downloadHandler.text;
+                var wrapper = JsonUtility.FromJson<ShopItemsResponseWrapper>(rawJson);
+                onSuccess?.Invoke(wrapper != null ? wrapper.data : new List<ShopBackendItem>());
+            }
+            catch (Exception ex)
+            {
+                onError?.Invoke($"Parse shop items error: {ex.Message}");
+            }
         }
 
         /// <summary>
