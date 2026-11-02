@@ -40,6 +40,12 @@ namespace TrollArena.Client.UI.Room
         [Tooltip("Text hiển thị tên người chơi ở Table_Profile/Text_Name")]
         [SerializeField] private TMP_Text profileNameText;
 
+        [Header("Shop")]
+        [Tooltip("Bảng Shop UI (ShopPanel)")]
+        [SerializeField] private GameObject shopPanel;
+        [Tooltip("Nút mở Shop (Table_Shop)")]
+        [SerializeField] private Button openShopButton;
+
         [Header("Top Up / Payment")]
         [Tooltip("Nút dấu cộng nạp tiền (Table_Gems/Button_Cộng)")]
         [SerializeField] private Button addGemsButton;
@@ -103,14 +109,42 @@ namespace TrollArena.Client.UI.Room
                 }
             }
 
+            if (openShopButton != null)
+            {
+                openShopButton.onClick.RemoveListener(HandleOpenShopClicked);
+            }
+
             if (addGemsButton != null)
             {
                 addGemsButton.onClick.RemoveListener(HandleTopUpClicked);
                 addGemsButton.onClick.AddListener(HandleTopUpClicked);
             }
 
+            if (openShopButton == null && mainPanel != null)
+            {
+                Transform foundShop = mainPanel.transform.Find("Table_Shop");
+                if (foundShop != null)
+                {
+                    openShopButton = foundShop.GetComponent<Button>();
+                    if (openShopButton == null) openShopButton = foundShop.gameObject.AddComponent<Button>();
+                }
+            }
+
+            if (openShopButton != null)
+            {
+                openShopButton.onClick.RemoveListener(HandleOpenShopClicked);
+                openShopButton.onClick.AddListener(HandleOpenShopClicked);
+            }
+
+            if (shopPanel == null)
+            {
+                var found = GameObject.Find("ShopPanel");
+                if (found != null) shopPanel = found;
+            }
+
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
+            if (shopPanel != null) shopPanel.SetActive(false);
 
             if (AuthManager.Instance != null)
             {
@@ -526,6 +560,8 @@ namespace TrollArena.Client.UI.Room
         }
         private void ShowRoomError(string error, bool isCreate)
         {
+            string actionName = isCreate ? "Tạo phòng" : "Vào phòng";
+            Debug.LogError($"[ROOM MENU UI] {actionName} thất bại: {error}");
             TMP_Text target = isCreate
                 ? createRoomErrorText
                 : joinRoomErrorText;
@@ -586,11 +622,21 @@ namespace TrollArena.Client.UI.Room
             createRoomPanel.SetActive(true);
         }
 
+        private void HandleOpenShopClicked()
+        {
+            AudioManager.Instance?.PlayButtonClick();
+            if (shopPanel != null)
+            {
+                shopPanel.SetActive(true);
+            }
+        }
+
         private void HandleBackToMainCanvasClicked()
         {
             AudioManager.Instance?.PlayButtonClick();
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
+            if (shopPanel != null) shopPanel.SetActive(false);
             mainPanel.SetActive(true);
         }
 
