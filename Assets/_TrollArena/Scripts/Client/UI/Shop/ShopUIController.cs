@@ -432,6 +432,16 @@ namespace TrollArena.Client.UI.Shop
             if (catalog != null)
             {
                 items = catalog.GetItemsByCategory(currentCategory);
+                foreach (var itm in items)
+                {
+                    if (itm != null && backendItemsMap.TryGetValue(itm.ItemId, out var beItem))
+                    {
+                        var curr = string.Equals(beItem.currency_type, "gems", StringComparison.OrdinalIgnoreCase)
+                            ? ShopCurrencyType.Gems
+                            : ShopCurrencyType.Coins;
+                        itm.UpdatePriceAndCurrency(beItem.price, curr);
+                    }
+                }
             }
             else if (reinySkinCatalog != null && currentCategory == ShopItemCategory.Character)
             {
