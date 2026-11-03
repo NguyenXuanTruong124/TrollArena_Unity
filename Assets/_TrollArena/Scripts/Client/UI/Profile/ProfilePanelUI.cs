@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Profile;
+using TrollArena.Client.UI.MatchHistory;
 
 namespace TrollArena.Client.UI.Profile
 {
@@ -38,6 +39,10 @@ namespace TrollArena.Client.UI.Profile
         [Header("Action Buttons & Navigation")]
         [Tooltip("Nút đóng popup (Button_Close)")]
         [SerializeField] private Button closeButton;
+
+        [Header("Match History")]
+        [Tooltip("Nút mở bảng Lịch sử đấu (Match History) trong Profile")]
+        [SerializeField] private Button matchHistoryButton;
 
         [Header("Status & Feedback")]
         [Tooltip("Text thông báo trạng thái hoặc lỗi (nếu có)")]
@@ -187,6 +192,14 @@ namespace TrollArena.Client.UI.Profile
             {
                 avatarDatabase = AvatarDatabaseSO.Instance;
             }
+
+            if (matchHistoryButton == null)
+            {
+                Transform foundHistory = transform.Find("Table_Profile/Button_MatchHistory") ??
+                                         transform.Find("Button_MatchHistory") ??
+                                         transform.Find("Table_Profile/MatchHistory");
+                if (foundHistory != null) matchHistoryButton = foundHistory.GetComponent<Button>();
+            }
         }
 
         private void SetupListeners()
@@ -195,6 +208,12 @@ namespace TrollArena.Client.UI.Profile
             {
                 closeButton.onClick.RemoveListener(ClosePanel);
                 closeButton.onClick.AddListener(ClosePanel);
+            }
+
+            if (matchHistoryButton != null)
+            {
+                matchHistoryButton.onClick.RemoveListener(HandleMatchHistoryClicked);
+                matchHistoryButton.onClick.AddListener(HandleMatchHistoryClicked);
             }
 
             if (changeAvatarButton != null)
@@ -384,6 +403,26 @@ namespace TrollArena.Client.UI.Profile
                 statusText.text = err;
             }
             Debug.LogWarning($"[PROFILE PANEL] {err}");
+        }
+
+        private void HandleMatchHistoryClicked()
+        {
+            if (MatchHistoryUIController.Instance != null)
+            {
+                MatchHistoryUIController.Instance.OpenMatchHistory();
+            }
+            else
+            {
+                var ctrl = FindFirstObjectByType<MatchHistoryUIController>(FindObjectsInactive.Include);
+                if (ctrl != null)
+                {
+                    ctrl.OpenMatchHistory();
+                }
+                else
+                {
+                    Debug.LogWarning("[PROFILE] Chưa có MatchHistoryUIController trong Scene!");
+                }
+            }
         }
 
         public void ClosePanel()

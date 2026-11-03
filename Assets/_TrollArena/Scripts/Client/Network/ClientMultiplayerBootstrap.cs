@@ -161,11 +161,13 @@ namespace TrollArena.Client.Network
 
         private byte[] BuildConnectionPayload()
         {
+            string activeUserId = "";
             string activePlayerId = playerId;
             string activeAvatarId = "avatar_01";
             if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
             {
                 var user = AuthManager.Instance.CurrentUser;
+                activeUserId = user.id ?? "";
                 activePlayerId = !string.IsNullOrWhiteSpace(user.displayName)
                     ? user.displayName
                     : (!string.IsNullOrWhiteSpace(user.username) ? user.username : user.id);
@@ -178,6 +180,7 @@ namespace TrollArena.Client.Network
 
             ConnectionPayload payload = new ConnectionPayload
             {
+                userId = activeUserId,
                 playerId = activePlayerId,
                 avatarId = activeAvatarId,
                 clientVersion = clientVersion,
