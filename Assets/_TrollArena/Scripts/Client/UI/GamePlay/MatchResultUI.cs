@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TrollArena.Client.Auth;
+using TrollArena.Client.Network;
 using TrollArena.Client.Result;
 using TrollArena.Client.Scene;
 using TrollArena.Shared.Result;
@@ -36,6 +37,7 @@ namespace TrollArena.Client.UI
         [SerializeField] private GameCursorController gameCursorController;
 
         private readonly Dictionary<ulong, (string name, string avatarId)> playerCache = new();
+        private bool hasSubmittedMatch = false;
 
         private void OnEnable()
         {
@@ -135,6 +137,71 @@ namespace TrollArena.Client.UI
             gameCursorController?.SetResultShowing(true);
             RenderPlayerResults(snapshot);
             RenderWinner(snapshot);
+            SubmitMatchResultToBackend(snapshot);
+        }
+
+        private void SubmitMatchResultToBackend(MatchResultSnapshot snapshot)
+        {
+            if (hasSubmittedMatch) return;
+            hasSubmittedMatch = true;
+
+            if (snapshot.PlayerMatchResultSnapshots == null || snapshot.PlayerMatchResultSnapshots.Length == 0)
+                return;
+
+            string roomId = roomClientController != null && roomClientController.CurrentRoomState != null
+                ? roomClientController.CurrentRoomState.RoomId
+                : "";
+
+            var dto = new RecordCompletedMatchDto
+            {
+                roomId = roomId,
+                gameMode = snapshot.CurrentGameMode == GameMode.TEAM_2V2 ? "2V2" : "FFA",
+                playerResults = new List<RecordPlayerResultDto>()
+            };
+
+            foreach (var p in snapshot.PlayerMatchResultSnapshots)
+            {
+                GetPlayerDisplayInfo(p.ClientId, out string playerName, out _);
+
+                string playerIdentifier = playerName;
+                if (NetworkManager.Singleton != null &&
+                    NetworkManager.Singleton.LocalClientId == p.ClientId &&
+                    AuthManager.Instance != null &&
+                    AuthManager.Instance.CurrentUser != null &&
+                    !string.IsNullOrEmpty(AuthManager.Instance.CurrentUser.id))
+                {
+                    playerIdentifier = AuthManager.Instance.CurrentUser.id;
+                }
+
+                dto.playerResults.Add(new RecordPlayerResultDto
+                {
+                    userId = playerIdentifier,
+                    score = p.Score,
+                    rank = p.Rank,
+                    team = "none"
+                });
+            }
+
+            var client = MatchApiClient.Instance != null
+                ? MatchApiClient.Instance
+                : FindFirstObjectByType<MatchApiClient>();
+
+            if (client == null)
+            {
+                client = gameObject.AddComponent<MatchApiClient>();
+            }
+
+            StartCoroutine(client.RecordMatch(
+                dto,
+                onSuccess: (match) =>
+                {
+                    Debug.Log($"[MATCH RESULT] 🏆 Trận đấu đã được lưu vào Lịch sử đấu thành công! ID: {match?.matchId}");
+                },
+                onError: (err) =>
+                {
+                    Debug.LogWarning($"[MATCH RESULT] Không thể lưu trận đấu vào backend: {err}");
+                }
+            ));
         }
 
         private void RenderPlayerResults(MatchResultSnapshot snapshot)
@@ -216,6 +283,7 @@ namespace TrollArena.Client.UI
             switch (snapshot.RoomState)
             {
                 case RoomState.IN_MATCH:
+                    hasSubmittedMatch = false;
                     gameCursorController?.SetResultShowing(false);
                     if (inGameBackground != null)
                     {
@@ -243,7 +311,6 @@ namespace TrollArena.Client.UI
                     break;
             }
         }
-
 
         private void HandleMainMenuClicked()
         {
