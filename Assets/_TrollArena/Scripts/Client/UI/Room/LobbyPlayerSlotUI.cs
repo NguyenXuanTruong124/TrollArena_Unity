@@ -53,5 +53,13 @@ namespace TrollArena.Client.UI
             statusText.text = "";
             gameObject.SetActive(false);
         }
+
+        public void SetStatus(string status)
+        {
+            if (statusText != null)
+            {
+                statusText.text = status;
+            }
+        }
     }
 }

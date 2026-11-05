@@ -1460,6 +1460,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 8021413700646340015}
     m_Modifications:
+    - target: {fileID: -7980996807555915699, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -4568035243399388889, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5788786574877202909, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
       propertyPath: m_Name
       value: Bomb
@@ -1469,8 +1477,12 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 6823736741151821800, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6823736741151821800, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 2215405545
+      value: 434168946
       objectReference: {fileID: 0}
     - target: {fileID: 7062275572687320793, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1512,7 +1524,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: -7980996807555915699, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
+    - {fileID: -4568035243399388889, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
+    - {fileID: 6823736741151821800, guid: e1eaf630dfde85e4691560ec9d076828, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

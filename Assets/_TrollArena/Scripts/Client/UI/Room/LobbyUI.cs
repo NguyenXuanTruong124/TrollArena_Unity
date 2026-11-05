@@ -96,13 +96,18 @@ namespace TrollArena.Client.UI.Room
                 GameMode.FFA => "MODE: FFA",
                 GameMode.TEAM_2V2 => "MODE: 2 VS 2", _ => snapshot.GameMode.ToString()
             };
-            if (roomClientController.TryGetLocalClientId(out ulong localClientId))
-            {
-                bool isHost = localClientId == snapshot.HostClientId;
-                changeMode.gameObject.SetActive(isHost);
-                startButton.gameObject.SetActive(isHost);
-                readyButton.gameObject.SetActive(!isHost);
-            }
+            if (!roomClientController.TryGetLocalClientId(out ulong localClientId)) return;
+            bool isHost = localClientId == snapshot.HostClientId;
+            bool roomIsLobby = snapshot.RoomState == RoomState.LOBBY;
+            changeMode.gameObject.SetActive(isHost);
+            startButton.gameObject.SetActive(isHost);
+            readyButton.gameObject.SetActive(!isHost);
+
+            changeMode.interactable = isHost &&(snapshot.RoomState == RoomState.LOBBY || snapshot.RoomState == RoomState.ENDED);
+
+            startButton.interactable = isHost && roomIsLobby;
+
+            readyButton.interactable = !isHost && roomIsLobby;
             foreach (RoomPlayerSnapshot player in snapshot.Players) 
             {
                 if (player.ClientId != localClientId) continue;
@@ -142,6 +147,16 @@ namespace TrollArena.Client.UI.Room
                     isLocalPlayer,
                     avatarId
                 );
+                if (player.Phase == RoomPlayerPhase.VIEWING_RESULT)
+                {
+                    playerSlots[i].SetStatus("VIEWING RESULT");
+                }
+                else
+                {
+                    playerSlots[i].SetStatus(
+                        player.IsReady ? "READY" : "NOT READY"
+                    );
+                }
             }
         }
         private void HandleReadyClicked()
