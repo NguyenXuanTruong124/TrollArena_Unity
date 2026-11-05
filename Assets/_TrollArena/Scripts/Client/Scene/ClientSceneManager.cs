@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -6,6 +7,7 @@ namespace TrollArena.Client.Scene
     public class ClientSceneManager : MonoBehaviour
     {
         private static ClientSceneManager instance;
+        private bool isLoadingLobby;
         public static ClientSceneManager Instance => instance;
         private const string ROOM_MENU_SCENE = "RoomMenu";
         private const string LOBBY_SCENE = "Lobby";
@@ -50,30 +52,61 @@ namespace TrollArena.Client.Scene
 
         public void ShowLobby()
         {
-            if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
-            {
-                Debug.LogWarning(
-                    $"[CLIENT SCENE] {LOBBY_SCENE} is already loaded."
-                );
+            if (isLoadingLobby)
                 return;
+            StartCoroutine(ShowLobbyRoutine());
+            //if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
+            //{
+            //    Debug.LogWarning(
+            //        $"[CLIENT SCENE] {LOBBY_SCENE} is already loaded."
+            //    );
+            //    return;
+            //}
+
+            //Debug.Log(
+            //    $"[CLIENT SCENE] Loading {LOBBY_SCENE}."
+            //);
+
+            //SceneManager.LoadSceneAsync(
+            //    LOBBY_SCENE,
+            //    LoadSceneMode.Additive
+            //);
+            //if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+            //{
+            //    SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
+            //}
+            //if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
+            //{
+            //    SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
+            //}
+        }
+        private IEnumerator ShowLobbyRoutine()
+        {
+            isLoadingLobby = true;
+
+            if (!SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
+            {
+                Debug.Log($"[CLIENT SCENE] Loading {LOBBY_SCENE}.");
+
+                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+                    LOBBY_SCENE,
+                    LoadSceneMode.Additive
+                );
+
+                yield return loadOperation;
             }
 
-            Debug.Log(
-                $"[CLIENT SCENE] Loading {LOBBY_SCENE}."
-            );
-
-            SceneManager.LoadSceneAsync(
-                LOBBY_SCENE,
-                LoadSceneMode.Additive
-            );
             if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
-                SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
+                yield return SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
             }
+
             if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
             {
-                SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
+                yield return SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
             }
+
+            isLoadingLobby = false;
         }
 
         public void ShowGameplay()
