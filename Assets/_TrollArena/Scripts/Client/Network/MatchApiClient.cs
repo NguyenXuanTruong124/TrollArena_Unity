@@ -66,7 +66,10 @@ namespace TrollArena.Client.Network
                     var duration = et - st;
                     if (duration.TotalSeconds > 0)
                     {
-                        return $"{(int)duration.TotalMinutes:D2}:{duration.Seconds:D2}";
+                        int totalSecs = (int)System.Math.Round(duration.TotalSeconds);
+                        int mins = totalSecs / 60;
+                        int secs = totalSecs % 60;
+                        return $"{mins:D2}:{secs:D2}";
                     }
                 }
                 return "04:32";
