@@ -11450,7 +11450,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0be3f71c2a0c36f4481bd122c45f7f11, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Auth.AuthApiClient
-  baseUrl: https://api-capstone-mini.kaelvercula.me
+  baseUrl: http://localhost:3000
 --- !u!4 &463705119
 Transform:
   m_ObjectHideFlags: 0
@@ -29965,7 +29965,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Network.ServerManagerApi
   syncWithAuthApi: 0
-  baseUrl: http://127.0.0.1:5000
+  baseUrl: http://localhost:3000
   requestTimeout: 10
 --- !u!4 &1323723131
 Transform:
