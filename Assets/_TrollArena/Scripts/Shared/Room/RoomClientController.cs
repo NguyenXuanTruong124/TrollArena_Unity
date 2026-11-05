@@ -31,7 +31,7 @@ namespace TrollArena.Shared.Room
         public event Action MatchStarting;
 
         public event Action MatchEnded;
-        
+        public event Action ReturnToLobbyAccepted;
 
         private void Awake()
         {
@@ -216,6 +216,7 @@ namespace TrollArena.Shared.Room
             networkRoomClient.RoomJoined += HandleRoomEntered;
             networkRoomClient.RoomCreateFailed += HandleRoomCreateFailed;
             networkRoomClient.RoomJoinFailed += HandleRoomJoinFailed;
+            networkRoomClient.ReturnToLobbyAccepted += HandleReturnToLobbyAccepted;
             SyncLatestAvatarIfNeeded();
 
             LocalRoomClientReady?.Invoke();
@@ -334,6 +335,13 @@ namespace TrollArena.Shared.Room
             if (currentRoomState == null || currentRoomState.RoomState != RoomState.ENDED) return;
 
             networkRoomClient.ReturnToLobbyRpc();
+        }
+
+        private void HandleReturnToLobbyAccepted()
+        {
+            Debug.Log("[ROOM CLIENT] Return to lobby accepted.");
+
+            ReturnToLobbyAccepted?.Invoke();
         }
     }
 }

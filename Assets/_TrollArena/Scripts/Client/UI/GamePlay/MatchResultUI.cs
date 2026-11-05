@@ -38,6 +38,7 @@ namespace TrollArena.Client.UI
 
         private readonly Dictionary<ulong, (string name, string avatarId)> playerCache = new();
         private bool hasSubmittedMatch = false;
+        private bool hasReturnedToLobby;
 
         private void OnEnable()
         {
@@ -54,6 +55,7 @@ namespace TrollArena.Client.UI
             {
                 roomClientController.RoomStateChanged += HandleRoomStateChanged;
                 roomClientController.RoomLeft += HandleRoomLeft;
+                roomClientController.ReturnToLobbyAccepted += HandleReturnToLobbyAccepted;
                 if (roomClientController.CurrentRoomState != null)
                 {
                     CachePlayers(roomClientController.CurrentRoomState);
@@ -75,6 +77,7 @@ namespace TrollArena.Client.UI
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
                 roomClientController.RoomLeft -= HandleRoomLeft;
+                roomClientController.ReturnToLobbyAccepted -= HandleReturnToLobbyAccepted;
             }
             mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
             lobbyButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
@@ -294,6 +297,7 @@ namespace TrollArena.Client.UI
             switch (snapshot.RoomState)
             {
                 case RoomState.IN_MATCH:
+                    hasReturnedToLobby = false;
                     hasSubmittedMatch = false;
                     gameCursorController?.SetResultShowing(false);
                     if (inGameBackground != null)
@@ -309,6 +313,24 @@ namespace TrollArena.Client.UI
                     break;
 
                 case RoomState.ENDED:
+                    bool localPlayerReturned = false;
+
+                    if (roomClientController.TryGetLocalClientId(out ulong localClientId))
+                    {
+                        foreach (RoomPlayerSnapshot player in snapshot.Players)
+                        {
+                            if (player.ClientId == localClientId)
+                            {
+                                localPlayerReturned =
+                                    player.Phase == RoomPlayerPhase.IN_LOBBY;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (localPlayerReturned)
+                        break;
+
                     if (endGameCanvas != null)
                     {
                         map.SetActive(false);
@@ -347,6 +369,13 @@ namespace TrollArena.Client.UI
 
             roomClientController.ReturnToLobby();
 
+            //ClientSceneManager.Instance.ShowLobby();
+        }
+
+        private void HandleReturnToLobbyAccepted()
+        {
+            Debug.Log("[PLAY AGAIN] Server accepted. Opening lobby.");
+            hasReturnedToLobby = true;
             ClientSceneManager.Instance.ShowLobby();
         }
     }
