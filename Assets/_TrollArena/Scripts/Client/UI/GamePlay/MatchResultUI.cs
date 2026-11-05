@@ -133,6 +133,10 @@ namespace TrollArena.Client.UI
 
         private void HandleMatchResult(MatchResultSnapshot snapshot)
         {
+            Debug.Log(
+        $"[RESULT UI] HandleMatchResult CALLED | " +
+        $"Players={snapshot.PlayerMatchResultSnapshots?.Length ?? 0}"
+    );
             endGamePanel.SetActive(true);
             gameCursorController?.SetResultShowing(true);
             RenderPlayerResults(snapshot);
@@ -207,7 +211,11 @@ namespace TrollArena.Client.UI
         private void RenderPlayerResults(MatchResultSnapshot snapshot)
         {
             PlayerMatchResultSnapshot[] results = snapshot.PlayerMatchResultSnapshots;
-
+            Debug.Log(
+        $"[RESULT UI] RenderPlayerResults | " +
+        $"Results={results?.Length ?? 0} | " +
+        $"Slots={playerScoreSlots?.Length ?? 0}"
+    );
             if (results == null || playerScoreSlots == null) return;
 
             for (int i = 0; i < playerScoreSlots.Length; i++)
@@ -226,7 +234,9 @@ namespace TrollArena.Client.UI
 
                 slot.gameObject.SetActive(true);
 
-                GetPlayerDisplayInfo(result.ClientId, out string playerName, out string avatarId);
+                //GetPlayerDisplayInfo(result.ClientId, out string playerName, out string avatarId);
+                string playerName = result.PlayerId;
+                string avatarId = result.AvatarId;
                 slot.SetPlayerInfo(playerName, avatarId);
                 slot.SetResult(
                     result.ClientId,
@@ -244,8 +254,7 @@ namespace TrollArena.Client.UI
 
             if (snapshot.CurrentGameMode == GameMode.FFA)
             {
-                PlayerMatchResultSnapshot[] results =
-                    snapshot.PlayerMatchResultSnapshots;
+                PlayerMatchResultSnapshot[] results = snapshot.PlayerMatchResultSnapshots;
 
                 if (results == null || results.Length == 0)
                 {
@@ -257,7 +266,9 @@ namespace TrollArena.Client.UI
 
                 winnerSlot.gameObject.SetActive(true);
 
-                GetPlayerDisplayInfo(winner.ClientId, out string playerName, out string avatarId);
+                //GetPlayerDisplayInfo(winner.ClientId, out string playerName, out string avatarId);
+                string playerName = winner.PlayerId;
+                string avatarId = winner.AvatarId;
                 winnerSlot.SetPlayerInfo(playerName, avatarId);
                 winnerSlot.SetResult(
                     winner.ClientId,
