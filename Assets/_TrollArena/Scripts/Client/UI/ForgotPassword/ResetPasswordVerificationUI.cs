@@ -25,6 +25,17 @@ namespace TrollArena.Client.UI.ForgotPassword
         [Header("New Password Input")]
         [SerializeField] private TMP_InputField newPasswordInput;
 
+        [Header("Password Visibility")]
+        [SerializeField] private Button togglePasswordVisibilityButton;
+        [SerializeField] private GameObject openEyeVisual;
+        [SerializeField] private GameObject closeEyeVisual;
+        [SerializeField] private Sprite openEyeSprite;
+        [SerializeField] private Sprite closeEyeSprite;
+
+        private Image mainEyeImage;
+        private GameObject mainEyeGo;
+        private bool isPasswordVisible = false;
+
         [Header("Action Buttons")]
         [SerializeField] private Button verifyButton;           // Button_Verify
         [SerializeField] private Button resendButton;           // Button_resentCode / text_resentCode
@@ -165,6 +176,7 @@ namespace TrollArena.Client.UI.ForgotPassword
                 newPasswordInput.ForceLabelUpdate();
             }
 
+            SetupPasswordToggle();
             SetupDigitBoxClickHandlers();
 
             subscribedAuthManager = AuthManager.Instance;
@@ -234,6 +246,17 @@ namespace TrollArena.Client.UI.ForgotPassword
             if (otpInputField != null && otpInputField != newPasswordInput)
             {
                 otpInputField.onValueChanged.RemoveListener(OnOtpInputValueChanged);
+            }
+
+            if (togglePasswordVisibilityButton != null)
+            {
+                togglePasswordVisibilityButton.onClick.RemoveListener(TogglePasswordVisibility);
+            }
+
+            if (mainEyeGo != null)
+            {
+                Button btn = mainEyeGo.GetComponent<Button>();
+                if (btn != null) btn.onClick.RemoveListener(TogglePasswordVisibility);
             }
 
             if (subscribedAuthManager != null)
@@ -408,8 +431,118 @@ namespace TrollArena.Client.UI.ForgotPassword
                 }
             }
             if (otpInputField != null && otpInputField != newPasswordInput) otpInputField.text = "";
-            if (newPasswordInput != null) newPasswordInput.text = "";
+            if (newPasswordInput != null)
+            {
+                newPasswordInput.text = "";
+                newPasswordInput.contentType = TMP_InputField.ContentType.Password;
+                newPasswordInput.ForceLabelUpdate();
+            }
+            isPasswordVisible = false;
+            UpdatePasswordVisibilityVisual();
+
             if (errorText != null) errorText.ClearAnimatedError();
+        }
+
+        private void SetupPasswordToggle()
+        {
+            // Tự động tìm con mắt trong NewPassword nếu chưa gán thủ công
+            if (openEyeVisual == null)
+            {
+                Transform foundOpen = transform.Find("Table/table_white/NewPassword/Open_Eye");
+                if (foundOpen == null) foundOpen = transform.Find("Table/Table_White/NewPassword/Open_Eye");
+                if (foundOpen == null) foundOpen = transform.Find("Table/NewPassword/Open_Eye");
+                if (foundOpen != null) openEyeVisual = foundOpen.gameObject;
+            }
+
+            if (closeEyeVisual == null)
+            {
+                Transform foundClose = transform.Find("Table/table_white/NewPassword/Close_Eye");
+                if (foundClose == null) foundClose = transform.Find("Table/Table_White/NewPassword/Close_Eye");
+                if (foundClose == null) foundClose = transform.Find("Table/NewPassword/Close_Eye");
+                if (foundClose != null) closeEyeVisual = foundClose.gameObject;
+            }
+
+            mainEyeGo = openEyeVisual != null ? openEyeVisual : closeEyeVisual;
+            if (mainEyeGo == null && togglePasswordVisibilityButton != null)
+                mainEyeGo = togglePasswordVisibilityButton.gameObject;
+
+            if (mainEyeGo == null)
+                return;
+
+            mainEyeImage = mainEyeGo.GetComponent<Image>();
+
+            if (openEyeSprite == null && openEyeVisual != null)
+            {
+                Image img = openEyeVisual.GetComponent<Image>();
+                if (img != null) openEyeSprite = img.sprite;
+            }
+
+            if (closeEyeSprite == null && closeEyeVisual != null)
+            {
+                Image img = closeEyeVisual.GetComponent<Image>();
+                if (img != null) closeEyeSprite = img.sprite;
+            }
+
+            Button eyeBtn = mainEyeGo.GetComponent<Button>();
+            if (eyeBtn == null) eyeBtn = mainEyeGo.AddComponent<Button>();
+            eyeBtn.onClick.RemoveListener(TogglePasswordVisibility);
+            eyeBtn.onClick.AddListener(TogglePasswordVisibility);
+
+            if (togglePasswordVisibilityButton != null && togglePasswordVisibilityButton.gameObject != mainEyeGo)
+            {
+                togglePasswordVisibilityButton.onClick.RemoveListener(TogglePasswordVisibility);
+                togglePasswordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);
+            }
+
+            mainEyeGo.SetActive(true);
+            mainEyeGo.transform.SetAsLastSibling();
+
+            if (closeEyeVisual != null && closeEyeVisual != mainEyeGo)
+            {
+                closeEyeVisual.SetActive(false);
+            }
+
+            isPasswordVisible = false;
+            UpdatePasswordVisibilityVisual();
+        }
+
+        public void TogglePasswordVisibility()
+        {
+            isPasswordVisible = !isPasswordVisible;
+
+            if (newPasswordInput != null)
+            {
+                newPasswordInput.contentType = isPasswordVisible
+                    ? TMP_InputField.ContentType.Standard
+                    : TMP_InputField.ContentType.Password;
+
+                newPasswordInput.ForceLabelUpdate();
+            }
+
+            UpdatePasswordVisibilityVisual();
+        }
+
+        private void UpdatePasswordVisibilityVisual()
+        {
+            if (mainEyeImage != null)
+            {
+                Sprite targetSprite = isPasswordVisible ? closeEyeSprite : openEyeSprite;
+                if (targetSprite != null)
+                {
+                    mainEyeImage.sprite = targetSprite;
+                }
+
+                if (mainEyeGo != null)
+                {
+                    mainEyeGo.SetActive(true);
+                    mainEyeGo.transform.SetAsLastSibling();
+                }
+            }
+            else
+            {
+                if (openEyeVisual != null) openEyeVisual.SetActive(!isPasswordVisible);
+                if (closeEyeVisual != null) closeEyeVisual.SetActive(isPasswordVisible);
+            }
         }
 
         private void HandleVerifyClicked()
