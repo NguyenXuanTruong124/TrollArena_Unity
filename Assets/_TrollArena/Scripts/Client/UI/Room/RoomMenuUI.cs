@@ -6,6 +6,7 @@ using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Network;
 using TrollArena.Client.Scene;
+using TrollArena.Client.UI.Common;
 using TrollArena.Shared.Room;
 using Unity.Netcode;
 using UnityEngine;
@@ -623,8 +624,8 @@ namespace TrollArena.Client.UI.Room
 
             if (target != null)
             {
-                target.text = error;
                 target.gameObject.SetActive(true);
+                target.ShowAnimatedError(error);
             }
         }
 
@@ -632,13 +633,13 @@ namespace TrollArena.Client.UI.Room
         {
             if (createRoomErrorText != null)
             {
-                createRoomErrorText.text = "";
+                createRoomErrorText.ClearAnimatedError();
                 createRoomErrorText.gameObject.SetActive(false);
             }
 
             if (joinRoomErrorText != null)
             {
-                joinRoomErrorText.text = "";
+                joinRoomErrorText.ClearAnimatedError();
                 joinRoomErrorText.gameObject.SetActive(false);
             }
         }

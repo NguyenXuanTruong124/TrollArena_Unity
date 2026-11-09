@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Login;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.ForgotPassword
 {
@@ -345,7 +346,7 @@ namespace TrollArena.Client.UI.ForgotPassword
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
 
             ClearInputs();
 
@@ -393,7 +394,7 @@ namespace TrollArena.Client.UI.ForgotPassword
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
         }
 
         public void ClearInputs()
@@ -408,7 +409,7 @@ namespace TrollArena.Client.UI.ForgotPassword
             }
             if (otpInputField != null && otpInputField != newPasswordInput) otpInputField.text = "";
             if (newPasswordInput != null) newPasswordInput.text = "";
-            if (errorText != null) errorText.text = "";
+            if (errorText != null) errorText.ClearAnimatedError();
         }
 
         private void HandleVerifyClicked()
@@ -442,7 +443,7 @@ namespace TrollArena.Client.UI.ForgotPassword
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
 
             Debug.Log($"[RESET PASSWORD UI] Gửi xác nhận đặt lại mật khẩu cho: {currentEmail}");
             AuthManager.Instance.ResetPassword(currentEmail, currentOtp, newPassword);
@@ -466,8 +467,7 @@ namespace TrollArena.Client.UI.ForgotPassword
         {
             if (errorText != null)
             {
-                errorText.color = Color.green;
-                errorText.text = "Đặt lại mật khẩu thành công! Đang chuyển về màn hình đăng nhập...";
+                errorText.ShowAnimatedError("Đặt lại mật khẩu thành công! Đang chuyển về màn hình đăng nhập...", Color.green);
             }
 
             yield return new WaitForSeconds(1.5f);
@@ -495,8 +495,7 @@ namespace TrollArena.Client.UI.ForgotPassword
             ClearInputs();
             if (errorText != null)
             {
-                errorText.color = Color.red;
-                errorText.text = "";
+                errorText.ClearAnimatedError();
             }
         }
 
@@ -532,8 +531,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (errorText != null)
             {
-                errorText.color = Color.cyan;
-                errorText.text = "Mã OTP mới đã được gửi tới email của bạn!";
+                errorText.ShowAnimatedError("Mã OTP mới đã được gửi tới email của bạn!", Color.cyan);
             }
 
             resendCooldown = 60f;
@@ -568,8 +566,7 @@ namespace TrollArena.Client.UI.ForgotPassword
         {
             if (errorText != null)
             {
-                errorText.color = Color.red;
-                errorText.text = message;
+                errorText.ShowAnimatedError(message, Color.red);
             }
             Debug.LogWarning($"[RESET PASSWORD UI] {message}");
         }

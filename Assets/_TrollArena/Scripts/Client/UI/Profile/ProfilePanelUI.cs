@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Profile;
 using TrollArena.Client.UI.MatchHistory;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Profile
 {
@@ -389,8 +390,7 @@ namespace TrollArena.Client.UI.Profile
         {
             if (statusText != null)
             {
-                statusText.color = Color.green;
-                statusText.text = msg;
+                statusText.ShowAnimatedError(msg, Color.green);
             }
             Debug.Log($"[PROFILE PANEL] {msg}");
         }
@@ -399,8 +399,7 @@ namespace TrollArena.Client.UI.Profile
         {
             if (statusText != null)
             {
-                statusText.color = Color.red;
-                statusText.text = err;
+                statusText.ShowAnimatedError(err, Color.red);
             }
             Debug.LogWarning($"[PROFILE PANEL] {err}");
         }

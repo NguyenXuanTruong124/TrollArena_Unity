@@ -4039,6 +4039,7 @@ GameObject:
   - component: {fileID: 232622337}
   - component: {fileID: 232622339}
   - component: {fileID: 232622338}
+  - component: {fileID: 232622340}
   m_Layer: 5
   m_Name: Text_Status
   m_TagString: Untagged
@@ -4062,8 +4063,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -310}
-  m_SizeDelta: {x: 700, y: 80}
+  m_AnchoredPosition: {x: 25.158, y: -245}
+  m_SizeDelta: {x: 1084.56, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &232622338
 MonoBehaviour:
@@ -4118,7 +4119,7 @@ MonoBehaviour:
   m_enableAutoSizing: 1
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -4165,6 +4166,26 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 232622336}
   m_CullTransparentMesh: 1
+--- !u!114 &232622340
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 232622336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c2d18471a54b3fa20184b238e4a901, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.Common.AnimatedErrorText
+  popDuration: 0.22
+  displayDuration: 2.5
+  fadeDuration: 0.45
+  bouncePeakScale: 1.15
+  popYOffset: 15
+  fadeFloatYOffset: 8
+  overrideColor: 0
+  errorColor: {r: 1, g: 0.25, b: 0.2, a: 1}
 --- !u!1 &234286069
 GameObject:
   m_ObjectHideFlags: 0
@@ -16799,6 +16820,7 @@ GameObject:
   - component: {fileID: 747017372}
   - component: {fileID: 747017374}
   - component: {fileID: 747017373}
+  - component: {fileID: 747017375}
   m_Layer: 5
   m_Name: Text_Erorr
   m_TagString: Untagged
@@ -16822,8 +16844,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 235.431, y: 151.245}
-  m_SizeDelta: {x: 264.861, y: 123.51}
+  m_AnchoredPosition: {x: -3.158, y: 162}
+  m_SizeDelta: {x: 742.039, y: 123.51}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &747017373
 MonoBehaviour:
@@ -16878,9 +16900,9 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
-  m_HorizontalAlignment: 1
-  m_VerticalAlignment: 256
+  m_fontStyle: 1
+  m_HorizontalAlignment: 2
+  m_VerticalAlignment: 512
   m_textAlignment: 65535
   m_characterSpacing: 0
   m_characterHorizontalScale: 1
@@ -16925,6 +16947,26 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 747017371}
   m_CullTransparentMesh: 1
+--- !u!114 &747017375
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 747017371}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c2d18471a54b3fa20184b238e4a901, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.Common.AnimatedErrorText
+  popDuration: 0.22
+  displayDuration: 2.5
+  fadeDuration: 0.45
+  bouncePeakScale: 1.15
+  popYOffset: 15
+  fadeFloatYOffset: 8
+  overrideColor: 0
+  errorColor: {r: 1, g: 0.25, b: 0.2, a: 1}
 --- !u!1 &749014845
 GameObject:
   m_ObjectHideFlags: 0
@@ -32167,6 +32209,7 @@ GameObject:
   - component: {fileID: 1422722196}
   - component: {fileID: 1422722198}
   - component: {fileID: 1422722197}
+  - component: {fileID: 1422722199}
   m_Layer: 5
   m_Name: Text_Error
   m_TagString: Untagged
@@ -32222,8 +32265,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4278192895
+  m_fontColor: {r: 1, g: 0.037724584, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -32246,7 +32289,7 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -32293,6 +32336,26 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1422722195}
   m_CullTransparentMesh: 1
+--- !u!114 &1422722199
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1422722195}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c2d18471a54b3fa20184b238e4a901, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.Common.AnimatedErrorText
+  popDuration: 0.22
+  displayDuration: 2.5
+  fadeDuration: 0.45
+  bouncePeakScale: 1.15
+  popYOffset: 15
+  fadeFloatYOffset: 8
+  overrideColor: 1
+  errorColor: {r: 1, g: 0.25, b: 0.2, a: 1}
 --- !u!1 &1430616094
 GameObject:
   m_ObjectHideFlags: 0
@@ -36526,6 +36589,7 @@ GameObject:
   - component: {fileID: 1625142337}
   - component: {fileID: 1625142336}
   - component: {fileID: 1625142335}
+  - component: {fileID: 1625142338}
   m_Layer: 5
   m_Name: Text_Error
   m_TagString: Untagged
@@ -36586,7 +36650,7 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -36649,9 +36713,29 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -174}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchoredPosition: {x: 40.445, y: -174}
+  m_SizeDelta: {x: 617.11, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1625142338
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1625142334}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c2d18471a54b3fa20184b238e4a901, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.Common.AnimatedErrorText
+  popDuration: 0.22
+  displayDuration: 2.5
+  fadeDuration: 0.45
+  bouncePeakScale: 1.15
+  popYOffset: 15
+  fadeFloatYOffset: 8
+  overrideColor: 0
+  errorColor: {r: 1, g: 0.25, b: 0.2, a: 1}
 --- !u!1 &1626935518
 GameObject:
   m_ObjectHideFlags: 0
@@ -39604,6 +39688,7 @@ GameObject:
   - component: {fileID: 1807744182}
   - component: {fileID: 1807744181}
   - component: {fileID: 1807744180}
+  - component: {fileID: 1807744183}
   m_Layer: 5
   m_Name: Text_Error
   m_TagString: Untagged
@@ -39640,8 +39725,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4278190080
-  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
+    rgba: 4278190335
+  m_fontColor: {r: 1, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -39664,7 +39749,7 @@ MonoBehaviour:
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
-  m_fontStyle: 0
+  m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
   m_textAlignment: 65535
@@ -39730,6 +39815,26 @@ RectTransform:
   m_AnchoredPosition: {x: 10.013, y: 304.439}
   m_SizeDelta: {x: 499.061, y: 46.228}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1807744183
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1807744179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c2d18471a54b3fa20184b238e4a901, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.Common.AnimatedErrorText
+  popDuration: 0.22
+  displayDuration: 2.5
+  fadeDuration: 0.45
+  bouncePeakScale: 1.15
+  popYOffset: 15
+  fadeFloatYOffset: 8
+  overrideColor: 0
+  errorColor: {r: 1, g: 0.25, b: 0.2, a: 1}
 --- !u!1 &1809531207
 GameObject:
   m_ObjectHideFlags: 0
