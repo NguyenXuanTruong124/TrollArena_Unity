@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Network;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Login
 {
@@ -150,7 +151,7 @@ namespace TrollArena.Client.UI.Login
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
         }
 
         private void HandleOpenRegisterClicked()
@@ -207,7 +208,7 @@ namespace TrollArena.Client.UI.Login
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
-            if (errorText != null) errorText.text = "";
+            if (errorText != null) errorText.ClearAnimatedError();
             if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
             {
                 usernameInput.text = prefillUsername;
@@ -375,7 +376,7 @@ namespace TrollArena.Client.UI.Login
                 return;
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
 
             AuthManager.Instance.Login(
                 usernameInput.text,
@@ -423,7 +424,7 @@ namespace TrollArena.Client.UI.Login
         {
             if (errorText != null)
             {
-                errorText.text = message;
+                errorText.ShowAnimatedError(message);
             }
 
             Debug.LogWarning($"[LOGIN UI] {message}");
