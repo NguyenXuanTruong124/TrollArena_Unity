@@ -85,6 +85,14 @@ namespace TrollArena.Client.UI.MatchHistory
 
             SetupButtons();
 
+            // Cấu hình VerticalLayoutGroup: Không kéo dãn khoảng cách khi trang không đủ 6 dòng, xếp từ trên xuống
+            if (historyRowsContainer != null && historyRowsContainer.TryGetComponent<VerticalLayoutGroup>(out var vlg))
+            {
+                vlg.childForceExpandHeight = false;
+                vlg.childAlignment = TextAnchor.UpperCenter;
+                vlg.spacing = 20f;
+            }
+
             if (historyRowsContainer != null)
             {
                 var existing = historyRowsContainer.GetComponentsInChildren<MatchHistoryRowUI>(true);

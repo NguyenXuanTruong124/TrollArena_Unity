@@ -12,6 +12,11 @@ namespace TrollArena.Client.UI.Shop
         [Tooltip("Tham chiếu trực tiếp đến CharacterPreviewStage (nếu để trống sẽ tự tìm qua Instance)")]
         [SerializeField] private CharacterPreviewStage previewStage;
 
+        public void SetPreviewStage(CharacterPreviewStage stage)
+        {
+            previewStage = stage;
+        }
+
         private CharacterPreviewStage TargetStage =>
             previewStage != null ? previewStage : CharacterPreviewStage.Instance;
 
