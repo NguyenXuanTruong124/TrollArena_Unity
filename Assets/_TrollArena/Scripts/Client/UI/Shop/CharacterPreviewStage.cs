@@ -42,17 +42,13 @@ namespace TrollArena.Client.UI.Shop
         private float currentVelocity;
         private float targetAngleY;
         private bool isDragging;
+        private Material defaultMaterial;
 
         private void Awake()
         {
             if (Instance == null)
             {
                 Instance = this;
-            }
-            else if (Instance != this)
-            {
-                Destroy(gameObject);
-                return;
             }
 
             if (characterPivot != null)
@@ -78,6 +74,11 @@ namespace TrollArena.Client.UI.Shop
                 {
                     targetRenderer = GetComponentInChildren<Renderer>();
                 }
+            }
+
+            if (targetRenderer != null && targetRenderer.sharedMaterial != null)
+            {
+                defaultMaterial = targetRenderer.sharedMaterial;
             }
 
             if (animator == null)
@@ -153,6 +154,40 @@ namespace TrollArena.Client.UI.Shop
             targetAngleY = initialRotation.eulerAngles.y;
             currentVelocity = 0f;
             isDragging = false;
+        }
+
+        /// <summary>
+        /// Khôi phục lại skin gốc (mặc định ban đầu).
+        /// </summary>
+        public void ResetToDefaultSkin()
+        {
+            if (targetRenderer != null && defaultMaterial != null)
+            {
+                targetRenderer.material = defaultMaterial;
+            }
+        }
+
+        /// <summary>
+        /// Đổi skin thông qua Skin ID và ReinySkinCatalog.
+        /// </summary>
+        public bool SetSkinById(string skinId, ReinySkinCatalog catalog)
+        {
+            if (string.IsNullOrEmpty(skinId) || skinId == "reiny_default" || skinId == "avatar_01")
+            {
+                ResetToDefaultSkin();
+                return true;
+            }
+
+            if (catalog != null)
+            {
+                var skinDef = catalog.Find(skinId);
+                if (skinDef != null)
+                {
+                    return SetSkin(skinDef);
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

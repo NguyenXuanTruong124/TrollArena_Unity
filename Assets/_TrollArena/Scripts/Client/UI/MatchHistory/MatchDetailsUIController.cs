@@ -99,6 +99,13 @@ namespace TrollArena.Client.UI.MatchHistory
 
             EnsureButtonsAndRaycasts();
 
+            // Cấu hình VerticalLayoutGroup: Không kéo dãn khoảng cách các dòng người chơi, xếp sát nhau từ trên xuống
+            if (gridContainer != null && gridContainer.TryGetComponent<VerticalLayoutGroup>(out var vlg))
+            {
+                vlg.childForceExpandHeight = false;
+                vlg.childAlignment = TextAnchor.UpperCenter;
+            }
+
             if (gridContainer != null)
             {
                 var existing = gridContainer.GetComponentsInChildren<MatchPlayerDetailRowUI>(true);

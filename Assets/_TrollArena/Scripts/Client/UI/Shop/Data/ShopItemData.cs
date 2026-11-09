@@ -83,6 +83,19 @@ namespace TrollArena.Client.UI.Shop.Data
             isDefaultOwned = string.Equals(skin.SkinId, "reiny_default", StringComparison.OrdinalIgnoreCase);
         }
 
+        public void InitializeDefaultSkin(Sprite defaultThumb = null)
+        {
+            itemId = "reiny_default";
+            displayName = "Reiny";
+            thumbnail = defaultThumb;
+            skinDefinition = null;
+            material = null;
+            price = 0;
+            currencyType = ShopCurrencyType.Coins;
+            category = ShopItemCategory.Character;
+            isDefaultOwned = true;
+        }
+
         public void UpdatePriceAndCurrency(int newPrice, ShopCurrencyType newCurrency)
         {
             price = newPrice;

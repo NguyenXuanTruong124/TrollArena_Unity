@@ -184,6 +184,16 @@ namespace TrollArena.Client.UI.Shop
                 addGemsButton.onClick.AddListener(HandleTopUpClicked);
             }
 
+            // Tự động liên kết previewStage với CharacterRotateHandler trên Model3D nếu có
+            if (previewStage != null)
+            {
+                var rotateHandler = GetComponentInChildren<CharacterRotateHandler>(true);
+                if (rotateHandler != null)
+                {
+                    rotateHandler.SetPreviewStage(previewStage);
+                }
+            }
+
             // Mặc định luôn sở hữu skin gốc
             ownedItemIds.Add("reiny_default");
 
@@ -634,6 +644,13 @@ namespace TrollArena.Client.UI.Shop
                     UpdateUserCurrencies();
                     UpdatePreviewDetails(item, true);
                     OnPurchaseRequested?.Invoke(item);
+
+                    // Đồng bộ ngay sang Inventory để khi mở Túi đồ có sẵn vật phẩm mới mua
+                    var invController = FindFirstObjectByType<TrollArena.Client.UI.Inventory.InventoryUIController>(FindObjectsInactive.Include);
+                    if (invController != null)
+                    {
+                        invController.AddOwnedItem(item.ItemId);
+                    }
                 },
                 err =>
                 {
