@@ -49,7 +49,11 @@ namespace TrollArena.Shared.Item
 
             // Server xử lý hiệu ứng thông qua event.
             var handlers = ServerPickupRequested;
-
+            Debug.Log(
+    $"[PICKUP DEBUG] Item={definition.name} | " +
+    $"Handlers={handlers?.GetInvocationList().Length ?? 0} | " +
+    $"Player={player.OwnerClientId}"
+);
             if (handlers == null)
                 return;
 

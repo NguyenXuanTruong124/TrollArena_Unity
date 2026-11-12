@@ -554,6 +554,11 @@ MonoBehaviour:
       MinSecondsBetweenUpdates: 0
       MaxSecondsBetweenUpdates: 0
     m_InternalValue: 0
+  IsShieldActive:
+    UpdateTraits:
+      MinSecondsBetweenUpdates: 0
+      MaxSecondsBetweenUpdates: 0
+    m_InternalValue: 0
 --- !u!114 &8801537122272787000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -844,6 +849,8 @@ MonoBehaviour:
   iceGunGiftPrefab: {fileID: 8181127534317949378, guid: 0e41063fb5674304fad6905c375eaf5e, type: 3}
   bombGiftPrefab: {fileID: 6123448579488528804, guid: 635f7971503976c42b94be24c7554aa6, type: 3}
   speedUpPrefab: {fileID: 5362963633044486452, guid: c2752ccd2e09d96469c5cb466d5fcf09, type: 3}
+  healthBuffPrefab: {fileID: 4138719422310812336, guid: f3100e64ddd19ff42a2c3b28dfc32084, type: 3}
+  shieldBuffPrefab: {fileID: 7244732749270688034, guid: 42aca355fd917e649a969e8028b80be1, type: 3}
 --- !u!114 &-3246295247562479421
 MonoBehaviour:
   m_ObjectHideFlags: 0

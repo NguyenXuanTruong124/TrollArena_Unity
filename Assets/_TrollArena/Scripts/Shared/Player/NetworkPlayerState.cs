@@ -45,6 +45,7 @@ namespace TrollArena.Shared.Player
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server
     );
+
         public NetworkVariable<ForcedMovementPhase> MovementPhase = new(
             ForcedMovementPhase.Normal,
             NetworkVariableReadPermission.Everyone,
@@ -60,12 +61,22 @@ namespace TrollArena.Shared.Player
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
-
+        public NetworkVariable<bool> IsShieldActive = new(
+            false,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
         private Coroutine thunderShockCoroutine;
 
         public bool IsInForcedMovement => MovementPhase.Value != ForcedMovementPhase.Normal;
         private Coroutine slowCoroutine;
         private Coroutine stunCoroutine;
+        [Header("Speed Up")]
+        private Coroutine speedUpCoroutine;
+        private float speedUpMultiplier = 1f;
+        private float slowMultiplier = 1f;
+        [Header("Shield")]
+        private Coroutine shieldCoroutine;
         public void ServerSetMovementPhase(ForcedMovementPhase phase)
         {
             if (!IsServer) return;
@@ -90,15 +101,15 @@ namespace TrollArena.Shared.Player
             float speedMultiplier,
             float duration)
         {
-            MovementSpeedMultiplier.Value =
-                Mathf.Clamp01(speedMultiplier);
+            MovementSpeedMultiplier.Value = Mathf.Clamp01(speedMultiplier);
 
             IsSlowed.Value = true;
-
+            ServerRefreshMovementSpeed();
             yield return new WaitForSeconds(duration);
 
-            MovementSpeedMultiplier.Value = 1f;
+            slowMultiplier = 1f;
             IsSlowed.Value = false;
+            ServerRefreshMovementSpeed();
 
             slowCoroutine = null;
         }
@@ -157,12 +168,26 @@ namespace TrollArena.Shared.Player
                 StopCoroutine(thunderShockCoroutine);
                 thunderShockCoroutine = null;
             }
-            IsUsingMagnet.Value = false;
+            if (speedUpCoroutine != null)
+            {
+                StopCoroutine(speedUpCoroutine);
+                speedUpCoroutine = null;
+            }
+            if (shieldCoroutine != null)
+            {
+                StopCoroutine(shieldCoroutine);
+                shieldCoroutine = null;
+            }
+
+            speedUpMultiplier = 1f;
+            slowMultiplier = 1f;
+
+            ServerRefreshMovementSpeed();
             IsThunderShocked.Value = false;
             MovementSpeedMultiplier.Value = 1f;
             IsSlowed.Value = false;
             IsStunned.Value = false;
-
+            IsShieldActive.Value = false;
             Debug.Log(
                 $"[PLAYER STATE] Temporary effects cleared | ClientId={OwnerClientId}"
             );
@@ -178,7 +203,6 @@ namespace TrollArena.Shared.Player
                 thunderShockCoroutine = null;
             }
 
-            // Đảm bảo Shock không bị một coroutine Stun cũ kết thúc sớm.
             if (stunCoroutine != null)
             {
                 StopCoroutine(stunCoroutine);
@@ -208,6 +232,79 @@ namespace TrollArena.Shared.Player
 
             Debug.Log(
                 $"[THUNDER] Shock ended | Player={OwnerClientId}"
+            );
+        }
+        public bool ServerApplySpeedUp(float multiplier, float duration)
+        {
+            if (!IsServer || !IsSpawned || !IsAlive.Value)
+                return false;
+
+            if (multiplier <= 1f || duration <= 0f)
+                return false;
+
+            if (speedUpCoroutine != null)
+            {
+                StopCoroutine(speedUpCoroutine);
+                speedUpCoroutine = null;
+            }
+
+            speedUpCoroutine = StartCoroutine(
+                SpeedUpRoutine(multiplier, duration)
+            );
+
+            return true;
+        }
+
+        private IEnumerator SpeedUpRoutine(float multiplier, float duration)
+        {
+            speedUpMultiplier = multiplier;
+            ServerRefreshMovementSpeed();
+
+            yield return new WaitForSeconds(duration);
+
+            speedUpMultiplier = 1f;
+            ServerRefreshMovementSpeed();
+
+            speedUpCoroutine = null;
+        }
+
+        private void ServerRefreshMovementSpeed()
+        {
+            if (!IsServer)
+                return;
+
+            MovementSpeedMultiplier.Value =
+                slowMultiplier * speedUpMultiplier;
+        }
+
+        public bool ServerActiveShield(float duration)
+        {
+            if (!IsServer || !IsSpawned || !IsAlive.Value) return false;
+            if (duration <= 0) return false;
+            if (shieldCoroutine != null)
+            {
+                StopCoroutine(shieldCoroutine);
+                shieldCoroutine = null;
+            }
+            shieldCoroutine = StartCoroutine(ShieldRoutine(duration));
+            return true;
+        }
+
+        private IEnumerator ShieldRoutine(float duration)
+        {
+            IsShieldActive.Value = true;
+
+            Debug.Log(
+                $"[SHIELD] Activated | Player={OwnerClientId}"
+            );
+
+            yield return new WaitForSeconds(duration);
+
+            IsShieldActive.Value = false;
+            shieldCoroutine = null;
+
+            Debug.Log(
+                $"[SHIELD] Expired | Player={OwnerClientId}"
             );
         }
     }
