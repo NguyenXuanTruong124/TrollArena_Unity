@@ -10,9 +10,16 @@ namespace TrollArena.Client.Network
     public class ManagedRoomInfo
     {
         public string roomId;
+        public string relayTicket;
         public string serverIp;
         public int port;
         public string status;
+    }
+
+    [Serializable]
+    public class RoomApiError
+    {
+        public string message;
     }
 
     public class ServerManagerApi : MonoBehaviour
@@ -26,7 +33,7 @@ namespace TrollArena.Client.Network
         private string baseUrl = "http://localhost:3000";
 
         [SerializeField]
-        private float requestTimeout = 10f;
+        private float requestTimeout = 45f;
 
         public string GetEffectiveBaseUrl()
         {
@@ -88,6 +95,9 @@ namespace TrollArena.Client.Network
             using (var request = new UnityWebRequest(url, method))
             {
                 request.downloadHandler = new DownloadHandlerBuffer();
+                request.SetRequestHeader("X-TrollArena-Relay", "1");
+                if (AuthManager.Instance != null && !string.IsNullOrEmpty(AuthManager.Instance.AccessToken))
+                    request.SetRequestHeader("Authorization", "Bearer " + AuthManager.Instance.AccessToken);
                 request.timeout = Mathf.Max(
                     1,
                     Mathf.CeilToInt(requestTimeout)
@@ -108,10 +118,14 @@ namespace TrollArena.Client.Network
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    onError?.Invoke(
-                        $"Server Manager request failed " +
-                        $"(HTTP {request.responseCode}): {request.error}"
-                    );
+                    string message = request.error;
+                    try
+                    {
+                        var failure = JsonUtility.FromJson<RoomApiError>(request.downloadHandler.text);
+                        if (!string.IsNullOrWhiteSpace(failure?.message)) message = failure.message;
+                    }
+                    catch (Exception) { }
+                    onError?.Invoke($"Room service HTTP {request.responseCode}: {message}");
                     yield break;
                 }
 
