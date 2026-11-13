@@ -72,7 +72,8 @@ namespace TrollArena.Client.Network
                 $"{serverAddress}:{serverPort}"
             );
         }
-        public bool SetServerEndpoint(string address, int port)
+        private RoomRelayAdapter relayAdapter;
+        public bool SetServerEndpoint(string address, int port, string relayTicket = null)
         {
             if (networkManager == null || unityTransport == null)
             {
@@ -100,6 +101,26 @@ namespace TrollArena.Client.Network
                 return false;
             }
 
+            // Deployment mapping for this VM's existing Playit tunnel.
+            relayAdapter?.Dispose();
+            relayAdapter = null;
+            if (!string.IsNullOrEmpty(relayTicket))
+            {
+                try
+                {
+                    var key = System.Convert.FromBase64String(relayTicket);
+                    if (key.Length != 32) return false;
+                    relayAdapter = new RoomRelayAdapter(address, port, key);
+                    address = "127.0.0.1";
+                    port = relayAdapter.LocalPort;
+                }
+                catch (System.Exception) { return false; }
+            }
+            else if (address.Trim() == "147.185.221.217")
+            {
+                if (port == 7777) port = 38062;
+                else if (port == 7778) port = 38063;
+            }
             serverAddress = address.Trim();
             serverPort = port;
 
@@ -201,6 +222,8 @@ namespace TrollArena.Client.Network
 
         private void OnClientDisconnected(ulong clientId)
         {
+            relayAdapter?.Dispose();
+            relayAdapter = null;
             string reason = networkManager != null
                 ? networkManager.DisconnectReason
                 : "Unknown";
@@ -224,6 +247,7 @@ namespace TrollArena.Client.Network
 
         private void OnDestroy()
         {
+            relayAdapter?.Dispose();
             if (networkManager == null)
                 return;
 
