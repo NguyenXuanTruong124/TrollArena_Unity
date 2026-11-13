@@ -505,7 +505,8 @@ namespace TrollArena.Client.UI.Room
             // Bước 3: Cập nhật IP và port từ Manager
             if (!multiplayerBootstrap.SetServerEndpoint(
                 managedRoom.serverIp,
-                managedRoom.port))
+                managedRoom.port,
+                managedRoom.relayTicket))
             {
                 ShowRoomError(
                     "Failed to configure game server endpoint.",
