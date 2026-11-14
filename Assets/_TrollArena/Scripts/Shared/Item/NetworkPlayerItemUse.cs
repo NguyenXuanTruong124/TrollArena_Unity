@@ -1,4 +1,4 @@
-﻿
+
 using System;
 using System.Collections;
 using TrollArena.Shared.Combat;
@@ -53,9 +53,13 @@ namespace TrollArena.Shared.Item
         [SerializeField] private NetworkCombatAudio audio;
 
         private NetworkPlayerInventory inventory;
+        private NetworkPlayerState playerState;
+        private bool serverCallbacksRegistered;
         private NetworkObject activeBombObject;
         private NetworkBomb activeBomb;
         private Coroutine findBombCoroutine;
+        private NetworkPlayerInventory.ServerItemAction bombAction;
+        private bool hasBombAction;
         public event Action<NetworkBomb> LocalBombCookStarted;
         public event Action LocalBombCookEnded;
         public event Action BombThrowAnimationReceived;
@@ -64,11 +68,18 @@ namespace TrollArena.Shared.Item
         private void Awake()
         {
             inventory = GetComponent<NetworkPlayerInventory>();
+            playerState = GetComponent<NetworkPlayerState>();
         }
         private void Update()
         {
             if (!IsServer)
                 return;
+
+            if (!ServerValidateItemUse())
+            {
+                ServerCancelBombCook();
+                return;
+            }
 
             UpdateHeldBombPosition();
         }
@@ -79,7 +90,7 @@ namespace TrollArena.Shared.Item
         )]
         public void UseEquippedItemRpc(Vector3 aimPoint)
         {
-            if (!IsServer || !IsFiniteAimPoint(aimPoint))
+            if (!ServerValidateItemUse() || !IsFiniteAimPoint(aimPoint))
                 return;
 
             ItemType equippedItem =
@@ -112,8 +123,12 @@ namespace TrollArena.Shared.Item
         )]
         public void StartBombCookRpc(Vector3 aimPoint)
         {
-            if (!IsServer || !IsFiniteAimPoint(aimPoint))
+            if (!IsServer || !IsSpawned) return;
+            if (!ServerValidateItemUse() || !IsFiniteAimPoint(aimPoint))
+            {
+                ServerCancelBombCook(notifyWhenIdle: true);
                 return;
+            }
 
             ServerStartBombCook(aimPoint);
         }
@@ -121,22 +136,33 @@ namespace TrollArena.Shared.Item
 
         private void ServerStartBombCook(Vector3 aimPoint)
         {
+            if (!ServerValidateItemUse()) return;
+
             if (bombPrefab == null)
             {
                 Debug.LogError(
                     "[BOMB] Bomb prefab not assigned."
                 );
+                ServerCancelBombCook(notifyWhenIdle: true);
                 return;
             }
 
             if (!inventory.ServerHasEquippedItem(
                     ItemType.Bomb))
             {
+                ServerCancelBombCook(notifyWhenIdle: true);
+                return;
+            }
+
+            if (!inventory.ServerTryBeginEquippedAction(ItemType.Bomb, out NetworkPlayerInventory.ServerItemAction action))
+            {
+                ServerCancelBombCook(notifyWhenIdle: true);
                 return;
             }
 
             if (activeBombObject != null)
             {
+                inventory.ServerTryCancelAction(action);
                 return;
             }
 
@@ -155,12 +181,17 @@ namespace TrollArena.Shared.Item
 
             Quaternion spawnRotation = Quaternion.LookRotation(direction, Vector3.up);
 
-            NetworkObject bombObject = Instantiate(bombPrefab, spawnPosition, spawnRotation);
+            NetworkObject bombObject = null;
+            try
+            {
+                bombObject = Instantiate(bombPrefab, spawnPosition, spawnRotation);
             NetworkBomb bomb = bombObject.GetComponent<NetworkBomb>();
 
             if (bomb == null)
             {
                 Destroy(bombObject.gameObject);
+                inventory.ServerTryCancelAction(action);
+                ServerCancelBombCook(notifyWhenIdle: true);
                 return;
             }
 
@@ -176,6 +207,8 @@ namespace TrollArena.Shared.Item
             bombObject.Spawn();
             activeBombObject = bombObject;
             activeBomb = bomb;
+            bombAction = action;
+            hasBombAction = true;
             activeBomb.ServerExploded += HandleActiveBombExploded;
             bomb.ServerArm();
             BombCookStartedRpc(bombObject.NetworkObjectId);
@@ -183,6 +216,13 @@ namespace TrollArena.Shared.Item
                 $"[BOMB] Started cooking. " +
                 $"Owner={OwnerClientId}"
             );
+            }
+            catch (Exception exception)
+            {
+                inventory.ServerTryCancelAction(action);
+                CleanupFailedSpawn(bombObject, "Bomb", exception);
+                ServerCancelBombCook(notifyWhenIdle: true);
+            }
         }
 
         private void UpdateHeldBombPosition()
@@ -195,12 +235,14 @@ namespace TrollArena.Shared.Item
 
             if (!activeBombObject.IsSpawned)
             {
+                CancelBombInventoryAction();
                 ClearActiveBomb();
                 return;
             }
 
             if (activeBomb.IsExploded)
             {
+                CancelBombInventoryAction();
                 ClearActiveBomb();
                 return;
             }
@@ -223,8 +265,12 @@ namespace TrollArena.Shared.Item
         )]
         public void ThrowBombRpc(Vector3 aimPoint)
         {
-            if (!IsServer || !IsFiniteAimPoint(aimPoint))
+            if (!IsServer || !IsSpawned) return;
+            if (!ServerValidateItemUse() || !IsFiniteAimPoint(aimPoint))
+            {
+                ServerCancelBombCook(notifyWhenIdle: true);
                 return;
+            }
 
             ServerThrowBomb(aimPoint);
         }
@@ -239,6 +285,14 @@ namespace TrollArena.Shared.Item
 
         private void ServerThrowBomb(Vector3 aimPoint)
         {
+            if (!ServerValidateItemUse()) return;
+
+            if (!hasBombAction || !inventory.ServerCanCommitAction(bombAction))
+            {
+                ServerCancelBombCook(notifyWhenIdle: true);
+                return;
+            }
+
             if (activeBombObject == null ||
                 activeBomb == null)
             {
@@ -257,8 +311,31 @@ namespace TrollArena.Shared.Item
                 return;
             }
 
-            if (!activeBomb.ServerMarkThrown())
+            NetworkPlayerInventory.ServerItemAction committedAction = bombAction;
+            if (!inventory.ServerTryCommitAction(committedAction))
             {
+                ServerCancelBombCook(notifyWhenIdle: true);
+                return;
+            }
+            hasBombAction = false;
+            bombAction = default;
+
+            bool markedThrown;
+            try
+            {
+                markedThrown = activeBomb.ServerMarkThrown();
+            }
+            catch (Exception exception)
+            {
+                // ServerMarkThrown sets its authoritative flag before publishing visuals.
+                markedThrown = activeBomb.IsThrown;
+                Debug.LogError($"[BOMB] Throw publication failed | Marked={markedThrown} | {exception}");
+            }
+            if (!markedThrown)
+            {
+                bool restored = inventory.ServerTryRestoreCommittedAction(committedAction);
+                Debug.LogError($"[BOMB] Throw did not start; inventory restored={restored}.");
+                ServerCancelBombCook(notifyWhenIdle: true);
                 return;
             }
             BombCookEndedRpc();
@@ -282,8 +359,6 @@ namespace TrollArena.Shared.Item
                 rb.linearVelocity = direction * bombThrowForce + Vector3.up * bombUpwardForce;
             }
 
-            inventory.ServerTryConsumeEquippedItem(ItemType.Bomb);
-
             Debug.Log(
                 $"[BOMB] Thrown. " +
                 $"Owner={OwnerClientId}, " +
@@ -302,24 +377,35 @@ namespace TrollArena.Shared.Item
             if (!IsServer)
                 return;
 
-            ServerCancelBombCook();
+            ServerCancelBombCook(notifyWhenIdle: true);
         }
 
 
-        private void ServerCancelBombCook()
+        private void ServerCancelBombCook(bool notifyWhenIdle = false)
         {
-            if (activeBombObject == null || activeBomb == null) return;
+            if (!IsServer) return;
+
+            if (activeBombObject == null || activeBomb == null)
+            {
+                CancelBombInventoryAction();
+                ClearActiveBomb();
+                if (notifyWhenIdle && IsSpawned) BombCookEndedRpc();
+                return;
+            }
 
             if (!activeBombObject.IsSpawned)
             {
+                CancelBombInventoryAction();
                 ClearActiveBomb();
+                if (IsSpawned) BombCookEndedRpc();
                 return;
             }
 
             bool cancelled = activeBomb.ServerCancel();
 
             if (!cancelled) return;
-            BombCookEndedRpc();
+            CancelBombInventoryAction();
+            if (IsSpawned) BombCookEndedRpc();
             Debug.Log(
                 $"[BOMB] Cooking cancelled. " +
                 $"Owner={OwnerClientId}"
@@ -334,21 +420,16 @@ namespace TrollArena.Shared.Item
         public void ToggleEquipSlotWithBombCancelRpc(int slot)
         {
             if (!IsServer) return;
-            if (activeBomb != null &&
-                activeBombObject != null &&
-                activeBombObject.IsSpawned &&
-                !activeBomb.IsThrown &&
-                !activeBomb.IsExploded)
-            {
-                bool cancelled = activeBomb.ServerCancel();
-
-                if (cancelled)
-                {
-                    BombCookEndedRpc();
-                    ClearActiveBomb();
-                }
-            }
+            ServerCancelBombCook();
             inventory.ServerTryEquipSlot(slot);
+        }
+
+        private void CancelBombInventoryAction()
+        {
+            if (!hasBombAction) return;
+            inventory.ServerTryCancelAction(bombAction);
+            bombAction = default;
+            hasBombAction = false;
         }
         private void ClearActiveBomb()
         {
@@ -420,11 +501,12 @@ namespace TrollArena.Shared.Item
         }
         private void ServerUseIceGun(Vector3 aimPoint)
         {
-            if (!IsServer) return;
+            if (!ServerValidateItemUse()) return;
 
             if (iceProjectilePrefab == null) return;
 
             if (!inventory.ServerHasEquippedItem(ItemType.IceGun)) return;
+            if (!inventory.ServerTryBeginEquippedAction(ItemType.IceGun, out NetworkPlayerInventory.ServerItemAction action)) return;
 
             Vector3 origin = transform.position + Vector3.up * iceGunOriginHeight;
 
@@ -441,7 +523,10 @@ namespace TrollArena.Shared.Item
 
             Quaternion spawnRotation = Quaternion.LookRotation(direction, Vector3.up);
 
-            NetworkObject projectile = Instantiate(iceProjectilePrefab, spawnPosition, spawnRotation);
+            NetworkObject projectile = null;
+            try
+            {
+                projectile = Instantiate(iceProjectilePrefab, spawnPosition, spawnRotation);
 
             NetworkIceProjectile networkProjectile = projectile.GetComponent<NetworkIceProjectile>();
 
@@ -452,16 +537,25 @@ namespace TrollArena.Shared.Item
                 );
 
                 Destroy(projectile.gameObject);
-                return;
-            }
-            if (!inventory.ServerTryConsumeIceAmmo())
-            {
-                Destroy(projectile.gameObject);
+                inventory.ServerTryCancelAction(action);
                 return;
             }
             projectile.Spawn();
 
             networkProjectile.ServerInitialize(OwnerClientId, direction * iceProjectileSpeed);
+            if (!inventory.ServerTryCommitAction(action))
+            {
+                inventory.ServerTryCancelAction(action);
+                CleanupFailedSpawn(projectile, "IceGun", null);
+                return;
+            }
+            }
+            catch (Exception exception)
+            {
+                inventory.ServerTryCancelAction(action);
+                CleanupFailedSpawn(projectile, "IceGun", exception);
+                return;
+            }
             CombatVfxNetwork.Instance?.ServerPlayGunFire(spawnPosition);
         }
 
@@ -475,7 +569,11 @@ namespace TrollArena.Shared.Item
 
             if (!bomb.IsThrown)
             {
-                bool consumed = inventory.ServerTryConsumeEquippedItem(ItemType.Bomb);
+                bool consumed = hasBombAction && inventory.ServerTryCommitAction(bombAction);
+                if (!consumed)
+                    Debug.LogError("[BOMB] Fuse exploded but its bound inventory action could not commit.");
+                hasBombAction = false;
+                bombAction = default;
                 BombCookEndedRpc();
             }
 
@@ -484,7 +582,7 @@ namespace TrollArena.Shared.Item
 
         private void ServerUseTrap(Vector3 aimPoint)
         {
-            if (!IsServer)
+            if (!ServerValidateItemUse())
                 return;
 
             if (trapPrefab == null)
@@ -539,14 +637,12 @@ namespace TrollArena.Shared.Item
                 return;
             }
 
-            if (!inventory.ServerTryConsumeEquippedItem(
-                    ItemType.Trap))
-            {
-                return;
-            }
+            if (!inventory.ServerTryBeginEquippedAction(ItemType.Trap, out NetworkPlayerInventory.ServerItemAction action)) return;
 
-            NetworkObject trap =
-                Instantiate(
+            NetworkObject trap = null;
+            try
+            {
+                trap = Instantiate(
                     trapPrefab,
                     hit.point,
                     Quaternion.identity
@@ -562,6 +658,7 @@ namespace TrollArena.Shared.Item
                 );
 
                 Destroy(trap.gameObject);
+                inventory.ServerTryCancelAction(action);
                 return;
             }
 
@@ -570,10 +667,20 @@ namespace TrollArena.Shared.Item
             );
 
             trap.Spawn();
-            audio?.ServerPlaySound(
-    CombatSoundType.TrapPlace,
-    hit.point
-);
+            if (!inventory.ServerTryCommitAction(action))
+            {
+                inventory.ServerTryCancelAction(action);
+                CleanupFailedSpawn(trap, "Trap", null);
+                return;
+            }
+            }
+            catch (Exception exception)
+            {
+                inventory.ServerTryCancelAction(action);
+                CleanupFailedSpawn(trap, "Trap", exception);
+                return;
+            }
+            audio?.ServerPlaySound(CombatSoundType.TrapPlace, hit.point);
             Debug.Log(
                 $"[TRAP] Placed. " +
                 $"Owner={OwnerClientId}, " +
@@ -582,11 +689,12 @@ namespace TrollArena.Shared.Item
         }
         private void ServerUseBanana(Vector3 aimPoint)
         {
-            if (!IsServer || bananaTrapPrefab == null)
+            if (!ServerValidateItemUse() || bananaTrapPrefab == null)
                 return;
 
             if (!inventory.ServerHasEquippedItem(ItemType.Banana))
                 return;
+            if (!inventory.ServerTryBeginEquippedAction(ItemType.Banana, out NetworkPlayerInventory.ServerItemAction action)) return;
 
             Vector3 direction = aimPoint - transform.position;
             direction.y = 0f;
@@ -613,17 +721,20 @@ namespace TrollArena.Shared.Item
                 QueryTriggerInteraction.Ignore))
             {
                 Debug.LogWarning("[BANANA] No ground found.");
+                inventory.ServerTryCancelAction(action);
                 return;
             }
 
-            NetworkObject banana = Instantiate(
+            NetworkObject banana = null;
+            try
+            {
+            banana = Instantiate(
                 bananaTrapPrefab,
                 hit.point,
                 Quaternion.identity
             );
 
-            NetworkBananaTrap bananaTrap =
-                banana.GetComponent<NetworkBananaTrap>();
+            NetworkBananaTrap bananaTrap = banana.GetComponent<NetworkBananaTrap>();
 
             if (bananaTrap == null)
             {
@@ -632,12 +743,7 @@ namespace TrollArena.Shared.Item
                 );
 
                 Destroy(banana.gameObject);
-                return;
-            }
-
-            if (!inventory.ServerTryConsumeEquippedItem(ItemType.Banana))
-            {
-                Destroy(banana.gameObject);
+                inventory.ServerTryCancelAction(action);
                 return;
             }
 
@@ -645,10 +751,21 @@ namespace TrollArena.Shared.Item
             bananaTrap.ServerInitialize(OwnerClientId);
 
             banana.Spawn();
-            audio?.ServerPlaySound(
-    CombatSoundType.BananaPlace,
-    hit.point
-);
+            if (!inventory.ServerTryCommitAction(action))
+            {
+                inventory.ServerTryCancelAction(action);
+                CleanupFailedSpawn(banana, "Banana", null);
+                return;
+            }
+            }
+            catch (Exception exception)
+            {
+                inventory.ServerTryCancelAction(action);
+                CleanupFailedSpawn(banana, "Banana", exception);
+                return;
+            }
+
+            audio?.ServerPlaySound(CombatSoundType.BananaPlace, hit.point);
             Debug.Log(
                 $"[BANANA] Placed | Owner={OwnerClientId} | " +
                 $"Position={hit.point}"
@@ -657,7 +774,7 @@ namespace TrollArena.Shared.Item
 
         private void ServerUseBoxingGlove()
         {
-            if (!IsServer || !IsSpawned)
+            if (!ServerValidateItemUse())
                 return;
 
             if (!inventory.ServerHasEquippedItem(ItemType.BoxingGlove))
@@ -783,7 +900,7 @@ namespace TrollArena.Shared.Item
 
         private void ServerUseThunder()
         {
-            if (!IsServer || !IsSpawned) return;
+            if (!ServerValidateItemUse()) return;
 
             if (!inventory.ServerHasEquippedItem(ItemType.Thunder)) return;
 
@@ -882,7 +999,7 @@ namespace TrollArena.Shared.Item
         [Rpc(SendTo.Server, RequireOwnership = true)]
         public void RequestBombThrowAnimationRpc()
         {
-            if (!IsServer || !IsSpawned)
+            if (!ServerValidateItemUse())
                 return;
 
             if (activeBomb == null ||
@@ -899,6 +1016,87 @@ namespace TrollArena.Shared.Item
         private void PlayBombThrowAnimationRpc()
         {
             BombThrowAnimationReceived?.Invoke();
+        }
+
+        public override void OnNetworkSpawn()
+        {
+            base.OnNetworkSpawn();
+
+            if (IsServer && !serverCallbacksRegistered)
+            {
+                if (playerState != null)
+                {
+                    playerState.IsAlive.OnValueChanged += HandleItemEligibilityChanged;
+                    playerState.IsStunned.OnValueChanged += HandleItemEligibilityChanged;
+                    playerState.MovementPhase.OnValueChanged += HandleMovementPhaseChanged;
+                }
+                serverCallbacksRegistered = true;
+            }
+        }
+
+        private bool ServerValidateItemUse()
+        {
+            return IsServer && IsSpawned && inventory != null && playerState != null
+                && playerState.IsAlive.Value
+                && !playerState.IsStunned.Value
+                && !playerState.IsInForcedMovement;
+        }
+
+        private void HandleItemEligibilityChanged(bool previous, bool current)
+        {
+            if (!ServerValidateItemUse()) ServerCancelBombCook();
+        }
+
+        private void HandleMovementPhaseChanged(
+            ForcedMovementPhase previous, ForcedMovementPhase current)
+        {
+            if (!ServerValidateItemUse()) ServerCancelBombCook();
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            if (serverCallbacksRegistered)
+            {
+                if (playerState != null)
+                {
+                    playerState.IsAlive.OnValueChanged -= HandleItemEligibilityChanged;
+                    playerState.IsStunned.OnValueChanged -= HandleItemEligibilityChanged;
+                    playerState.MovementPhase.OnValueChanged -= HandleMovementPhaseChanged;
+                }
+                serverCallbacksRegistered = false;
+            }
+            if (IsServer)
+            {
+                ServerCancelBombCook();
+                ClearActiveBomb();
+            }
+            if (findBombCoroutine != null)
+            {
+                StopCoroutine(findBombCoroutine);
+                findBombCoroutine = null;
+            }
+            if (IsClient && IsOwner) LocalBombCookEnded?.Invoke();
+
+            base.OnNetworkDespawn();
+        }
+
+        private void CleanupFailedSpawn(NetworkObject spawnedObject, string itemName, Exception exception)
+        {
+            if (exception != null)
+                Debug.LogError($"[{itemName}] Spawn transaction failed; inventory retained. {exception}");
+            else
+                Debug.LogError($"[{itemName}] Spawn transaction could not commit; inventory retained.");
+
+            if (spawnedObject == null) return;
+            try
+            {
+                if (spawnedObject.IsSpawned) spawnedObject.Despawn(true);
+                else Destroy(spawnedObject.gameObject);
+            }
+            catch (Exception cleanupException)
+            {
+                Debug.LogError($"[{itemName}] Failed to clean up spawned object. {cleanupException}");
+            }
         }
     }
 }
