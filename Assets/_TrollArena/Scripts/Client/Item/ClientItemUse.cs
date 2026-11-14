@@ -152,6 +152,11 @@ namespace TrollArena.Client.Item
         private void OnBombCookEnded()
         {
             isCookingBomb = false;
+            if (isWaitingBombRelease)
+            {
+                isWaitingBombRelease = false;
+                playerAnimator?.CancelBombThrow();
+            }
         }
 
         public override void OnNetworkDespawn()
