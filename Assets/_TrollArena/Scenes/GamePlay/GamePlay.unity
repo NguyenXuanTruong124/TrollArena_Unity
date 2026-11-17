@@ -953,7 +953,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &102312783
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4820,7 +4820,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.GameplayCountdownUI
   countdownText: {fileID: 1113654966}
   playerPanel: {fileID: 849154027}
-  map: {fileID: 0}
+  map: {fileID: 942974594}
 --- !u!4 &438263907
 Transform:
   m_ObjectHideFlags: 0
@@ -8750,6 +8750,7 @@ RectTransform:
   - {fileID: 1949026195}
   - {fileID: 1474951953}
   - {fileID: 1595202857}
+  - {fileID: 1183219568}
   m_Father: {fileID: 528340615}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -9093,7 +9094,7 @@ MonoBehaviour:
   lobbyButton: {fileID: 1544032209}
   playAgainButton: {fileID: 1084326352}
   mainMenuButton: {fileID: 889721862}
-  map: {fileID: 0}
+  map: {fileID: 942974594}
   gameCursorController: {fileID: 857248868}
 --- !u!114 &857248867
 MonoBehaviour:
@@ -10146,6 +10147,11 @@ PrefabInstance:
 --- !u!4 &942974593 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1462139467746192770, guid: 5c23c15fffba3124b93edf20c5c48cce, type: 3}
+  m_PrefabInstance: {fileID: 942974592}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &942974594 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7101550079917101443, guid: 5c23c15fffba3124b93edf20c5c48cce, type: 3}
   m_PrefabInstance: {fileID: 942974592}
   m_PrefabAsset: {fileID: 0}
 --- !u!1 &996209011
@@ -11840,6 +11846,73 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1182528700}
   m_CullTransparentMesh: 1
+--- !u!1 &1183219567
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1183219568}
+  - component: {fileID: 1183219569}
+  - component: {fileID: 1183219570}
+  m_Layer: 5
+  m_Name: BuffHUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1183219568
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183219567}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1245585566}
+  m_Father: {fileID: 849154028}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: -720.2, y: 154.3}
+  m_SizeDelta: {x: 334.8, y: 113.6}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1183219569
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183219567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 95f050647b701784cb3d1b724dfc1790, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BuffHUDController
+  buffPrefab: {fileID: 5771114869767157808, guid: 8980615b03c90c94a9e7905a6dc64290, type: 3}
+  buffContainer: {fileID: 1245585566}
+  speedUpIcon: {fileID: 21300000, guid: 0bafe19aabaad2b48ab852bd271e346f, type: 3}
+  shieldIcon: {fileID: 21300000, guid: b9019ceeaef6ef64bbc52f2f68b7cde9, type: 3}
+--- !u!114 &1183219570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183219567}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3041a92d4a1937b4ba828ab03a07e7de, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalPlayerBuffPresenter
+  hud: {fileID: 1183219569}
 --- !u!1 &1190639831
 GameObject:
   m_ObjectHideFlags: 0
@@ -13250,6 +13323,68 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1228568843}
   m_CullTransparentMesh: 1
+--- !u!1 &1245585565
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1245585566}
+  - component: {fileID: 1245585567}
+  m_Layer: 5
+  m_Name: BuffContainer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1245585566
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1245585565}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1183219568}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 250, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1245585567
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1245585565}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 3
+  m_Spacing: 5
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!1 &1252843729
 GameObject:
   m_ObjectHideFlags: 0
