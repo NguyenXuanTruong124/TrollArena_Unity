@@ -71,8 +71,7 @@ namespace TrollArena.Shared.Item
                 }
             }
 
-            if (!applied)
-                return;
+            if (!applied) return;
 
             consumed = true;
             NetworkObject.Despawn(true);

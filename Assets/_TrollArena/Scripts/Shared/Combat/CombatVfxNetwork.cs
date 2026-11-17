@@ -32,8 +32,7 @@ namespace TrollArena.Shared.Combat
 
         public void ServerPlayPlayerHit(Vector3 position)
         {
-            if (!IsServer)
-                return;
+            if (!IsServer) return;
 
             PlayerHitRpc(position);
         }
@@ -41,7 +40,6 @@ namespace TrollArena.Shared.Combat
         [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
         private void BombExplosionRpc(Vector3 position)
         {
-            Debug.Log($"[VFX RPC] Bomb explosion received at {position}");
             CombatVfxEvents.RaiseBombExplosion(position);
             AudioManager.Instance?.PlayBombExplosion(position);
         }

@@ -9,7 +9,6 @@ namespace TrollArena.Client.Audio
         private void OnEnable()
         {
             CombatVfxEvents.PlayerHit += HandlePlayerHit;
-
             CombatAudioEvents.GunFire += HandleGunFire;
             CombatAudioEvents.PlayerDeath += HandlePlayerDeath;
             CombatAudioEvents.MagnetActivate += HandleMagnetActivate;
@@ -19,6 +18,7 @@ namespace TrollArena.Client.Audio
             CombatAudioEvents.GlovePunch += HandleGlovePunch;
             CombatAudioEvents.BananaSlip += HandleBananaSlip;
             CombatAudioEvents.PlayerFall += HandlePlayerFall;
+            CombatAudioEvents.SpeedUpPickup += HandleSpeedUpPickup;
         }
 
         private void OnDisable()
@@ -34,6 +34,7 @@ namespace TrollArena.Client.Audio
             CombatAudioEvents.GlovePunch -= HandleGlovePunch;
             CombatAudioEvents.BananaSlip -= HandleBananaSlip;
             CombatAudioEvents.PlayerFall -= HandlePlayerFall;
+            CombatAudioEvents.SpeedUpPickup -= HandleSpeedUpPickup;
         }
 
         private void HandleBombExplosion(Vector3 position)
@@ -56,7 +57,7 @@ namespace TrollArena.Client.Audio
             AudioManager.Instance?.PlayPlayerDeath(position);
         }
         private void HandleMagnetActivate(Vector3 position)
-    => AudioManager.Instance?.PlayMagnetActivate(position);
+            => AudioManager.Instance?.PlayMagnetActivate(position);
 
         private void HandleThunderStrike(Vector3 position)
             => AudioManager.Instance?.PlayThunderStrike(position);
@@ -75,5 +76,10 @@ namespace TrollArena.Client.Audio
 
         private void HandlePlayerFall(Vector3 position)
             => AudioManager.Instance?.PlayPlayerFall(position);
+        private void HandleSpeedUpPickup(Vector3 position)
+        {
+            Debug.Log("[SPEED AUDIO] Handler received event");
+            AudioManager.Instance?.PlaySpeedUpPickup(position);
+        }
     }
 }

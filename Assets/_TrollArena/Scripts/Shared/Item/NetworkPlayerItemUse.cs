@@ -44,6 +44,9 @@ namespace TrollArena.Shared.Item
         [Header("Thunder")]
         [SerializeField] private int thunderDamage = 40;
         [SerializeField] private float thunderStunDuration = 1.5f;
+        [SerializeField] private int lightningStrikeCount = 3;
+        [SerializeField] private float lightningSpreadRadius = 0.65f;
+        [SerializeField] private float lightningStrikeInterval = 0.12f;
 
         [Header("Thunder VFX")]
         [SerializeField] private GameObject lightningVfxPrefab;
@@ -932,13 +935,11 @@ namespace TrollArena.Shared.Item
                 targetHealth.ServerTakeDamage(thunderDamage);
                 PlayThunderVfxRpc(targetState.transform.position);
 
-      audio?.ServerPlaySound(
-    CombatSoundType.ThunderStrike,
-    targetState.transform.position
-);
+                audio?.ServerPlaySound(CombatSoundType.ThunderStrike, targetState.transform.position);
+                float electroDelay = Mathf.Max(0, lightningStrikeCount - 1) * lightningStrikeInterval;
                 if (targetHealth.Health.Value > 0 && targetState.IsAlive.Value)
                 {
-                    targetState.ServerApplyThunderShock(thunderStunDuration);
+                    targetState.ServerApplyThunderShock(thunderStunDuration, electroDelay);
                 }
 
                 affectedCount++;
@@ -963,27 +964,41 @@ namespace TrollArena.Shared.Item
                 Debug.LogWarning("[THUNDER VFX] Prefab not assigned.");
                 return;
             }
-
-            Vector3 spawnPosition =
-                targetPosition + Vector3.up * lightningHeightOffset;
-
-            GameObject effect = Instantiate(
-                lightningVfxPrefab,
-                spawnPosition,
-                Quaternion.identity
-            );
-
-            ParticleSystem[] particles =
-                effect.GetComponentsInChildren<ParticleSystem>();
-
-            foreach (ParticleSystem particle in particles)
-            {
-                particle.Play();
-            }
-
-            Destroy(effect, lightningVfxLifetime);
+            StartCoroutine(SpawnLightningStrikes(targetPosition));
         }
+        private IEnumerator SpawnLightningStrikes(Vector3 targetPosition)
+        {
+            int count = Mathf.Max(1, lightningStrikeCount);
 
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 offset = UnityEngine.Random.insideUnitCircle * lightningSpreadRadius;
+
+                Vector3 spawnPosition =
+                    targetPosition
+                    + Vector3.up * lightningHeightOffset
+                    + new Vector3(offset.x, 0f, offset.y);
+
+                GameObject effect = Instantiate(
+                    lightningVfxPrefab,
+                    spawnPosition,
+                    Quaternion.identity
+                );
+
+                foreach (ParticleSystem particle in
+                         effect.GetComponentsInChildren<ParticleSystem>())
+                {
+                    particle.Play();
+                }
+
+                Destroy(effect, lightningVfxLifetime);
+
+                Debug.Log($"[THUNDER VFX] Spawn lightning {i + 1}/{count}");
+
+                if (i < count - 1)
+                    yield return new WaitForSeconds(lightningStrikeInterval);
+            }
+        }
 
         private void HandleMagnetFinished()
         {
