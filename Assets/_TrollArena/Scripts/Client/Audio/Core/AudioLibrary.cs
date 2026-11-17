@@ -45,5 +45,8 @@ namespace TrollArena.Client.Audio
         public AudioClip bananaSlip;
         public AudioClip playerFall;
 
+        [Header("Power Up")]
+        public AudioClip speedUpPickup;
+
     }
 }

@@ -14,7 +14,7 @@ namespace TrollArena.Shared.Combat
         public static event Action<Vector3> GlovePunch;
         public static event Action<Vector3> BananaSlip;
         public static event Action<Vector3> PlayerFall;
-
+        public static event Action<Vector3> SpeedUpPickup;
         public static void RaiseMagnetActivate(Vector3 position)
             => MagnetActivate?.Invoke(position);
 
@@ -43,6 +43,10 @@ namespace TrollArena.Shared.Combat
         public static void RaisePlayerDeath(Vector3 position)
         {
             PlayerDeath?.Invoke(position);
+        }
+        public static void RaiseSpeedUpPickup(Vector3 position)
+        {
+            SpeedUpPickup?.Invoke(position);
         }
     }
 }
