@@ -36,17 +36,7 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
             TryBindLocalPlayer();
         }
 
-        if (localPlayer == null)
-            return;
-        Debug.Log(
-    $"[BUFF HUD] " +
-    $"SpeedActive={localPlayer.IsSpeedUpActive.Value} | " +
-    $"SpeedEnd={localPlayer.SpeedUpEndTime.Value:F2} | " +
-    $"SpeedDuration={localPlayer.SpeedUpDuration.Value:F2} | " +
-    $"ShieldActive={localPlayer.IsShieldActive.Value} | " +
-    $"ShieldEnd={localPlayer.ShieldEndTime.Value:F2} | " +
-    $"ServerTime={networkManager.ServerTime.Time:F2}"
-);
+        if (localPlayer == null) return;
         double serverTime = networkManager.ServerTime.Time;
 
         UpdateBuff(
@@ -64,6 +54,28 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
             localPlayer.ShieldDuration.Value,
             serverTime
         );
+        UpdateBuff(
+            BuffType.Trapped,
+            localPlayer.IsStunned.Value,
+            localPlayer.StunEndTime.Value,
+            localPlayer.StunDuration.Value,
+            serverTime
+        );
+        UpdateBuff(
+            BuffType.Slowed,
+            localPlayer.IsSlowed.Value,
+            localPlayer.SlowEndTime.Value,
+            localPlayer.SlowDuration.Value,
+            serverTime
+        );
+        UpdateBuff(
+            BuffType.Thundered,
+            localPlayer.IsThunderShocked.Value,
+            localPlayer.ThunderEndTime.Value,
+            localPlayer.ThunderDuration.Value,
+            serverTime
+        );
+        UpdateForcedMovementDebuffs(serverTime);
     }
 
     private void TryBindLocalPlayer()
@@ -83,11 +95,6 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
 
             localPlayer = player;
 
-            Debug.Log(
-                $"[BUFF HUD] Bound local player | " +
-                $"ClientId={player.OwnerClientId}"
-            );
-
             return;
         }
     }
@@ -99,18 +106,11 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
         float duration,
         double serverTime)
     {
-        float remaining = Mathf.Max(
-            0f,
-            (float)(endTime - serverTime)
-        );
+        float remaining = Mathf.Max(0f, (float)(endTime - serverTime));
 
         if (isActive && duration > 0f && remaining > 0f)
         {
-            hud.ShowOrUpdateBuff(
-                type,
-                remaining,
-                duration
-            );
+            hud.ShowOrUpdateBuff(type, remaining, duration);
         }
         else
         {
@@ -132,4 +132,44 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
         localPlayer = null;
         hud?.ClearAll();
     }
+
+    private void UpdateForcedMovementDebuffs(double serverTime)
+    {
+        if (localPlayer == null)
+            return;
+
+        ForcedMovementPhase phase =
+            localPlayer.MovementPhase.Value;
+
+        bool isBananaSlip =
+            phase == ForcedMovementPhase.Slipping ||
+            phase == ForcedMovementPhase.Falling ||
+            phase == ForcedMovementPhase.GettingUp;
+
+        bool isBoxingGlove =
+            phase == ForcedMovementPhase.Knockback;
+
+        double endTime =
+            localPlayer.ForcedMovementEndTime.Value;
+
+        float duration =
+            localPlayer.ForcedMovementDuration.Value;
+
+        UpdateBuff(
+            BuffType.BananaSlip,
+            isBananaSlip,
+            endTime,
+            duration,
+            serverTime
+        );
+
+        UpdateBuff(
+            BuffType.BoxingGlove,
+            isBoxingGlove,
+            endTime,
+            duration,
+            serverTime
+        );
+    }
+
 }

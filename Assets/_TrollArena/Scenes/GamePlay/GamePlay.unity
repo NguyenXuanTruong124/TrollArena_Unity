@@ -2798,6 +2798,68 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 253908359}
   m_CullTransparentMesh: 1
+--- !u!1 &257819776
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 257819777}
+  - component: {fileID: 257819778}
+  m_Layer: 5
+  m_Name: DebuffContainer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &257819777
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 257819776}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1183219568}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -136.5}
+  m_SizeDelta: {x: 250, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &257819778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 257819776}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
+  m_Padding:
+    m_Left: 0
+    m_Right: 0
+    m_Top: 0
+    m_Bottom: 0
+  m_ChildAlignment: 3
+  m_Spacing: 5
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!1 &281052345
 GameObject:
   m_ObjectHideFlags: 0
@@ -11877,6 +11939,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1245585566}
+  - {fileID: 257819777}
   m_Father: {fileID: 849154028}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -11900,6 +11963,15 @@ MonoBehaviour:
   buffContainer: {fileID: 1245585566}
   speedUpIcon: {fileID: 21300000, guid: 0bafe19aabaad2b48ab852bd271e346f, type: 3}
   shieldIcon: {fileID: 21300000, guid: b9019ceeaef6ef64bbc52f2f68b7cde9, type: 3}
+  healIcon: {fileID: 21300000, guid: 0105badabaa5ea54fabdb6f8eb9740a5, type: 3}
+  healIconDuration: 1
+  debuffPrefab: {fileID: 4242996324843056327, guid: 19dcb2ac9f19e3245a6a22e1db96dd0f, type: 3}
+  debuffContainer: {fileID: 257819777}
+  slowedIcon: {fileID: 21300000, guid: d0e927809936ddb48a91f7ad519ffa51, type: 3}
+  stunnedIcon: {fileID: 21300000, guid: 27afeaa1459b2ec47a5e9acb7b2ed788, type: 3}
+  trappedIcon: {fileID: 21300000, guid: 48d8fa5ae46f2ad479b731eb6aa123f5, type: 3}
+  bananaIcon: {fileID: 21300000, guid: 1c956c644616e1b48a0ccdc305ecb7fa, type: 3}
+  boxingGloveIcon: {fileID: 21300000, guid: 34eaf4bc0ccb7174d95496013ba47b14, type: 3}
 --- !u!114 &1183219570
 MonoBehaviour:
   m_ObjectHideFlags: 0

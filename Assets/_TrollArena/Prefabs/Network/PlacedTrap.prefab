@@ -97,6 +97,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Item.NetworkTrap
   ShowTopMostFoldoutHeaderGroup: 1
+  snowHitVfxPrefab: {fileID: 7292175690895643083, guid: fad372a04a426104eb0e7999e04c39f2, type: 3}
+  snowHitVfxLifetime: 2
   ownerClientId:
     UpdateTraits:
       MinSecondsBetweenUpdates: 0

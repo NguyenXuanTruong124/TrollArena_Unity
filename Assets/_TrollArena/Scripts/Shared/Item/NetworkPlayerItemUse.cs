@@ -361,12 +361,8 @@ namespace TrollArena.Shared.Item
 
                 rb.linearVelocity = direction * bombThrowForce + Vector3.up * bombUpwardForce;
             }
-
-            Debug.Log(
-                $"[BOMB] Thrown. " +
-                $"Owner={OwnerClientId}, " +
-                $"Direction={direction}"
-            );
+            NetworkCombatAudio audio = GetComponent<NetworkCombatAudio>();
+            audio?.ServerPlaySound(CombatSoundType.BombThrow, origin);
 
             ClearActiveBomb();
         }
@@ -605,8 +601,7 @@ namespace TrollArena.Shared.Item
                 return;
             }
 
-            Vector3 direction =
-                aimPoint - transform.position;
+            Vector3 direction = aimPoint - transform.position;
 
             direction.y = 0f;
 
@@ -651,8 +646,7 @@ namespace TrollArena.Shared.Item
                     Quaternion.identity
                 );
 
-            NetworkTrap networkTrap =
-                trap.GetComponent<NetworkTrap>();
+            NetworkTrap networkTrap = trap.GetComponent<NetworkTrap>();
 
             if (networkTrap == null)
             {
@@ -684,11 +678,6 @@ namespace TrollArena.Shared.Item
                 return;
             }
             audio?.ServerPlaySound(CombatSoundType.TrapPlace, hit.point);
-            Debug.Log(
-                $"[TRAP] Placed. " +
-                $"Owner={OwnerClientId}, " +
-                $"Position={hit.point}"
-            );
         }
         private void ServerUseBanana(Vector3 aimPoint)
         {
@@ -821,8 +810,7 @@ namespace TrollArena.Shared.Item
 
             foreach (Collider hit in hits)
             {
-                NetworkPlayerState target =
-                    hit.GetComponentInParent<NetworkPlayerState>();
+                NetworkPlayerState target = hit.GetComponentInParent<NetworkPlayerState>();
 
                 if (target == null ||
                     target == attackerState ||
@@ -830,8 +818,7 @@ namespace TrollArena.Shared.Item
                     !target.IsAlive.Value)
                     continue;
 
-                Vector3 direction =
-                    target.transform.position - transform.position;
+                Vector3 direction = target.transform.position - transform.position;
 
                 direction.y = 0f;
 
@@ -855,10 +842,15 @@ namespace TrollArena.Shared.Item
 
             if (closestTarget == null)
             {
-                Debug.Log($"[GLOVE] Miss | Attacker={OwnerClientId}");
+                audio?.ServerPlaySound(CombatSoundType.GloveMiss, transform.position);
                 return;
             }
-
+            if (closestTarget.IsShieldActive.Value)
+            {
+                audio?.ServerPlaySound(CombatSoundType.ShieldImpact62, closestTarget.transform.position);
+                audio?.ServerPlaySound(CombatSoundType.GloveMissLaugh, transform.position);
+                return;
+            }
             Vector3 knockbackDirection = closestTarget.transform.position - transform.position;
 
             knockbackDirection.y = 0f;
@@ -888,17 +880,11 @@ namespace TrollArena.Shared.Item
             {
                 NetworkPlayerCombatAnimation targetAnimation = closestTarget.GetComponent<NetworkPlayerCombatAnimation>();
                 targetAnimation?.ServerPlayHit();
-                audio?.ServerPlaySound(
-        CombatSoundType.GlovePunch,
-        closestTarget.transform.position
-    );
+                Vector3 targetPosition = closestTarget.transform.position;
+                audio?.ServerPlaySound(CombatSoundType.GlovePunch, closestTarget.transform.position);
+                audio?.ServerPlaySound(CombatSoundType.GloveHitScream, targetPosition);
+                CombatVfxNetwork.Instance?.ServerPlayGloveHit(closestTarget.NetworkObjectId, targetPosition);
             }
-
-            Debug.Log(
-                $"[GLOVE] Punch | Attacker={OwnerClientId} | " +
-                $"Victim={closestTarget.OwnerClientId} | " +
-                $"KnockbackApplied={applied}"
-            );
         }
 
         private void ServerUseThunder()
@@ -940,21 +926,12 @@ namespace TrollArena.Shared.Item
                 if (targetHealth.Health.Value > 0 && targetState.IsAlive.Value)
                 {
                     targetState.ServerApplyThunderShock(thunderStunDuration, electroDelay);
+                    audio?.ServerPlaySound(CombatSoundType.PlayerScream, targetState.transform.position);
+
                 }
 
                 affectedCount++;
-
-                Debug.Log(
-                    $"[THUNDER] Hit | Attacker={OwnerClientId} | " +
-                    $"Target={targetState.OwnerClientId} | " +
-                    $"HP={targetHealth.Health.Value}"
-                );
             }
-
-            Debug.Log(
-                $"[THUNDER] Used | Player={OwnerClientId} | " +
-                $"Targets={affectedCount}"
-            );
         }
         [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
         private void PlayThunderVfxRpc(Vector3 targetPosition)

@@ -47,7 +47,7 @@ namespace TrollArena.Shared.Player
         {
             return playerState != null
                    && playerState.IsAlive.Value
-                   && !playerState.IsStunned.Value
+                   && !playerState.IsActionDisabled
                    && !playerState.IsInForcedMovement;
         }
 
@@ -206,6 +206,7 @@ namespace TrollArena.Shared.Player
                 {
                     playerState.IsAlive.OnValueChanged -= HandleEligibilityChanged;
                     playerState.IsStunned.OnValueChanged -= HandleEligibilityChanged;
+                    playerState.IsThunderShocked.OnValueChanged -= HandleEligibilityChanged;
                     playerState.MovementPhase.OnValueChanged -= HandleMovementPhaseChanged;
                 }
                 stateCallbacksRegistered = false;
@@ -221,6 +222,7 @@ namespace TrollArena.Shared.Player
             if (!IsServer || stateCallbacksRegistered || playerState == null) return;
             playerState.IsAlive.OnValueChanged += HandleEligibilityChanged;
             playerState.IsStunned.OnValueChanged += HandleEligibilityChanged;
+            playerState.IsThunderShocked.OnValueChanged += HandleEligibilityChanged;
             playerState.MovementPhase.OnValueChanged += HandleMovementPhaseChanged;
             stateCallbacksRegistered = true;
         }
