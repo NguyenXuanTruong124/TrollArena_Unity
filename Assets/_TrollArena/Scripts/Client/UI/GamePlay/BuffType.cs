@@ -1,5 +1,10 @@
 public enum BuffType
 {
     SpeedUp,
-    Shield
+    Shield,
+    Slowed,
+    Thundered,
+    Trapped,
+    BananaSlip,
+    BoxingGlove
 }
