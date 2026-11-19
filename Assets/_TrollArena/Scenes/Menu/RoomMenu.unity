@@ -11789,7 +11789,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0be3f71c2a0c36f4481bd122c45f7f11, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Auth.AuthApiClient
-  baseUrl: https://api-capstone-mini.kaelvercula.me
+  baseUrl: http://localhost:3000
 --- !u!4 &463705119
 Transform:
   m_ObjectHideFlags: 0
@@ -30833,8 +30833,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e80269187a646d4fbba1197b26583cf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Network.ServerManagerApi
-  syncWithAuthApi: 0
-  baseUrl: http://127.0.0.1:5000
+  syncWithAuthApi: 1
+  baseUrl: http://localhost:3000
   requestTimeout: 10
 --- !u!4 &1323723131
 Transform:
@@ -34131,7 +34131,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1505819615
 RectTransform:
   m_ObjectHideFlags: 0
@@ -41728,7 +41728,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 434, y: -278}
+  m_AnchoredPosition: {x: 434, y: -316}
   m_SizeDelta: {x: 350, y: 85}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1922294992
