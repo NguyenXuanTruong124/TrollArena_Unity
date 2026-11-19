@@ -59,7 +59,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -109,9 +109,9 @@ RectTransform:
   m_Children:
   - {fileID: 780504145017604243}
   - {fileID: 6883342512864924686}
-  - {fileID: 1986933182321472770}
   - {fileID: 8047057241770733467}
   - {fileID: 5111997010710998616}
+  - {fileID: 1986933182321472770}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
