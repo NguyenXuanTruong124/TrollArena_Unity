@@ -221,10 +221,32 @@ namespace TrollArena.Client.UI.Shop
                 AuthManager.Instance.OnProfileUpdated += HandleProfileUpdated;
             }
 
+            // ⚡ 1. NẠP NGAY DỮ LIỆU TỪ RAM (0ms tức thì, không bắt người chơi chờ mạng)
+            if (ShopApiClient.IsShopItemsLoaded)
+            {
+                backendItemsMap.Clear();
+                foreach (var pair in ShopApiClient.CachedShopItemsMap)
+                {
+                    backendItemsMap[pair.Key] = pair.Value;
+                }
+                isBackendLoaded = true;
+            }
+
+            if (ShopApiClient.IsInventoryLoaded)
+            {
+                ownedItemIds.Clear();
+                ownedItemIds.Add("reiny_default");
+                foreach (var id in ShopApiClient.CachedOwnedItemIds)
+                {
+                    ownedItemIds.Add(id);
+                }
+            }
+
             UpdateCategoryTabVisuals();
             UpdateUserCurrencies();
-            RefreshShopView();
+            RefreshShopView(); // Render ngay lập tức frame đầu tiên!
 
+            // ⚡ 2. CHẠY NGẦM RE-VALIDATION (Tải ngầm đồng bộ tiếp từ server nếu có thay đổi)
             if (ApiClient != null)
             {
                 // Tải thông tin danh mục, giá tiền và loại tiền (Coins/Gems) thực tế từ Backend
