@@ -392,18 +392,34 @@ namespace TrollArena.Client.UI.Login
 
             if (passwordInput != null)
                 passwordInput.text = "";
+
+            StartCoroutine(ShowSuccessAndTransitionRoutine(user));
+        }
+
+        private System.Collections.IEnumerator ShowSuccessAndTransitionRoutine(UserData user)
+        {
+            // 1. Hiển thị thông báo thành công trên Popup trước
+            NotificationPopupUI.ShowSuccess($"Đăng nhập thành công! Chào mừng {user.displayName ?? user.username}");
+
+            if (loginButton != null)
+                loginButton.interactable = false;
+
+            // 2. Chờ 1.2 giây để người chơi nhìn rõ thông báo thành công
+            yield return new WaitForSeconds(1.2f);
+
+            if (loginButton != null)
+                loginButton.interactable = true;
+
             if (roomMenuPanel == null || loginPanel == null)
             {
                 Debug.LogError(
                     "[LOGIN UI] LoginPanel or RoomMenuPanel is null."
                 );
-                return;
+                yield break;
             }
 
-            // Hiển thị màn hình Create Room / Join Room
+            // 3. Sau đó mới chuyển sang màn hình RoomMenu
             roomMenuPanel.SetActive(true);
-
-            // Ẩn màn hình Login
             loginPanel.SetActive(false);
 
             Debug.Log(
@@ -425,6 +441,10 @@ namespace TrollArena.Client.UI.Login
             if (errorText != null)
             {
                 errorText.ShowAnimatedError(message);
+            }
+            else
+            {
+                NotificationPopupUI.ShowError(message);
             }
 
             Debug.LogWarning($"[LOGIN UI] {message}");

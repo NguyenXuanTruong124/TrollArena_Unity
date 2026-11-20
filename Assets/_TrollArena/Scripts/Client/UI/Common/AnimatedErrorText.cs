@@ -263,16 +263,42 @@ namespace TrollArena.Client.UI.Common
     {
         public static void ShowAnimatedError(this TMP_Text tmp, string message, Color? customColor = null)
         {
-            if (tmp == null) return;
+            if (string.IsNullOrWhiteSpace(message)) return;
 
-            if (tmp.TryGetComponent<AnimatedErrorText>(out var anim))
+            // Kiểm tra xem trong Scene đã có NotificationPopupUI hoạt động chưa
+            bool hasPopup = NotificationPopupUI.Instance != null;
+
+            if (hasPopup)
             {
-                anim.Show(message, customColor);
+                // Khi đã có Popup khung gỗ xịn sò ở giữa màn hình:
+                // Ẩn/xóa text_error cũ ở màn hình login/panel để KHÔNG bị hiển thị trùng lặp 2 nơi!
+                if (tmp != null)
+                {
+                    tmp.text = "";
+                    if (tmp.TryGetComponent<AnimatedErrorText>(out var anim))
+                    {
+                        anim.Clear();
+                    }
+                }
+
+                // Hiển thị duy nhất trên NotificationPopupUI
+                NotificationPopupUI.Show(message, customColor);
             }
             else
             {
-                var added = tmp.gameObject.AddComponent<AnimatedErrorText>();
-                added.Show(message, customColor);
+                // Fallback: Nếu Scene chưa có Popup thì hiển thị trên TMP_Text cũ như trước
+                if (tmp != null)
+                {
+                    if (tmp.TryGetComponent<AnimatedErrorText>(out var anim))
+                    {
+                        anim.Show(message, customColor);
+                    }
+                    else
+                    {
+                        var added = tmp.gameObject.AddComponent<AnimatedErrorText>();
+                        added.Show(message, customColor);
+                    }
+                }
             }
         }
 
