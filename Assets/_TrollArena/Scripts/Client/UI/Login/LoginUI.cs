@@ -401,6 +401,12 @@ namespace TrollArena.Client.UI.Login
             // 1. Hiển thị thông báo thành công trên Popup trước
             NotificationPopupUI.ShowSuccess($"Đăng nhập thành công! Chào mừng {user.displayName ?? user.username}");
 
+            // ⚡ Kích hoạt tải ngầm toàn bộ dữ liệu Shop & Kho đồ vào RAM ngay trong lúc chờ 1.2s
+            if (ShopApiClient.Instance != null)
+            {
+                ShopApiClient.Instance.PreloadAll();
+            }
+
             if (loginButton != null)
                 loginButton.interactable = false;
 

@@ -181,13 +181,24 @@ namespace TrollArena.Client.UI.Inventory
         {
             UpdateCategoryTabVisuals();
 
-            // 1. Đồng bộ model 3D theo trang phục đang mặc thực tế của người chơi
+            // ⚡ 1. NẠP NGAY KHO ĐỒ TỪ RAM (0ms tức thì, không đợi mạng)
+            if (ShopApiClient.IsInventoryLoaded)
+            {
+                ownedItemIds.Clear();
+                ownedItemIds.Add("reiny_default");
+                foreach (var id in ShopApiClient.CachedOwnedItemIds)
+                {
+                    ownedItemIds.Add(id);
+                }
+            }
+
+            // 2. Đồng bộ model 3D theo trang phục đang mặc thực tế của người chơi
             ApplyEquippedSkinToPreview();
 
-            // 2. Làm mới giao diện theo các đồ đã sở hữu
+            // 3. Làm mới giao diện theo các đồ đã sở hữu
             RefreshInventoryView();
 
-            // 3. Tải danh sách vật phẩm người chơi sở hữu từ Backend
+            // ⚡ 4. Tải ngầm đồng bộ tiếp từ Backend
             if (AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
             {
                 StartCoroutine(ApiClient.FetchMyInventory(
