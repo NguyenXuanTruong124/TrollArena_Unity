@@ -14,8 +14,11 @@ namespace TrollArena.Client.UI.Inventory
         [Tooltip("Khung viền thường của ô vật phẩm (Kéo Boder vào đây)")]
         [SerializeField] private GameObject normalBorder;
 
-        [Tooltip("Khung viền highlight khi ô này được chọn (Kéo HighLigh_Boder vào đây)")]
+        [Tooltip("Khung viền highlight khi ô này được chọn để xem (Kéo HighLigh_Boder vào đây)")]
         [SerializeField] private GameObject highlightBorder;
+
+        [Tooltip("Khung viền thể hiện vật phẩm đang được trang bị (Kéo HighLigh_Equiped vào đây)")]
+        [SerializeField] private GameObject equippedBorder;
 
         [Tooltip("Ảnh hiển thị icon vật phẩm (Kéo Icon vào đây)")]
         [SerializeField] private Image iconImage;
@@ -33,10 +36,12 @@ namespace TrollArena.Client.UI.Inventory
         private Action<InventoryItemSlotUI> onSelectedCallback;
         private Action<InventoryItemSlotUI> onEquipCallback;
         private bool isEquipped;
+        private bool isSelected;
         private bool isEmptySlot;
 
         public ShopItemData ItemData => itemData;
         public bool IsEquipped => isEquipped;
+        public bool IsSelected => isSelected;
         public bool IsEmptySlot => isEmptySlot;
 
         private void Awake()
@@ -82,6 +87,17 @@ namespace TrollArena.Client.UI.Inventory
                 highlightBorder = (transform.Find("HighLigh_Boder") ?? transform.Find("Highlight_Border") ?? transform.Find("HighLigh"))?.gameObject;
             }
 
+            if (equippedBorder == null)
+            {
+                equippedBorder = (transform.Find("HighLigh_Equiped") ??
+                                  transform.Find("Highlight_Equipped") ??
+                                  transform.Find("HighLigh_Equip") ??
+                                  transform.Find("Highlight_Equip") ??
+                                  transform.Find("Equipped_Border") ??
+                                  transform.Find("Equip_Border") ??
+                                  transform.Find("Equipped"))?.gameObject;
+            }
+
             if (iconImage == null)
             {
                 var iconObj = transform.Find("Icon");
@@ -123,11 +139,17 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // Các khung viền chỉ có chức năng hiển thị trang trí, tắt raycastTarget để không chặn click chuột vào nút vàng
+            // Các khung viền chỉ có chức năng hiển thị trang trí, tắt raycastTarget để click luôn xuyên qua đến nút chọn/trang bị
             if (highlightBorder != null)
             {
                 var hlGraphic = highlightBorder.GetComponent<Graphic>();
                 if (hlGraphic != null) hlGraphic.raycastTarget = false;
+            }
+
+            if (equippedBorder != null)
+            {
+                var eqGraphic = equippedBorder.GetComponent<Graphic>();
+                if (eqGraphic != null) eqGraphic.raycastTarget = false;
             }
 
             if (normalBorder != null)
@@ -151,13 +173,10 @@ namespace TrollArena.Client.UI.Inventory
 
             itemData = data;
             isEquipped = equipped;
+            this.isSelected = isSelected;
             isEmptySlot = false;
             onSelectedCallback = onSelected;
             onEquipCallback = onEquip;
-
-            // Bật viền thường, tắt viền block
-            if (normalBorder != null) normalBorder.SetActive(true);
-            if (blockBorder != null) blockBorder.SetActive(false);
 
             // Cập nhật Icon
             if (iconImage != null)
@@ -180,11 +199,8 @@ namespace TrollArena.Client.UI.Inventory
                 selectButton.interactable = true;
             }
 
-            // Cập nhật trạng thái hiển thị của nút màu vàng Button_Equip
-            UpdateEquipButtonVisibility();
-
-            // Đặt trạng thái highlight
-            SetSelected(isSelected);
+            // Cập nhật toàn bộ visual (Boder, HighLigh_Equiped, HighLigh_Boder, Button_Equip)
+            UpdateVisuals();
         }
 
         /// <summary>
@@ -196,14 +212,12 @@ namespace TrollArena.Client.UI.Inventory
 
             itemData = null;
             isEquipped = false;
+            isSelected = false;
             isEmptySlot = true;
             onSelectedCallback = null;
             onEquipCallback = null;
 
-            // Ẩn icon, ẩn viền sáng, ẩn nút trang bị
-            if (iconImage != null) iconImage.gameObject.SetActive(false);
-            if (highlightBorder != null) highlightBorder.SetActive(false);
-            if (equipButton != null) equipButton.gameObject.SetActive(false);
+            UpdateVisuals();
 
             // Bật viền block nếu là ô khóa
             if (blockBorder != null) blockBorder.SetActive(isBlocked);
@@ -222,43 +236,64 @@ namespace TrollArena.Client.UI.Inventory
         public void SetEquipped(bool equipped)
         {
             isEquipped = equipped;
-            UpdateEquipButtonVisibility();
-        }
-
-        /// <summary>
-        /// Bật/tắt nút màu vàng:
-        /// - Đang mặc (isEquipped == true) -> ẨN
-        /// - Chưa mặc (isEquipped == false) -> HIỆN
-        /// - Ô trống / ô khóa -> ẨN
-        /// </summary>
-        private void UpdateEquipButtonVisibility()
-        {
-            if (equipButton != null)
-            {
-                bool shouldShow = !isEmptySlot && itemData != null && !isEquipped;
-                equipButton.gameObject.SetActive(shouldShow);
-                equipButton.interactable = shouldShow;
-            }
+            UpdateVisuals();
         }
 
         /// <summary>
         /// Bật/tắt khung viền highlight khi người chơi click chọn
         /// </summary>
-        public void SetSelected(bool isSelected)
+        public void SetSelected(bool selected)
         {
-            if (highlightBorder != null)
-            {
-                highlightBorder.SetActive(isSelected && !isEmptySlot);
+            isSelected = selected;
+            UpdateVisuals();
+        }
 
-                // Luôn đảm bảo khung viền sáng không chặn click vào nút màu vàng
-                var hlGraphic = highlightBorder.GetComponent<Graphic>();
-                if (hlGraphic != null) hlGraphic.raycastTarget = false;
+        /// <summary>
+        /// Đồng bộ hiển thị các lớp UI trên ô vật phẩm:
+        /// 1. HighLigh_Equiped: Bật khi vật phẩm ĐANG ĐƯỢC TRANG BỊ (isEquipped == true)
+        /// 2. HighLigh_Boder: Bật khi người chơi CLICK CHỌN ô này để xem (isSelected == true)
+        /// 3. Button_Equip: Hiện CÙNG LÚC với HighLigh_Boder khi ô này được CHỌN và CHƯA được trang bị
+        /// 4. Các ô không được chọn: Chỉ hiển thị Icon và Boder (kèm HighLigh_Equiped nếu đang mặc)
+        /// </summary>
+        private void UpdateVisuals()
+        {
+            if (isEmptySlot)
+            {
+                if (iconImage != null) iconImage.gameObject.SetActive(false);
+                if (highlightBorder != null) highlightBorder.SetActive(false);
+                if (equippedBorder != null) equippedBorder.SetActive(false);
+                if (equipButton != null) equipButton.gameObject.SetActive(false);
+                return;
             }
 
-            // Đảm bảo nút Button_Equip luôn nằm phía trước
-            if (equipButton != null && equipButton.gameObject.activeSelf)
+            // Bật viền thường, tắt viền block
+            if (normalBorder != null) normalBorder.SetActive(true);
+            if (blockBorder != null) blockBorder.SetActive(false);
+
+            // 1. Khung đang trang bị (HighLigh_Equiped)
+            if (equippedBorder != null)
             {
-                equipButton.transform.SetAsLastSibling();
+                equippedBorder.SetActive(isEquipped);
+            }
+
+            // 2. Khung viền khi được chọn xem (HighLigh_Boder)
+            if (highlightBorder != null)
+            {
+                highlightBorder.SetActive(isSelected);
+            }
+
+            // 3. Nút bấm Trang bị (Button_Equip):
+            // Chỉ hiện CÙNG LÚC khi ô được CHỌN (isSelected) VÀ CHƯA TRANG BỊ (!isEquipped)
+            if (equipButton != null)
+            {
+                bool shouldShowEquip = isSelected && !isEquipped && itemData != null;
+                equipButton.gameObject.SetActive(shouldShowEquip);
+                equipButton.interactable = shouldShowEquip;
+
+                if (shouldShowEquip)
+                {
+                    equipButton.transform.SetAsLastSibling();
+                }
             }
         }
 
@@ -286,4 +321,3 @@ namespace TrollArena.Client.UI.Inventory
         }
     }
 }
-
