@@ -406,6 +406,52 @@ namespace TrollArena.Client.Auth
             return $"HTTP {request.responseCode}: {body}";
         }
     
+        public IEnumerator RefreshToken(
+            string refreshToken,
+            Action<RefreshTokenResponse> onSuccess,
+            Action<string> onError)
+        {
+            var requestData = new RefreshTokenRequest
+            {
+                refreshToken = refreshToken
+            };
+
+            string json = JsonUtility.ToJson(requestData);
+
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/refresh-token",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.uploadHandler = new UploadHandlerRaw(
+                Encoding.UTF8.GetBytes(json)
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<RefreshTokenResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null || string.IsNullOrEmpty(response.accessToken))
+            {
+                onError?.Invoke("Phản hồi làm mới token không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
         public IEnumerator CreateSsoTicket(
             string accessToken,
             Action<SsoTicketResponse> onSuccess,
