@@ -10,6 +10,7 @@ namespace TrollArena.Client.Auth
         public string email;
         public string displayName;
         public string avatar;
+        public string equippedSkin;
         public string role;
         public string status;
         public string createdAt;
