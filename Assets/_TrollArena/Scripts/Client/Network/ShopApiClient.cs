@@ -160,6 +160,8 @@ namespace TrollArena.Client.Network
             }
 
             List<string> ownedIds = new List<string>();
+            string equippedSkinId = null;
+
             try
             {
                 string rawJson = request.downloadHandler.text;
@@ -173,16 +175,39 @@ namespace TrollArena.Client.Network
                     {
                         if (record != null)
                         {
-                            if (record.items != null && !string.IsNullOrEmpty(record.items.name))
+                            string itmName = record.items != null ? record.items.name : null;
+                            if (!string.IsNullOrEmpty(itmName))
                             {
-                                ownedIds.Add(record.items.name);
+                                ownedIds.Add(itmName);
                             }
                             if (!string.IsNullOrEmpty(record.item_id))
                             {
                                 ownedIds.Add(record.item_id);
                             }
+
+                            // Đọc trạng thái is_equipped từ Database Backend
+                            if (record.is_equipped)
+                            {
+                                if (!string.IsNullOrEmpty(itmName) && (itmName.StartsWith("reiny_") || itmName.ToLower().Contains("skin")))
+                                {
+                                    if (string.IsNullOrEmpty(equippedSkinId))
+                                    {
+                                        equippedSkinId = itmName;
+                                    }
+                                }
+                                else if (!string.IsNullOrEmpty(record.item_id) && string.IsNullOrEmpty(equippedSkinId))
+                                {
+                                    equippedSkinId = record.item_id;
+                                }
+                            }
                         }
                     }
+                }
+
+                if (!string.IsNullOrEmpty(equippedSkinId) && AuthManager.Instance?.CurrentUser != null)
+                {
+                    AuthManager.Instance.CurrentUser.equippedSkin = equippedSkinId;
+                    Debug.Log($"[SHOP-API] 🛡️ Đồng bộ skin đang trang bị từ Database: {equippedSkinId}");
                 }
             }
             catch (Exception ex)
@@ -307,6 +332,7 @@ namespace TrollArena.Client.Network
 
             if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
             {
+                AuthManager.Instance.CurrentUser.equippedSkin = itemId;
                 AuthManager.Instance.CurrentUser.avatar = itemId;
             }
 

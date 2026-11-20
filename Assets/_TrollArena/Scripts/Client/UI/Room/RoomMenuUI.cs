@@ -760,6 +760,12 @@ namespace TrollArena.Client.UI.Room
         private void HandleLoginSuccess(UserData user)
         {
             UpdateProfileVisual(user);
+
+            // Đồng bộ ngay danh sách kho đồ và trang bị từ Backend khi đăng nhập
+            if (ShopApiClient.Instance != null && AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
+            {
+                StartCoroutine(ShopApiClient.Instance.FetchMyInventory(null, null));
+            }
         }
 
         private void HandleLogout()

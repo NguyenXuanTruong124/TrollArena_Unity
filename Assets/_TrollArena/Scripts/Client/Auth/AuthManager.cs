@@ -538,11 +538,15 @@ namespace TrollArena.Client.Auth
                     IsUpdatingProfile = false;
                     if (response.user != null)
                     {
-                        // Giữ lại wallet nếu response cập nhật không chứa wallet
-                        if (response.user.wallets == null && response.user.wallet == null && CurrentUser != null)
+                        // Giữ lại wallet nếu response cập nhật không chứa wallet hoặc trả về 0 trong khi CurrentUser đang có tiền
+                        var oldWallet = CurrentUser?.ActiveWallet;
+                        bool responseHasWallet = (response.user.wallet != null && (response.user.wallet.coins > 0 || response.user.wallet.gems > 0)) ||
+                                                 (response.user.wallets != null && (response.user.wallets.coins > 0 || response.user.wallets.gems > 0));
+
+                        if (!responseHasWallet && oldWallet != null && (oldWallet.coins > 0 || oldWallet.gems > 0))
                         {
-                            response.user.wallets = CurrentUser.wallets;
-                            response.user.wallet = CurrentUser.wallet;
+                            response.user.wallets = oldWallet;
+                            response.user.wallet = oldWallet;
                         }
 
                         CurrentUser = response.user;

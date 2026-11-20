@@ -60,7 +60,8 @@ namespace TrollArena.Client.Player
             // 1. Nếu là người chơi hiện tại (Local)
             if (IsOwner && AuthManager.Instance?.CurrentUser != null)
             {
-                skinId = AuthManager.Instance.CurrentUser.avatar;
+                skinId = AuthManager.Instance.CurrentUser.equippedSkin;
+                if (string.IsNullOrEmpty(skinId)) skinId = AuthManager.Instance.CurrentUser.avatar;
             }
 
             // 2. Tra cứu qua Room State (hỗ trợ hiển thị skin cho cả người chơi khác)
