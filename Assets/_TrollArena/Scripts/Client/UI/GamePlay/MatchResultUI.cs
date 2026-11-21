@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TrollArena.Client.Auth;
+using TrollArena.Client.Gameplay;
 using TrollArena.Client.Network;
 using TrollArena.Client.Result;
 using TrollArena.Client.Scene;
@@ -32,7 +33,8 @@ namespace TrollArena.Client.UI
         [SerializeField] private Button mainMenuButton;
 
         private RoomClientController roomClientController;
-        [SerializeField] private GameObject map;
+        [Header("Map Controller")]
+        [SerializeField] private GameplayMapController gameplayMapController;
         [Header("Cursor")]
         [SerializeField] private GameCursorController gameCursorController;
 
@@ -159,11 +161,11 @@ namespace TrollArena.Client.UI
                 inGameCanvas.SetActive(false);
             }
 
-            // 3. GIỮ NGUYÊN map (Winter_Map) để giữ không gian 3D và ánh sáng, không tắt map!
-            if (map != null)
-            {
-                map.SetActive(true);
-            }
+            //// 3. GIỮ NGUYÊN map (Winter_Map) để giữ không gian 3D và ánh sáng, không tắt map!
+            //if (map != null)
+            //{
+            //    map.SetActive(true);
+            //}
 
             // 4. Kích hoạt Panel kết quả
             if (endGamePanel != null)
@@ -310,19 +312,19 @@ namespace TrollArena.Client.UI
 
                 case RoomState.ENDED:
                     bool localPlayerReturned = false;
-
-                    if (roomClientController != null && roomClientController.TryGetLocalClientId(out ulong localClientId))
+                    if (roomClientController != null &&
+                roomClientController.TryGetLocalClientId(
+                    out ulong localClientId) &&
+                snapshot.Players != null)
                     {
-                        if (snapshot.Players != null)
+                        foreach (RoomPlayerSnapshot player in snapshot.Players)
                         {
-                            foreach (RoomPlayerSnapshot player in snapshot.Players)
+                            if (player != null &&
+                                player.ClientId == localClientId)
                             {
-                                if (player != null && player.ClientId == localClientId)
-                                {
-                                    localPlayerReturned =
-                                        player.Phase == RoomPlayerPhase.IN_LOBBY;
-                                    break;
-                                }
+                                localPlayerReturned =
+                                    player.Phase == RoomPlayerPhase.IN_LOBBY;
+                                break;
                             }
                         }
                     }
@@ -330,30 +332,29 @@ namespace TrollArena.Client.UI
                     if (localPlayerReturned)
                         break;
 
-                    if (map != null)
+                    // Ẩn đúng map đang được chọn.
+                    if (gameplayMapController != null)
                     {
-                        map.SetActive(true);
+                        gameplayMapController.SetMapVisible(false);
                     }
+                    else
+                    {
+                        Debug.LogError(
+                            "[RESULT UI] GameplayMapController missing."
+                        );
+                    }
+
                     if (inGameCanvas != null)
                     {
                         inGameCanvas.SetActive(false);
                     }
+
                     if (endGameCanvas != null)
                     {
-                        Canvas canvas = endGameCanvas.GetComponent<Canvas>();
-                        if (canvas != null)
-                        {
-                            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                            canvas.sortingOrder = 999;
-                        }
                         endGameCanvas.SetActive(true);
                     }
-                    if (endGamePanel != null)
-                    {
-                        endGamePanel.SetActive(true);
-                    }
-                    gameCursorController?.SetResultShowing(true);
 
+                    Debug.Log("[RESULT UI] Match ended. Map hidden.");
                     break;
                 case RoomState.LOBBY:
                     ClientSceneManager.Instance.ShowLobby();
