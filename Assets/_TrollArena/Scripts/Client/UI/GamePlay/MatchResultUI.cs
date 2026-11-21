@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TrollArena.Client.Auth;
+using TrollArena.Client.Gameplay;
 using TrollArena.Client.Network;
 using TrollArena.Client.Result;
 using TrollArena.Client.Scene;
@@ -32,7 +33,8 @@ namespace TrollArena.Client.UI
         [SerializeField] private Button mainMenuButton;
 
         private RoomClientController roomClientController;
-        [SerializeField] private GameObject map;
+        [Header("Map Controller")]
+        [SerializeField] private GameplayMapController gameplayMapController;
         [Header("Cursor")]
         [SerializeField] private GameCursorController gameCursorController;
 
@@ -251,12 +253,15 @@ namespace TrollArena.Client.UI
 
                 case RoomState.ENDED:
                     bool localPlayerReturned = false;
-
-                    if (roomClientController.TryGetLocalClientId(out ulong localClientId))
+                    if (roomClientController != null &&
+                roomClientController.TryGetLocalClientId(
+                    out ulong localClientId) &&
+                snapshot.Players != null)
                     {
                         foreach (RoomPlayerSnapshot player in snapshot.Players)
                         {
-                            if (player.ClientId == localClientId)
+                            if (player != null &&
+                                player.ClientId == localClientId)
                             {
                                 localPlayerReturned =
                                     player.Phase == RoomPlayerPhase.IN_LOBBY;
@@ -268,14 +273,54 @@ namespace TrollArena.Client.UI
                     if (localPlayerReturned)
                         break;
 
+                    // Ẩn đúng map đang được chọn.
+                    if (gameplayMapController != null)
+                    {
+                        gameplayMapController.SetMapVisible(false);
+                    }
+                    else
+                    {
+                        Debug.LogError(
+                            "[RESULT UI] GameplayMapController missing."
+                        );
+                    }
+
+                    if (inGameCanvas != null)
+                    {
+                        inGameCanvas.SetActive(false);
+                    }
+
                     if (endGameCanvas != null)
                     {
-                        map.SetActive(false);
-                        inGameCanvas.SetActive(false);
                         endGameCanvas.SetActive(true);
                     }
 
+                    Debug.Log("[RESULT UI] Match ended. Map hidden.");
                     break;
+                //if (roomClientController.TryGetLocalClientId(out ulong localClientId))
+                //{
+                //    foreach (RoomPlayerSnapshot player in snapshot.Players)
+                //    {
+                //        if (player.ClientId == localClientId)
+                //        {
+                //            localPlayerReturned =
+                //                player.Phase == RoomPlayerPhase.IN_LOBBY;
+                //            break;
+                //        }
+                //    }
+                //}
+
+                //if (localPlayerReturned)
+                //    break;
+
+                //if (endGameCanvas != null)
+                //{
+                //    map.SetActive(false);
+                //    inGameCanvas.SetActive(false);
+                //    endGameCanvas.SetActive(true);
+                //}
+
+                //break;
                 case RoomState.LOBBY:
                     ClientSceneManager.Instance.ShowLobby();
                     break;

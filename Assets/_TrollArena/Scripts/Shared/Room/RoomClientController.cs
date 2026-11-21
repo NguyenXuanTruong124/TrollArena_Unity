@@ -240,6 +240,35 @@ namespace TrollArena.Shared.Room
             networkRoomClient.ChangeModeRpc(gameMode);
         }
 
+        public void ChangeMap(MapId mapId)
+        {
+            if (!IsLocalRoomClientReady)
+                return;
+
+            if (currentRoomState == null)
+                return;
+
+            if (currentRoomState.RoomState != RoomState.LOBBY)
+                return;
+
+            if (currentRoomState.HostClientId != networkRoomClient.OwnerClientId)
+                return;
+
+            if (mapId != MapId.Winter && mapId != MapId.Arena)
+                return;
+
+            if (currentRoomState.SelectedMapId == mapId)
+                return;
+
+            Debug.Log(
+                $"[ROOM CLIENT] Change map requested. " +
+                $"MapId={mapId}"
+            );
+
+            networkRoomClient.ChangeMapRpc(mapId);
+        }
+
+
         public void ToggleReady()
         {
             if (networkRoomClient == null)
@@ -342,6 +371,16 @@ namespace TrollArena.Shared.Room
             Debug.Log("[ROOM CLIENT] Return to lobby accepted.");
 
             ReturnToLobbyAccepted?.Invoke();
+        }
+        public bool TryGetSelectedMapId(out MapId mapId)
+        {
+            mapId = MapId.Winter;
+
+            if (currentRoomState == null)
+                return false;
+
+            mapId = currentRoomState.SelectedMapId;
+            return true;
         }
     }
 }

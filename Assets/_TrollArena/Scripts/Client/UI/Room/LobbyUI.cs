@@ -35,15 +35,28 @@ namespace TrollArena.Client.UI.Room
         [SerializeField] private GameObject ffaSelectedVisual;
         [SerializeField] private GameObject team2V2SelectedVisual;
 
+        [Header("Change Map")]
+        [SerializeField] private GameObject changeMapCanvas;
+
+        [SerializeField] private Button currentMapButton;
+        [SerializeField] private Image currentMapImage;
+
+        [SerializeField] private Sprite winterMapSprite;
+        [SerializeField] private Sprite arenaMapSprite;
+        [SerializeField] private Button winterMapButton;
+        [SerializeField] private Button arenaMapButton;
+        [SerializeField] private Button cancelMapButton;
+
+
         [SerializeField] private CanvasGroup lobbyCanvasGroup;
 
         private GameMode selectedGameMode;
-
         private RoomClientController roomClientController;
 
         private void OnEnable()
         {
             changeGameModeCanvas.SetActive(false);
+            changeMapCanvas.SetActive(false);
             if (RoomClientController.Instance == null) return;
             roomClientController = RoomClientController.Instance;
             AudioManager.Instance?.PlayLobbyMusic();
@@ -63,6 +76,10 @@ namespace TrollArena.Client.UI.Room
             ffaModeButton.onClick.AddListener(SelectFFA);
             team2V2ModeButton.onClick.AddListener(Select2V2);
             leaveButton.onClick.AddListener(HandleLeaveClicked);
+            currentMapButton.onClick.AddListener(HandleOpenChangeMap);
+            winterMapButton.onClick.AddListener(SelectWinterMap);
+            arenaMapButton.onClick.AddListener(SelectArenaMap);
+            cancelMapButton.onClick.AddListener(HandleCancelChangeMap);
         }
 
         private void OnDisable()
@@ -81,6 +98,10 @@ namespace TrollArena.Client.UI.Room
             team2V2ModeButton.onClick.RemoveListener(Select2V2);
             readyButton.onClick.RemoveListener(HandleReadyClicked);
             leaveButton.onClick.RemoveListener(HandleLeaveClicked);
+            currentMapButton.onClick.RemoveListener(HandleOpenChangeMap);
+            winterMapButton.onClick.RemoveListener(SelectWinterMap);
+            arenaMapButton.onClick.RemoveListener(SelectArenaMap);
+            cancelMapButton.onClick.RemoveListener(HandleCancelChangeMap);
         }
 
         private void HandleRoomStateChanged(
@@ -99,6 +120,13 @@ namespace TrollArena.Client.UI.Room
             if (!roomClientController.TryGetLocalClientId(out ulong localClientId)) return;
             bool isHost = localClientId == snapshot.HostClientId;
             bool roomIsLobby = snapshot.RoomState == RoomState.LOBBY;
+            currentMapImage.sprite = snapshot.SelectedMapId switch
+            {
+                MapId.Winter => winterMapSprite,
+                MapId.Arena => arenaMapSprite,
+                _ => winterMapSprite
+            };
+            currentMapButton.interactable = isHost && roomIsLobby;
             changeMode.gameObject.SetActive(isHost);
             startButton.gameObject.SetActive(isHost);
             readyButton.gameObject.SetActive(!isHost);
@@ -242,5 +270,74 @@ namespace TrollArena.Client.UI.Room
             ffaSelectedVisual.SetActive(false);
             team2V2SelectedVisual.SetActive(true);
         }
+
+
+        private void HandleOpenChangeMap()
+        {
+            if (roomClientController == null)
+                return;
+
+            RoomStateSnapshot snapshot =
+                roomClientController.CurrentRoomState;
+
+            if (snapshot == null ||
+                snapshot.RoomState != RoomState.LOBBY)
+                return;
+
+            if (!roomClientController.TryGetLocalClientId(
+                out ulong localClientId))
+                return;
+
+            if (snapshot.HostClientId != localClientId)
+                return;
+
+            AudioManager.Instance?.PlayButtonClick();
+
+            changeMapCanvas.SetActive(true);
+            SetLobbyInteraction(false);
+        }
+
+        private void SelectWinterMap()
+        {
+            ChangeMapImmediately(MapId.Winter);
+        }
+
+        private void SelectArenaMap()
+        {
+            ChangeMapImmediately(MapId.Arena);
+        }
+
+        private void ChangeMapImmediately(MapId mapId)
+        {
+            if (roomClientController == null)
+                return;
+
+            AudioManager.Instance?.PlayButtonClick();
+            roomClientController.ChangeMap(mapId);
+
+            CloseChangeMap();
+        }
+
+        private void HandleCancelChangeMap()
+        {
+            AudioManager.Instance?.PlayButtonClick();
+            CloseChangeMap();
+        }
+
+        private void CloseChangeMap()
+        {
+            changeMapCanvas.SetActive(false);
+            SetLobbyInteraction(true);
+        }
+        private void SetLobbyInteraction(bool enabled)
+        {
+            if (lobbyCanvasGroup == null)
+                return;
+
+            lobbyCanvasGroup.interactable = enabled;
+            lobbyCanvasGroup.blocksRaycasts = enabled;
+            lobbyCanvasGroup.alpha = enabled ? 1f : 0.5f;
+        }
+
     }
 }
