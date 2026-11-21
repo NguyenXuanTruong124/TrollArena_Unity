@@ -28,6 +28,8 @@ namespace TrollArena.Client.Auth
         public bool IsResettingPassword { get; private set; }
         public bool IsLoadingProfile { get; private set; }
         public bool IsUpdatingProfile { get; private set; }
+        public bool IsRefreshingToken { get; private set; }
+        private Coroutine autoRefreshCoroutine;
 
         // Login events
         public event Action<UserData> OnLoginSuccess;
@@ -153,6 +155,12 @@ namespace TrollArena.Client.Auth
             Debug.Log(
                 $"[AUTH] Login successful: {CurrentUser.username}"
             );
+
+            if (autoRefreshCoroutine != null)
+            {
+                StopCoroutine(autoRefreshCoroutine);
+            }
+            autoRefreshCoroutine = StartCoroutine(AutoRefreshLoop());
 
             OnLoginSuccess?.Invoke(CurrentUser);
         }
@@ -538,11 +546,15 @@ namespace TrollArena.Client.Auth
                     IsUpdatingProfile = false;
                     if (response.user != null)
                     {
-                        // Giữ lại wallet nếu response cập nhật không chứa wallet
-                        if (response.user.wallets == null && response.user.wallet == null && CurrentUser != null)
+                        // Giữ lại wallet nếu response cập nhật không chứa wallet hoặc trả về 0 trong khi CurrentUser đang có tiền
+                        var oldWallet = CurrentUser?.ActiveWallet;
+                        bool responseHasWallet = (response.user.wallet != null && (response.user.wallet.coins > 0 || response.user.wallet.gems > 0)) ||
+                                                 (response.user.wallets != null && (response.user.wallets.coins > 0 || response.user.wallets.gems > 0));
+
+                        if (!responseHasWallet && oldWallet != null && (oldWallet.coins > 0 || oldWallet.gems > 0))
                         {
-                            response.user.wallets = CurrentUser.wallets;
-                            response.user.wallet = CurrentUser.wallet;
+                            response.user.wallets = oldWallet;
+                            response.user.wallet = oldWallet;
                         }
 
                         CurrentUser = response.user;
@@ -562,12 +574,72 @@ namespace TrollArena.Client.Auth
 
         public void ClearSession()
         {
+            if (autoRefreshCoroutine != null)
+            {
+                StopCoroutine(autoRefreshCoroutine);
+                autoRefreshCoroutine = null;
+            }
+
             CurrentUser = null;
             AccessToken = null;
             RefreshToken = null;
 
             OnLogout?.Invoke();
         }
+
+        #region Refresh Token
+        public void TryRefreshToken(Action onDone = null, Action<string> onFailed = null)
+        {
+            if (IsRefreshingToken || string.IsNullOrEmpty(RefreshToken))
+            {
+                onFailed?.Invoke("Không có RefreshToken hoặc đang trong tiến trình làm mới.");
+                return;
+            }
+
+            StartCoroutine(RefreshTokenRoutine(onDone, onFailed));
+        }
+
+        private IEnumerator RefreshTokenRoutine(Action onDone, Action<string> onFailed)
+        {
+            IsRefreshingToken = true;
+
+            yield return authApiClient.RefreshToken(
+                RefreshToken,
+                response =>
+                {
+                    AccessToken = response.accessToken;
+                    if (!string.IsNullOrEmpty(response.refreshToken))
+                    {
+                        RefreshToken = response.refreshToken;
+                    }
+                    Debug.Log("[AUTH] ✅ Làm mới AccessToken thành công!");
+                    IsRefreshingToken = false;
+                    onDone?.Invoke();
+                },
+                error =>
+                {
+                    Debug.LogWarning($"[AUTH] ❌ Làm mới AccessToken thất bại: {error}");
+                    IsRefreshingToken = false;
+                    onFailed?.Invoke(error);
+                }
+            );
+        }
+
+        private IEnumerator AutoRefreshLoop()
+        {
+            while (IsLoggedIn)
+            {
+                // AccessToken có hạn 60 phút trên Backend -> Cứ 25 phút (1500s) tự động làm mới ngầm một lần
+                yield return new WaitForSecondsRealtime(25 * 60f);
+
+                if (IsLoggedIn && !string.IsNullOrEmpty(RefreshToken))
+                {
+                    Debug.Log("[AUTH] Đang tự động làm mới token ngầm theo chu kỳ 25 phút...");
+                    TryRefreshToken();
+                }
+            }
+        }
+        #endregion
     
         #region SSO
         public void RequestSsoTicket(Action<string> onSuccess, Action<string> onError)

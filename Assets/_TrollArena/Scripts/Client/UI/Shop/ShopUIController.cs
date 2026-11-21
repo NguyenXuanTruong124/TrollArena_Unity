@@ -107,6 +107,7 @@ namespace TrollArena.Client.UI.Shop
         private ShopItemSlotUI currentlySelectedSlot;
         private HashSet<string> ownedItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private Dictionary<string, ShopBackendItem> backendItemsMap = new Dictionary<string, ShopBackendItem>(StringComparer.OrdinalIgnoreCase);
+        private bool isBackendLoaded = false;
 
         // Events
         public event Action<ShopItemData> OnPurchaseRequested;
@@ -220,10 +221,32 @@ namespace TrollArena.Client.UI.Shop
                 AuthManager.Instance.OnProfileUpdated += HandleProfileUpdated;
             }
 
+            // ⚡ 1. NẠP NGAY DỮ LIỆU TỪ RAM (0ms tức thì, không bắt người chơi chờ mạng)
+            if (ShopApiClient.IsShopItemsLoaded)
+            {
+                backendItemsMap.Clear();
+                foreach (var pair in ShopApiClient.CachedShopItemsMap)
+                {
+                    backendItemsMap[pair.Key] = pair.Value;
+                }
+                isBackendLoaded = true;
+            }
+
+            if (ShopApiClient.IsInventoryLoaded)
+            {
+                ownedItemIds.Clear();
+                ownedItemIds.Add("reiny_default");
+                foreach (var id in ShopApiClient.CachedOwnedItemIds)
+                {
+                    ownedItemIds.Add(id);
+                }
+            }
+
             UpdateCategoryTabVisuals();
             UpdateUserCurrencies();
-            RefreshShopView();
+            RefreshShopView(); // Render ngay lập tức frame đầu tiên!
 
+            // ⚡ 2. CHẠY NGẦM RE-VALIDATION (Tải ngầm đồng bộ tiếp từ server nếu có thay đổi)
             if (ApiClient != null)
             {
                 // Tải thông tin danh mục, giá tiền và loại tiền (Coins/Gems) thực tế từ Backend
@@ -239,6 +262,7 @@ namespace TrollArena.Client.UI.Shop
                                 if (!string.IsNullOrEmpty(item.id)) backendItemsMap[item.id] = item;
                             }
                         }
+                        isBackendLoaded = true;
                         RefreshShopView();
                     },
                     err =>
@@ -441,16 +465,40 @@ namespace TrollArena.Client.UI.Shop
 
             if (catalog != null)
             {
-                items = catalog.GetItemsByCategory(currentCategory);
-                foreach (var itm in items)
+                var catalogItems = catalog.GetItemsByCategory(currentCategory);
+                foreach (var itm in catalogItems)
                 {
-                    if (itm != null && backendItemsMap.TryGetValue(itm.ItemId, out var beItem))
+                    if (itm == null) continue;
+
+                    // Nếu backend đã tải dữ liệu, chỉ hiển thị vật phẩm đang bán (is_active)
+                    if (isBackendLoaded)
+                    {
+                        if (!backendItemsMap.TryGetValue(itm.ItemId, out var beItem) &&
+                            !backendItemsMap.TryGetValue(itm.DisplayName, out beItem))
+                        {
+                            // Backend đã ẩn hoặc không có vật phẩm này trong Shop
+                            continue;
+                        }
+
+                        if (!beItem.is_active)
+                        {
+                            continue;
+                        }
+
+                        var curr = string.Equals(beItem.currency_type, "gems", StringComparison.OrdinalIgnoreCase)
+                            ? ShopCurrencyType.Gems
+                            : ShopCurrencyType.Coins;
+                        itm.UpdatePriceAndCurrency(beItem.price, curr);
+                    }
+                    else if (backendItemsMap.TryGetValue(itm.ItemId, out var beItem))
                     {
                         var curr = string.Equals(beItem.currency_type, "gems", StringComparison.OrdinalIgnoreCase)
                             ? ShopCurrencyType.Gems
                             : ShopCurrencyType.Coins;
                         itm.UpdatePriceAndCurrency(beItem.price, curr);
                     }
+
+                    items.Add(itm);
                 }
             }
             else if (reinySkinCatalog != null && currentCategory == ShopItemCategory.Character)
@@ -459,12 +507,31 @@ namespace TrollArena.Client.UI.Shop
                 foreach (var skin in reinySkinCatalog.Skins)
                 {
                     if (skin == null) continue;
-                    var item = ScriptableObject.CreateInstance<ShopItemData>();
 
                     int price = 0;
                     ShopCurrencyType currency = ShopCurrencyType.Coins;
 
-                    if (backendItemsMap.TryGetValue(skin.SkinId, out var beItem))
+                    if (isBackendLoaded)
+                    {
+                        // Khi đã kết nối Backend thành công: Chỉ hiển thị những skin đang được kích hoạt bán (is_active == true)
+                        if (!backendItemsMap.TryGetValue(skin.SkinId, out var beItem) &&
+                            !backendItemsMap.TryGetValue(skin.DisplayName, out beItem))
+                        {
+                            // Skin này không có trong Shop Backend hoặc đã bị Quản trị viên ẩn đi (is_active = false)
+                            continue;
+                        }
+
+                        if (!beItem.is_active)
+                        {
+                            continue;
+                        }
+
+                        price = beItem.price;
+                        currency = string.Equals(beItem.currency_type, "gems", StringComparison.OrdinalIgnoreCase)
+                            ? ShopCurrencyType.Gems
+                            : ShopCurrencyType.Coins;
+                    }
+                    else if (backendItemsMap.TryGetValue(skin.SkinId, out var beItem))
                     {
                         price = beItem.price;
                         currency = string.Equals(beItem.currency_type, "gems", StringComparison.OrdinalIgnoreCase)
@@ -473,7 +540,7 @@ namespace TrollArena.Client.UI.Shop
                     }
                     else
                     {
-                        // Fallback khớp chính xác cấu hình Database Backend
+                        // Fallback chỉ dùng khi hoàn toàn offline (chưa kết nối Backend)
                         switch (skin.SkinId)
                         {
                             case "reiny_forest":
@@ -495,6 +562,7 @@ namespace TrollArena.Client.UI.Shop
                         }
                     }
 
+                    var item = ScriptableObject.CreateInstance<ShopItemData>();
                     item.InitializeFromSkin(skin, price, currency);
                     items.Add(item);
                 }
@@ -508,6 +576,12 @@ namespace TrollArena.Client.UI.Shop
 
             // Tái sử dụng hoặc sinh slot mới
             int count = items.Count;
+            if (count == 0)
+            {
+                currentlySelectedSlot = null;
+                if (actionButton != null) actionButton.gameObject.SetActive(false);
+                if (previewItemNameText != null) previewItemNameText.text = "";
+            }
             for (int i = 0; i < count; i++)
             {
                 ShopItemSlotUI slot;

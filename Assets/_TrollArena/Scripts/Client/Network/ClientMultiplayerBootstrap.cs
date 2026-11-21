@@ -195,7 +195,9 @@ namespace TrollArena.Client.Network
 
                 if (!string.IsNullOrEmpty(user.avatar))
                 {
-                    activeAvatarId = user.avatar;
+                    activeAvatarId = (!string.IsNullOrEmpty(user.equippedSkin) && user.equippedSkin != "reiny_default")
+                        ? user.equippedSkin
+                        : user.avatar;
                 }
             }
 

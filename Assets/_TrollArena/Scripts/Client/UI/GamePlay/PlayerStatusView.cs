@@ -1,3 +1,4 @@
+using TrollArena.Client.Player;
 using TrollArena.Shared.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,6 +14,31 @@ namespace TrollArena.Client.UI.GamePlay
 
         private NetworkPlayerHealth networkPlayerHealth;
         private NetworkPlayerStamina networkPlayerStamina;
+
+        private void Start()
+        {
+            TryBindToLocalPlayer();
+        }
+
+        private void OnEnable()
+        {
+            TryBindToLocalPlayer();
+        }
+
+        public void TryBindToLocalPlayer()
+        {
+            if (networkPlayerHealth != null && networkPlayerStamina != null)
+                return;
+
+            ClientPlayerSetup localPlayer = LocalPlayerProvider.LocalPlayer;
+            if (localPlayer != null)
+            {
+                Bind(
+                    localPlayer.GetComponent<NetworkPlayerHealth>(),
+                    localPlayer.GetComponent<NetworkPlayerStamina>()
+                );
+            }
+        }
 
         public void Bind(
             NetworkPlayerHealth health,
