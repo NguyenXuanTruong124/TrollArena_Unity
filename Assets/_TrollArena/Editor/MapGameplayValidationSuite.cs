@@ -415,22 +415,31 @@ namespace TrollArena.Editor.MapIntegration
 
         private static void RenderToPng(Camera cam, Vector3 pos, Vector3 target, string outputPath)
         {
-            cam.transform.position = pos;
-            cam.transform.LookAt(target);
-            int w = 1280, h = 720;
-            RenderTexture rt = new RenderTexture(w, h, 24);
-            cam.targetTexture = rt;
-            cam.Render();
-            RenderTexture.active = rt;
-            Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
-            tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-            tex.Apply();
-            File.WriteAllBytes(outputPath, tex.EncodeToPNG());
-            cam.targetTexture = null;
-            RenderTexture.active = null;
-            UnityEngine.Object.DestroyImmediate(rt);
-            UnityEngine.Object.DestroyImmediate(tex);
-            Debug.Log($"[MapGameplayValidationSuite] Saved GPU screenshot: {outputPath}");
+            bool prevAsync = ShaderUtil.allowAsyncCompilation;
+            ShaderUtil.allowAsyncCompilation = false;
+            try
+            {
+                cam.transform.position = pos;
+                cam.transform.LookAt(target);
+                int w = 1280, h = 720;
+                RenderTexture rt = new RenderTexture(w, h, 24);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                Texture2D tex = new Texture2D(w, h, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes(outputPath, tex.EncodeToPNG());
+                cam.targetTexture = null;
+                RenderTexture.active = null;
+                UnityEngine.Object.DestroyImmediate(rt);
+                UnityEngine.Object.DestroyImmediate(tex);
+                Debug.Log($"[MapGameplayValidationSuite] Saved GPU screenshot: {outputPath}");
+            }
+            finally
+            {
+                ShaderUtil.allowAsyncCompilation = prevAsync;
+            }
         }
 
         private static void WriteReport(List<CheckResult> results)
