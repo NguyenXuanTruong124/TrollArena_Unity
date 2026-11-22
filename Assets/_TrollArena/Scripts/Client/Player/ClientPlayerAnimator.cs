@@ -341,6 +341,12 @@ namespace TrollArena.Client.Player
             animator.SetTrigger(ThrowBombHash);
         }
 
+        public void CancelBombThrow()
+        {
+            if (animator != null) animator.ResetTrigger(ThrowBombHash);
+            OnBombThrowFinished();
+        }
+
         public void OnBombRelease()
         {
             if (!isThrowingBomb || bombReleaseTriggered)

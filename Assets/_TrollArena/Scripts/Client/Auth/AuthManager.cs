@@ -1,0 +1,670 @@
+using System;
+using System.Collections;
+using UnityEngine;
+
+namespace TrollArena.Client.Auth
+{
+    public class AuthManager : MonoBehaviour
+    {
+        public static AuthManager Instance { get; private set; }
+
+        [Header("Dependencies")]
+        [SerializeField] private AuthApiClient authApiClient;
+        public AuthApiClient ApiClient => authApiClient;
+
+        public UserData CurrentUser { get; private set; }
+        public string AccessToken { get; private set; }
+        public string RefreshToken { get; private set; }
+
+        public bool IsLoggedIn =>
+            CurrentUser != null &&
+            !string.IsNullOrEmpty(AccessToken);
+
+        public bool IsLoggingIn { get; private set; }
+        public bool IsRegistering { get; private set; }
+        public bool IsVerifyingOtp { get; private set; }
+        public bool IsResendingOtp { get; private set; }
+        public bool IsRequestingPasswordReset { get; private set; }
+        public bool IsResettingPassword { get; private set; }
+        public bool IsLoadingProfile { get; private set; }
+        public bool IsUpdatingProfile { get; private set; }
+        public bool IsRefreshingToken { get; private set; }
+        private Coroutine autoRefreshCoroutine;
+
+        // Login events
+        public event Action<UserData> OnLoginSuccess;
+        public event Action<string> OnLoginFailed;
+        public event Action OnLogout;
+
+        // Profile events
+        public event Action<UserData> OnProfileLoaded;
+        public event Action<string> OnProfileLoadFailed;
+        public event Action<UserData> OnProfileUpdated;
+        public event Action<string> OnProfileUpdateFailed;
+
+        // Register events
+        public event Action<RegisterResponse> OnRegisterSuccess;
+        public event Action<string> OnRegisterFailed;
+
+        // Verify OTP events
+        public event Action<VerifyOtpResponse> OnVerifyOtpSuccess;
+        public event Action<string> OnVerifyOtpFailed;
+
+        // Resend OTP events
+        public event Action<ResendOtpResponse> OnResendOtpSuccess;
+        public event Action<string> OnResendOtpFailed;
+
+        // Password Reset events
+        public event Action<RequestPasswordResetResponse> OnRequestPasswordResetSuccess;
+        public event Action<string> OnRequestPasswordResetFailed;
+        public event Action<ResetPasswordResponse> OnResetPasswordSuccess;
+        public event Action<string> OnResetPasswordFailed;
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+
+            Instance = this;
+
+            DontDestroyOnLoad(gameObject);
+
+            if (authApiClient == null)
+                authApiClient = GetComponent<AuthApiClient>();
+        }
+
+        private float lastFocusRefreshTime = 0f;
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (hasFocus && IsLoggedIn && !string.IsNullOrEmpty(AccessToken))
+            {
+                // Khi người chơi quay lại cửa sổ game (từ trình duyệt nạp tiền, v.v.)
+                // Tự động tải lại hồ sơ để cập nhật số dư Gems / Coins mới nhất
+                if (Time.unscaledTime - lastFocusRefreshTime > 2f)
+                {
+                    lastFocusRefreshTime = Time.unscaledTime;
+                    Debug.Log("[AUTH] Game được focus trở lại, tự động cập nhật số dư ví...");
+                    LoadMyProfile();
+                }
+            }
+        }
+
+
+        #region Login
+        public void Login(string username, string password)
+        {
+            if (IsLoggingIn)
+                return;
+
+            username = username?.Trim();
+
+            if (string.IsNullOrWhiteSpace(username) ||
+                string.IsNullOrEmpty(password))
+            {
+                OnLoginFailed?.Invoke(
+                    "Vui lòng nhập tài khoản và mật khẩu."
+                );
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnLoginFailed?.Invoke(
+                    "AuthApiClient chưa được cấu hình."
+                );
+                return;
+            }
+
+            StartCoroutine(LoginRoutine(username, password));
+        }
+
+        private IEnumerator LoginRoutine(
+            string username,
+            string password)
+        {
+            IsLoggingIn = true;
+
+            yield return authApiClient.Login(
+                username,
+                password,
+                HandleLoginSuccess,
+                HandleLoginError
+            );
+
+            IsLoggingIn = false;
+        }
+
+        private void HandleLoginSuccess(LoginResponse response)
+        {
+            if (response == null ||
+                response.user == null ||
+                string.IsNullOrEmpty(response.accessToken))
+            {
+                HandleLoginError("Dữ liệu đăng nhập không hợp lệ.");
+                return;
+            }
+
+            CurrentUser = response.user;
+            AccessToken = response.accessToken;
+            RefreshToken = response.refreshToken;
+
+            Debug.Log(
+                $"[AUTH] Login successful: {CurrentUser.username}"
+            );
+
+            if (autoRefreshCoroutine != null)
+            {
+                StopCoroutine(autoRefreshCoroutine);
+            }
+            autoRefreshCoroutine = StartCoroutine(AutoRefreshLoop());
+
+            OnLoginSuccess?.Invoke(CurrentUser);
+        }
+
+        private void HandleLoginError(string error)
+        {
+            Debug.LogWarning($"[AUTH] Login failed: {error}");
+
+            OnLoginFailed?.Invoke(error);
+        }
+        #endregion
+
+        #region Register
+        public void Register(string username, string email, string password, string displayName)
+        {
+            if (IsRegistering)
+                return;
+
+            username = username?.Trim();
+            email = email?.Trim();
+            displayName = displayName?.Trim();
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                OnRegisterFailed?.Invoke("Vui lòng nhập tên tài khoản (Username).");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains("@"))
+            {
+                OnRegisterFailed?.Invoke("Vui lòng nhập địa chỉ email hợp lệ.");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(password) || password.Length < 6)
+            {
+                OnRegisterFailed?.Invoke("Mật khẩu phải có tối thiểu 6 ký tự.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(displayName))
+            {
+                displayName = username;
+            }
+
+            if (authApiClient == null)
+            {
+                OnRegisterFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(RegisterRoutine(new RegisterRequest
+            {
+                username = username,
+                email = email,
+                password = password,
+                displayName = displayName
+            }));
+        }
+
+        private IEnumerator RegisterRoutine(RegisterRequest data)
+        {
+            IsRegistering = true;
+
+            yield return authApiClient.Register(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] Register OTP sent to: {res.email}");
+                    OnRegisterSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Register failed: {err}");
+                    OnRegisterFailed?.Invoke(err);
+                }
+            );
+
+            IsRegistering = false;
+        }
+        #endregion
+
+        #region Verify OTP
+        public void VerifyOtp(string email, string otp)
+        {
+            if (IsVerifyingOtp)
+                return;
+
+            email = email?.Trim();
+            otp = otp?.Trim();
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                OnVerifyOtpFailed?.Invoke("Thiếu địa chỉ email xác thực.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
+            {
+                OnVerifyOtpFailed?.Invoke("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnVerifyOtpFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(VerifyOtpRoutine(new VerifyOtpRequest
+            {
+                email = email,
+                otp = otp
+            }));
+        }
+
+        private IEnumerator VerifyOtpRoutine(VerifyOtpRequest data)
+        {
+            IsVerifyingOtp = true;
+
+            yield return authApiClient.VerifyOtp(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] OTP Verified successfully for: {res.user?.username}");
+                    OnVerifyOtpSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Verify OTP failed: {err}");
+                    OnVerifyOtpFailed?.Invoke(err);
+                }
+            );
+
+            IsVerifyingOtp = false;
+        }
+        #endregion
+
+        #region Resend OTP
+        public void ResendOtp(string email, string type = "register")
+        {
+            if (IsResendingOtp)
+                return;
+
+            email = email?.Trim();
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                OnResendOtpFailed?.Invoke("Thiếu địa chỉ email để gửi lại mã.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnResendOtpFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(ResendOtpRoutine(new ResendOtpRequest
+            {
+                email = email,
+                type = type
+            }));
+        }
+
+        private IEnumerator ResendOtpRoutine(ResendOtpRequest data)
+        {
+            IsResendingOtp = true;
+
+            yield return authApiClient.ResendOtp(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] Resent OTP successfully: {res.message}");
+                    OnResendOtpSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Resend OTP failed: {err}");
+                    OnResendOtpFailed?.Invoke(err);
+                }
+            );
+
+            IsResendingOtp = false;
+        }
+        #endregion
+
+        #region Password Reset
+        public void RequestPasswordReset(string email)
+        {
+            if (IsRequestingPasswordReset)
+                return;
+
+            email = email?.Trim();
+
+            if (string.IsNullOrWhiteSpace(email) || !email.Contains("@") || !email.Contains("."))
+            {
+                OnRequestPasswordResetFailed?.Invoke("Vui lòng nhập địa chỉ email hợp lệ.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnRequestPasswordResetFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(RequestPasswordResetRoutine(new RequestPasswordResetRequest
+            {
+                email = email
+            }));
+        }
+
+        private IEnumerator RequestPasswordResetRoutine(RequestPasswordResetRequest data)
+        {
+            IsRequestingPasswordReset = true;
+
+            yield return authApiClient.RequestPasswordReset(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] Password reset OTP sent to: {res.email}");
+                    OnRequestPasswordResetSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Request password reset failed: {err}");
+                    OnRequestPasswordResetFailed?.Invoke(err);
+                }
+            );
+
+            IsRequestingPasswordReset = false;
+        }
+
+        public void ResetPassword(string email, string otp, string newPassword)
+        {
+            if (IsResettingPassword)
+                return;
+
+            email = email?.Trim();
+            otp = otp?.Trim();
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                OnResetPasswordFailed?.Invoke("Thiếu địa chỉ email khôi phục.");
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
+            {
+                OnResetPasswordFailed?.Invoke("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 6)
+            {
+                OnResetPasswordFailed?.Invoke("Mật khẩu mới phải có tối thiểu 6 ký tự.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnResetPasswordFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(ResetPasswordRoutine(new ResetPasswordRequest
+            {
+                email = email,
+                otp = otp,
+                newPassword = newPassword
+            }));
+        }
+
+        private IEnumerator ResetPasswordRoutine(ResetPasswordRequest data)
+        {
+            IsResettingPassword = true;
+
+            yield return authApiClient.ResetPassword(
+                data,
+                res =>
+                {
+                    Debug.Log($"[AUTH] Reset password success: {res.message}");
+                    OnResetPasswordSuccess?.Invoke(res);
+                },
+                err =>
+                {
+                    Debug.LogWarning($"[AUTH] Reset password failed: {err}");
+                    OnResetPasswordFailed?.Invoke(err);
+                }
+            );
+
+            IsResettingPassword = false;
+        }
+        #endregion
+
+        #region Profile Management
+        public void LoadMyProfile()
+        {
+            if (IsLoadingProfile)
+                return;
+
+            if (string.IsNullOrEmpty(AccessToken))
+            {
+                OnProfileLoadFailed?.Invoke("Chưa đăng nhập.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnProfileLoadFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(LoadMyProfileRoutine());
+        }
+
+        private IEnumerator LoadMyProfileRoutine()
+        {
+            IsLoadingProfile = true;
+
+            yield return authApiClient.GetMyProfile(
+                AccessToken,
+                responseUser =>
+                {
+                    IsLoadingProfile = false;
+                    CurrentUser = responseUser;
+                    Debug.Log($"[AUTH] Profile loaded for: {CurrentUser.username} (Gems: {CurrentUser.ActiveWallet?.gems}, Coins: {CurrentUser.ActiveWallet?.coins})");
+                    OnProfileLoaded?.Invoke(CurrentUser);
+                },
+                error =>
+                {
+                    IsLoadingProfile = false;
+                    Debug.LogWarning($"[AUTH] Load profile failed: {error}");
+                    OnProfileLoadFailed?.Invoke(error);
+                }
+            );
+        }
+
+        public void UpdateProfile(string displayName, string email, string avatar)
+        {
+            if (IsUpdatingProfile)
+                return;
+
+            if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id))
+            {
+                OnProfileUpdateFailed?.Invoke("Không tìm thấy thông tin tài khoản.");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(AccessToken))
+            {
+                OnProfileUpdateFailed?.Invoke("Chưa đăng nhập.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                OnProfileUpdateFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(UpdateProfileRoutine(displayName, email, avatar));
+        }
+
+        private IEnumerator UpdateProfileRoutine(string displayName, string email, string avatar)
+        {
+            IsUpdatingProfile = true;
+
+            var requestData = new UpdateProfileRequest
+            {
+                displayName = displayName,
+                email = email,
+                avatar = avatar
+            };
+
+            yield return authApiClient.UpdateProfile(
+                CurrentUser.id,
+                AccessToken,
+                requestData,
+                response =>
+                {
+                    IsUpdatingProfile = false;
+                    if (response.user != null)
+                    {
+                        // Giữ lại wallet nếu response cập nhật không chứa wallet hoặc trả về 0 trong khi CurrentUser đang có tiền
+                        var oldWallet = CurrentUser?.ActiveWallet;
+                        bool responseHasWallet = (response.user.wallet != null && (response.user.wallet.coins > 0 || response.user.wallet.gems > 0)) ||
+                                                 (response.user.wallets != null && (response.user.wallets.coins > 0 || response.user.wallets.gems > 0));
+
+                        if (!responseHasWallet && oldWallet != null && (oldWallet.coins > 0 || oldWallet.gems > 0))
+                        {
+                            response.user.wallets = oldWallet;
+                            response.user.wallet = oldWallet;
+                        }
+
+                        CurrentUser = response.user;
+                    }
+                    Debug.Log($"[AUTH] Profile updated: {response.message}");
+                    OnProfileUpdated?.Invoke(CurrentUser);
+                },
+                error =>
+                {
+                    IsUpdatingProfile = false;
+                    Debug.LogWarning($"[AUTH] Update profile failed: {error}");
+                    OnProfileUpdateFailed?.Invoke(error);
+                }
+            );
+        }
+        #endregion
+
+        public void ClearSession()
+        {
+            if (autoRefreshCoroutine != null)
+            {
+                StopCoroutine(autoRefreshCoroutine);
+                autoRefreshCoroutine = null;
+            }
+
+            CurrentUser = null;
+            AccessToken = null;
+            RefreshToken = null;
+
+            OnLogout?.Invoke();
+        }
+
+        #region Refresh Token
+        public void TryRefreshToken(Action onDone = null, Action<string> onFailed = null)
+        {
+            if (IsRefreshingToken || string.IsNullOrEmpty(RefreshToken))
+            {
+                onFailed?.Invoke("Không có RefreshToken hoặc đang trong tiến trình làm mới.");
+                return;
+            }
+
+            StartCoroutine(RefreshTokenRoutine(onDone, onFailed));
+        }
+
+        private IEnumerator RefreshTokenRoutine(Action onDone, Action<string> onFailed)
+        {
+            IsRefreshingToken = true;
+
+            yield return authApiClient.RefreshToken(
+                RefreshToken,
+                response =>
+                {
+                    AccessToken = response.accessToken;
+                    if (!string.IsNullOrEmpty(response.refreshToken))
+                    {
+                        RefreshToken = response.refreshToken;
+                    }
+                    Debug.Log("[AUTH] ✅ Làm mới AccessToken thành công!");
+                    IsRefreshingToken = false;
+                    onDone?.Invoke();
+                },
+                error =>
+                {
+                    Debug.LogWarning($"[AUTH] ❌ Làm mới AccessToken thất bại: {error}");
+                    IsRefreshingToken = false;
+                    onFailed?.Invoke(error);
+                }
+            );
+        }
+
+        private IEnumerator AutoRefreshLoop()
+        {
+            while (IsLoggedIn)
+            {
+                // AccessToken có hạn 60 phút trên Backend -> Cứ 25 phút (1500s) tự động làm mới ngầm một lần
+                yield return new WaitForSecondsRealtime(25 * 60f);
+
+                if (IsLoggedIn && !string.IsNullOrEmpty(RefreshToken))
+                {
+                    Debug.Log("[AUTH] Đang tự động làm mới token ngầm theo chu kỳ 25 phút...");
+                    TryRefreshToken();
+                }
+            }
+        }
+        #endregion
+    
+        #region SSO
+        public void RequestSsoTicket(Action<string> onSuccess, Action<string> onError)
+        {
+            if (!IsLoggedIn || string.IsNullOrEmpty(AccessToken))
+            {
+                onError?.Invoke("Bạn chưa đăng nhập.");
+                return;
+            }
+
+            if (authApiClient == null)
+            {
+                onError?.Invoke("AuthApiClient chưa được cấu hình.");
+                return;
+            }
+
+            StartCoroutine(
+                authApiClient.CreateSsoTicket(
+                    AccessToken,
+                    response => onSuccess?.Invoke(response.ticket),
+                    error => onError?.Invoke(error)
+                )
+            );
+        }
+        #endregion
+
+    }
+}

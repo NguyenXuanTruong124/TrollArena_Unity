@@ -3926,59 +3926,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!1 &192900552530994157
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5105486164641013087}
-  - component: {fileID: 705963505844147598}
-  m_Layer: 0
-  m_Name: Region_EastRoute_Safe
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5105486164641013087
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 192900552530994157}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 38, y: 6, z: 48}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &705963505844147598
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 192900552530994157}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_EastRoute_Safe
-  regionType: 0
-  size: {x: 28, y: 18, z: 52}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 1
-  allowValuableGifts: 0
-  allowSpecialGift: 0
-  allowDroppedGifts: 1
-  notes: 
 --- !u!1 &195572581433524978
 GameObject:
   m_ObjectHideFlags: 0
@@ -62222,6 +62169,59 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1816431577600180385}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &833096049950744890
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5011318369243459877}
+  - component: {fileID: 206246357995297576}
+  m_Layer: 0
+  m_Name: Region_AscentA_Transit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5011318369243459877
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 833096049950744890}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -12, y: 16, z: 112}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &206246357995297576
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 833096049950744890}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_AscentA_Transit
+  regionType: 3
+  size: {x: 22, y: 18, z: 28}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 0
+  allowValuableGifts: 0
+  allowSpecialGift: 0
+  allowDroppedGifts: 1
+  notes: 
 --- !u!1 &837009763279838715
 GameObject:
   m_ObjectHideFlags: 0
@@ -63980,59 +63980,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &919251117080548491
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8443951216432533650}
-  - component: {fileID: 3946219730303996016}
-  m_Layer: 0
-  m_Name: Region_Village_Safe
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &8443951216432533650
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 919251117080548491}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2, z: -10}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3946219730303996016
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 919251117080548491}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_Village_Safe
-  regionType: 0
-  size: {x: 48, y: 14, z: 34}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 1
-  allowValuableGifts: 0
-  allowSpecialGift: 0
-  allowDroppedGifts: 1
-  notes: 
 --- !u!1 &921433683234422700
 GameObject:
   m_ObjectHideFlags: 0
@@ -80414,47 +80361,6 @@ CapsuleCollider:
   m_Height: 3.1079998
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &1587827338892244411
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7533163684119601570}
-  m_Layer: 0
-  m_Name: MapRegionVolumes
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7533163684119601570
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1587827338892244411}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 8443951216432533650}
-  - {fileID: 5973320485411380905}
-  - {fileID: 5105486164641013087}
-  - {fileID: 2350219738756128606}
-  - {fileID: 619278946036838159}
-  - {fileID: 923167702784620725}
-  - {fileID: 4043324000920793583}
-  - {fileID: 563016553397655420}
-  - {fileID: 4582990102393823410}
-  - {fileID: 6970042692693777144}
-  m_Father: {fileID: 5304607487808413412}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1596492041294479642
 GameObject:
   m_ObjectHideFlags: 0
@@ -113764,59 +113670,6 @@ Transform:
   - {fileID: 6847295229810436361}
   m_Father: {fileID: 2818627781900546008}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2620003908844598550
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 619278946036838159}
-  - component: {fileID: 6882242058145908179}
-  m_Layer: 0
-  m_Name: Region_MidLakeIce_HighRisk
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &619278946036838159
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2620003908844598550}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 18.86, y: 0.5, z: 65}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6882242058145908179
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2620003908844598550}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_MidLakeIce_HighRisk
-  regionType: 2
-  size: {x: 10, y: 4, z: 10}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 0
-  allowValuableGifts: 1
-  allowSpecialGift: 1
-  allowDroppedGifts: 0
-  notes: 
 --- !u!1 &2620933477981246387
 GameObject:
   m_ObjectHideFlags: 0
@@ -142988,6 +142841,59 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &3536676246202060461
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3201536247135353178}
+  - component: {fileID: 1003160226565791007}
+  m_Layer: 0
+  m_Name: Region_MidLakeIce_HighRisk
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3201536247135353178
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3536676246202060461}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 18.86, y: 0.5, z: 65}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1003160226565791007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3536676246202060461}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_MidLakeIce_HighRisk
+  regionType: 2
+  size: {x: 10, y: 4, z: 10}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 0
+  allowValuableGifts: 1
+  allowSpecialGift: 1
+  allowDroppedGifts: 0
+  notes: 
 --- !u!1 &3538699511047601994
 GameObject:
   m_ObjectHideFlags: 0
@@ -154966,59 +154872,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &3868538834162412332
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4582990102393823410}
-  - component: {fileID: 3298922690960816811}
-  m_Layer: 0
-  m_Name: Region_SummitDelivery_Contested
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4582990102393823410
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3868538834162412332}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14, y: 22, z: 128}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3298922690960816811
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3868538834162412332}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_SummitDelivery_Contested
-  regionType: 1
-  size: {x: 32, y: 18, z: 26}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 1
-  allowValuableGifts: 1
-  allowSpecialGift: 0
-  allowDroppedGifts: 1
-  notes: 
 --- !u!1 &3869668322324416587
 GameObject:
   m_ObjectHideFlags: 0
@@ -170520,7 +170373,7 @@ Transform:
   - {fileID: 6803571395190834500}
   - {fileID: 4094992975906270198}
   - {fileID: 4547190333241386601}
-  - {fileID: 7533163684119601570}
+  - {fileID: 2216119064036938015}
   m_Father: {fileID: 5502964509659516172}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &4376466524383032065
@@ -175282,6 +175135,59 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &4561217901305016289
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2548149237815689608}
+  - component: {fileID: 8117104965612570919}
+  m_Layer: 0
+  m_Name: Region_CaveSealed_NonPlayable
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2548149237815689608
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4561217901305016289}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -42, y: 6, z: 22}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8117104965612570919
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4561217901305016289}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_CaveSealed_NonPlayable
+  regionType: 4
+  size: {x: 16, y: 14, z: 16}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 0
+  allowValuableGifts: 0
+  allowSpecialGift: 0
+  allowDroppedGifts: 0
+  notes: 
 --- !u!1 &4564075410150870226
 GameObject:
   m_ObjectHideFlags: 0
@@ -203557,59 +203463,6 @@ Transform:
   - {fileID: 3607142507471048287}
   m_Father: {fileID: 8581009337426354008}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &5531318136508341571
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5973320485411380905}
-  - component: {fileID: 797254268461225452}
-  m_Layer: 0
-  m_Name: Region_WestWorkshop_Safe
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5973320485411380905
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5531318136508341571}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -34, y: 8, z: 52}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &797254268461225452
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5531318136508341571}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_WestWorkshop_Safe
-  regionType: 0
-  size: {x: 30, y: 18, z: 48}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 1
-  allowValuableGifts: 0
-  allowSpecialGift: 0
-  allowDroppedGifts: 1
-  notes: 
 --- !u!1 &5531586456894205742
 GameObject:
   m_ObjectHideFlags: 0
@@ -206861,6 +206714,59 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5715535463608224526
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 331152319366740736}
+  - component: {fileID: 7511123594614760815}
+  m_Layer: 0
+  m_Name: Region_WestWorkshop_Safe
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &331152319366740736
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5715535463608224526}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -34, y: 8, z: 52}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7511123594614760815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5715535463608224526}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_WestWorkshop_Safe
+  regionType: 0
+  size: {x: 30, y: 18, z: 48}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 1
+  allowValuableGifts: 0
+  allowSpecialGift: 0
+  allowDroppedGifts: 1
+  notes: 
 --- !u!1 &5721438208898606392
 GameObject:
   m_ObjectHideFlags: 0
@@ -211600,6 +211506,59 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &5993000784451310959
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7511982289556993123}
+  - component: {fileID: 1180301325255232067}
+  m_Layer: 0
+  m_Name: Region_AscentB_Transit
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7511982289556993123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5993000784451310959}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 28, y: 16, z: 112}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1180301325255232067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5993000784451310959}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_AscentB_Transit
+  regionType: 3
+  size: {x: 22, y: 18, z: 28}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 0
+  allowValuableGifts: 0
+  allowSpecialGift: 0
+  allowDroppedGifts: 1
+  notes: 
 --- !u!1 &5995370904307908059
 GameObject:
   m_ObjectHideFlags: 0
@@ -218402,6 +218361,59 @@ Transform:
   - {fileID: 4833848006396871096}
   m_Father: {fileID: 6135091662128298290}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &6091902964332469606
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6483767170235870797}
+  - component: {fileID: 1079869658674696111}
+  m_Layer: 0
+  m_Name: Region_SummitDelivery_Contested
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6483767170235870797
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6091902964332469606}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 14, y: 22, z: 128}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1079869658674696111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6091902964332469606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_SummitDelivery_Contested
+  regionType: 1
+  size: {x: 32, y: 18, z: 26}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 1
+  allowValuableGifts: 1
+  allowSpecialGift: 0
+  allowDroppedGifts: 1
+  notes: 
 --- !u!1 &6096294222152196249
 GameObject:
   m_ObjectHideFlags: 0
@@ -244889,6 +244901,59 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &6471559317293330156
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6706174822726897836}
+  - component: {fileID: 5432402574909544146}
+  m_Layer: 0
+  m_Name: Region_Village_Safe
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6706174822726897836
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6471559317293330156}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 2, z: -10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5432402574909544146
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6471559317293330156}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_Village_Safe
+  regionType: 0
+  size: {x: 48, y: 14, z: 34}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 1
+  allowValuableGifts: 0
+  allowSpecialGift: 0
+  allowDroppedGifts: 1
+  notes: 
 --- !u!1 &6476960494987507788
 GameObject:
   m_ObjectHideFlags: 0
@@ -247089,59 +247154,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &6551145165597286057
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 4043324000920793583}
-  - component: {fileID: 3093250254375889301}
-  m_Layer: 0
-  m_Name: Region_AscentA_Transit
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &4043324000920793583
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6551145165597286057}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -12, y: 16, z: 112}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3093250254375889301
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6551145165597286057}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_AscentA_Transit
-  regionType: 3
-  size: {x: 22, y: 18, z: 28}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 0
-  allowValuableGifts: 0
-  allowSpecialGift: 0
-  allowDroppedGifts: 1
-  notes: 
 --- !u!1 &6552941518975572744
 GameObject:
   m_ObjectHideFlags: 0
@@ -256157,6 +256169,59 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &6783636341709430576
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5751013411943582385}
+  - component: {fileID: 2428854702786617762}
+  m_Layer: 0
+  m_Name: Region_EastRoute_Safe
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5751013411943582385
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6783636341709430576}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 38, y: 6, z: 48}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2428854702786617762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6783636341709430576}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_EastRoute_Safe
+  regionType: 0
+  size: {x: 28, y: 18, z: 52}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 1
+  allowValuableGifts: 0
+  allowSpecialGift: 0
+  allowDroppedGifts: 1
+  notes: 
 --- !u!1 &6783678098155467342
 GameObject:
   m_ObjectHideFlags: 0
@@ -261879,6 +261944,59 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!1 &6976210902393245555
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 8783583093722828175}
+  - component: {fileID: 3394703050958281271}
+  m_Layer: 0
+  m_Name: Region_ConflictRegion_Contested
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &8783583093722828175
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6976210902393245555}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 6, y: 10, z: 92}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3394703050958281271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6976210902393245555}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_ConflictRegion_Contested
+  regionType: 1
+  size: {x: 46, y: 18, z: 26}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 1
+  allowValuableGifts: 1
+  allowSpecialGift: 0
+  allowDroppedGifts: 1
+  notes: 
 --- !u!1 &6976713669207743450
 GameObject:
   m_ObjectHideFlags: 0
@@ -264211,59 +264329,6 @@ Transform:
   - {fileID: 1222020159354059068}
   m_Father: {fileID: 2226906147648543979}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &7084190149554750424
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2350219738756128606}
-  - component: {fileID: 7120839148974331003}
-  m_Layer: 0
-  m_Name: Region_Lake_Hazard
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &2350219738756128606
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7084190149554750424}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 14, y: -2, z: 64}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7120839148974331003
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7084190149554750424}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_Lake_Hazard
-  regionType: 5
-  size: {x: 54, y: 3, z: 50}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 0
-  allowValuableGifts: 0
-  allowSpecialGift: 0
-  allowDroppedGifts: 0
-  notes: 
 --- !u!1 &7085717004462062633
 GameObject:
   m_ObjectHideFlags: 0
@@ -265369,7 +265434,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7346d52aac3310f4982522de6047a8f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapGameplayMetadata
-  mapId: 0
+  mapId: 1
   fallKillY: -12
   playableBounds:
     m_Center: {x: 10, y: 25, z: 62}
@@ -271014,59 +271079,6 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1 &7362657238211784034
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 923167702784620725}
-  - component: {fileID: 9077787390819847209}
-  m_Layer: 0
-  m_Name: Region_ConflictRegion_Contested
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &923167702784620725
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7362657238211784034}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 6, y: 10, z: 92}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &9077787390819847209
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7362657238211784034}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_ConflictRegion_Contested
-  regionType: 1
-  size: {x: 46, y: 18, z: 26}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 1
-  allowValuableGifts: 1
-  allowSpecialGift: 0
-  allowDroppedGifts: 1
-  notes: 
 --- !u!1 &7363779401563446351
 GameObject:
   m_ObjectHideFlags: 0
@@ -332489,59 +332501,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &7753721052110879266
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 563016553397655420}
-  - component: {fileID: 4523976112729838047}
-  m_Layer: 0
-  m_Name: Region_AscentB_Transit
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &563016553397655420
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7753721052110879266}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 28, y: 16, z: 112}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &4523976112729838047
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7753721052110879266}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_AscentB_Transit
-  regionType: 3
-  size: {x: 22, y: 18, z: 28}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 0
-  allowValuableGifts: 0
-  allowSpecialGift: 0
-  allowDroppedGifts: 1
-  notes: 
 --- !u!1 &7765595323068593178
 GameObject:
   m_ObjectHideFlags: 0
@@ -352497,59 +352456,6 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: 82e3ce6ba920f264ebfce4fa6ed7d7fe, type: 2}
---- !u!1 &8047277427247535192
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 6970042692693777144}
-  - component: {fileID: 7863232075111104262}
-  m_Layer: 0
-  m_Name: Region_CaveSealed_NonPlayable
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &6970042692693777144
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8047277427247535192}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -42, y: 6, z: 22}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 7533163684119601570}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7863232075111104262
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8047277427247535192}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
-  regionName: Region_CaveSealed_NonPlayable
-  regionType: 4
-  size: {x: 16, y: 14, z: 16}
-  centerOffset: {x: 0, y: 0, z: 0}
-  allowCommonGifts: 0
-  allowValuableGifts: 0
-  allowSpecialGift: 0
-  allowDroppedGifts: 0
-  notes: 
 --- !u!1 &8058360609806504153
 GameObject:
   m_ObjectHideFlags: 0
@@ -624596,6 +624502,59 @@ MeshCollider:
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &8682432829175172372
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1162586848734140931}
+  - component: {fileID: 4770520040954968652}
+  m_Layer: 0
+  m_Name: Region_Lake_Hazard
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1162586848734140931
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8682432829175172372}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 14, y: -2, z: 64}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2216119064036938015}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4770520040954968652
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8682432829175172372}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e1d5caddd2080e4c825b2b55896bb6f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.MapRegionVolume
+  regionName: Region_Lake_Hazard
+  regionType: 5
+  size: {x: 54, y: 3, z: 50}
+  centerOffset: {x: 0, y: 0, z: 0}
+  allowCommonGifts: 0
+  allowValuableGifts: 0
+  allowSpecialGift: 0
+  allowDroppedGifts: 0
+  notes: 
 --- !u!1 &8684451465157802862
 GameObject:
   m_ObjectHideFlags: 0
@@ -631899,6 +631858,47 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &8941420303279387198
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2216119064036938015}
+  m_Layer: 0
+  m_Name: MapRegionVolumes
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2216119064036938015
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8941420303279387198}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6706174822726897836}
+  - {fileID: 331152319366740736}
+  - {fileID: 5751013411943582385}
+  - {fileID: 1162586848734140931}
+  - {fileID: 3201536247135353178}
+  - {fileID: 8783583093722828175}
+  - {fileID: 5011318369243459877}
+  - {fileID: 7511982289556993123}
+  - {fileID: 6483767170235870797}
+  - {fileID: 2548149237815689608}
+  m_Father: {fileID: 5304607487808413412}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8944844824391836097
 GameObject:
   m_ObjectHideFlags: 0

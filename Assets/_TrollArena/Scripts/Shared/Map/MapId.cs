@@ -1,11 +1,5 @@
 namespace TrollArena.Shared.Map
 {
-    public enum MapId
-    {
-        Winter = 0,
-        Fire = 1
-    }
-
     public enum PlayableRegionType
     {
         SAFE_PLAYABLE = 0,

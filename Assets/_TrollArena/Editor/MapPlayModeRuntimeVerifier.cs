@@ -113,8 +113,8 @@ namespace TrollArena.Editor.MapIntegration
 
                 yield return RunScenario(MapId.Winter, GameMode.FFA);
                 yield return RunScenario(MapId.Winter, GameMode.TEAM_2V2);
-                yield return RunScenario(MapId.Fire, GameMode.FFA);
-                yield return RunScenario(MapId.Fire, GameMode.TEAM_2V2);
+                yield return RunScenario(MapId.Arena, GameMode.FFA);
+                yield return RunScenario(MapId.Arena, GameMode.TEAM_2V2);
 
                 Record("Check #20 - Zero unhandled runtime exceptions", exceptions == 0, $"Exceptions={exceptions}");
                 FinishAndExit(failed == 0 ? 0 : 1);
@@ -181,7 +181,7 @@ namespace TrollArena.Editor.MapIntegration
                     $"ActiveNetworkGifts={initialGiftCount}");
 
                 // 4. Verify Fire Special Visual hidden when Special Gift is spawned
-                if (mapId == MapId.Fire)
+                if (mapId == MapId.Arena)
                 {
                     bool chestHidden = meta.SpecialBoundVisual != null && !meta.SpecialBoundVisual.activeSelf;
                     Record($"{tag} Check #15 - Fire Special visual ChestBig_001 hidden (no overlap)",

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using TrollArena.Client.Gameplay;
 using TrollArena.Client.Gift;
 using TrollArena.Client.Map;
 using TrollArena.Shared.Gift;
@@ -10,6 +11,7 @@ using TrollArena.Shared.Map;
 using TrollArena.Shared.Player;
 using TrollArena.Shared.Result;
 using TrollArena.Shared.Room;
+using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -61,12 +63,13 @@ namespace TrollArena.Editor.MapIntegration
                 // Check 1-4: Scenes load, missing scripts, missing prefabs, pink/error shaders
                 ValidateScenesIntegrity(results);
 
-                // Check 5-10 & 13 & 15 & 16 & 19: Validate BOTH Winter and Fire inside GamePlay.unity
+                // Check 5-10 & 13 & 15 & 16 & 19: Validate BOTH Winter and Fire (Arena) inside GamePlay.unity via GameplayMapController
                 ValidateMapInGameplayScene(MapId.Winter, results);
-                ValidateMapInGameplayScene(MapId.Fire, results);
+                ValidateMapInGameplayScene(MapId.Arena, results);
 
-                // Check 11, 12, 14, 17, 18: Server logic & match flow verification (EditMode deterministic checks)
+                // Check 11 & Protocol Parity with unmodified TrollArena_GameServer develop
                 ValidateGameplayConfigAndDropProbabilities(results);
+                ValidateServerProtocolParity(results);
 
                 // Check 20: Exception cleanliness
                 results.Add(new CheckResult
@@ -180,24 +183,35 @@ namespace TrollArena.Editor.MapIntegration
         private static void ValidateMapInGameplayScene(MapId mapId, List<CheckResult> results)
         {
             EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
-            GameplayMapLoader loader = UnityEngine.Object.FindFirstObjectByType<GameplayMapLoader>(FindObjectsInactive.Include);
-            if (loader == null)
+            GameplayMapController mapCtrl = UnityEngine.Object.FindFirstObjectByType<GameplayMapController>(FindObjectsInactive.Include);
+            if (mapCtrl == null)
             {
-                results.Add(new CheckResult { Number = 16, Name = $"[{mapId}] GameplayMapLoader presence", Passed = false, Details = "GameplayMapLoader not found in GamePlay.unity" });
+                results.Add(new CheckResult { Number = 16, Name = $"[{mapId}] GameplayMapController presence", Passed = false, Details = "GameplayMapController not found in GamePlay.unity" });
                 return;
             }
 
-            MapGameplayMetadata meta = loader.LoadMap(mapId);
+            var so = new SerializedObject(mapCtrl);
+            GameObject winterObj = so.FindProperty("winterMap")?.objectReferenceValue as GameObject;
+            GameObject arenaObj = so.FindProperty("arenaMap")?.objectReferenceValue as GameObject;
+
+            if (winterObj != null) winterObj.SetActive(mapId == MapId.Winter);
+            if (arenaObj != null) arenaObj.SetActive(mapId == MapId.Arena);
+            GameObject activeObj = mapId == MapId.Arena ? arenaObj : winterObj;
+            MapGameplayMetadata meta = activeObj != null ? activeObj.GetComponent<MapGameplayMetadata>() : null;
+            meta?.EnsureInitialized();
+            meta?.ApplyAtmosphere();
             Physics.SyncTransforms();
 
-            // Check 16: Map consistency (only 1 map loaded under MapRoot, matching requested MapId)
-            bool singleMap = loader.transform.childCount == 1 && meta != null && meta.MapId == mapId;
+            // Check 16: Map consistency (exactly 1 map active in GameplayMapController, matching requested MapId, no duplicate spawners)
+            bool singleMap = activeObj != null && activeObj.activeSelf &&
+                             (mapId == MapId.Winter ? (arenaObj == null || !arenaObj.activeSelf) : (winterObj == null || !winterObj.activeSelf)) &&
+                             meta != null && meta.MapId == mapId;
             results.Add(new CheckResult
             {
                 Number = 16,
-                Name = $"[{mapId}] Map consistency (single active map)",
+                Name = $"[{mapId}] Map consistency (GameplayMapController single active map)",
                 Passed = singleMap,
-                Details = $"MapRoot children={loader.transform.childCount}, ActiveMapId={loader.ActiveMapId}, Metadata={(meta != null ? meta.MapId.ToString() : "null")}"
+                Details = $"ActiveObj={(activeObj != null ? activeObj.name : "null")}, WinterActive={winterObj?.activeSelf}, ArenaActive={arenaObj?.activeSelf}, Metadata={(meta != null ? meta.MapId.ToString() : "null")}"
             });
 
             if (meta == null) return;
@@ -344,7 +358,7 @@ namespace TrollArena.Editor.MapIntegration
             });
 
             // Check 19: Delivery trigger & hazard zones wired
-            ClientDepositTrigger deposit = loader.ActiveMapInstance.GetComponentInChildren<ClientDepositTrigger>(true);
+            ClientDepositTrigger deposit = activeObj.GetComponentInChildren<ClientDepositTrigger>(true);
             int hazardZoneCount = meta.HazardZones.Count;
             results.Add(new CheckResult
             {
@@ -359,8 +373,48 @@ namespace TrollArena.Editor.MapIntegration
             {
                 CaptureMapScreenshots(mapId, meta);
             }
+        }
 
-            loader.ClearLoadedMap();
+        private static void ValidateServerProtocolParity(List<CheckResult> results)
+        {
+            // 1. MapId values match server: Winter = 1, Arena = 2
+            bool mapIdOk = (int)MapId.Winter == 1 && (int)MapId.Arena == 2;
+
+            // 2. ScoringGiftType includes COMMON (7) & SPECIAL (8)
+            bool giftEnumOk = Enum.IsDefined(typeof(ScoringGiftType), "COMMON") &&
+                              Enum.IsDefined(typeof(ScoringGiftType), "SPECIAL") &&
+                              (int)ScoringGiftType.COMMON == 7 &&
+                              (int)ScoringGiftType.SPECIAL == 8;
+
+            // 3. GiftNetworkBridge has all server deposit-channeling RPCs
+            Type bridgeType = typeof(GiftNetworkBridge);
+            bool rpcOk = bridgeType.GetMethod("CancelDepositRequestRpc") != null &&
+                         bridgeType.GetMethod("SyncDepositStartedRpc") != null &&
+                         bridgeType.GetMethod("SyncDepositCompletedRpc") != null &&
+                         bridgeType.GetMethod("SyncDepositCancelledRpc") != null;
+
+            // 4. RoomStateSnapshot carries SelectedMapId
+            var snap = new RoomStateSnapshot("test", 1UL, Array.Empty<RoomPlayerSnapshot>(), RoomState.IN_MATCH, GameMode.FFA, 0d, 180d, MapId.Arena);
+            bool snapOk = snap.SelectedMapId == MapId.Arena;
+
+            // 5. NetworkPrefabsList has 32 NetworkPrefab entries matching unmodified server develop
+            NetworkPrefabsList prefabsList = AssetDatabase.LoadAssetAtPath<NetworkPrefabsList>("Assets/_TrollArena/Prefabs/Network/NetworkPrefabsList.asset");
+            int prefabCount = prefabsList != null && prefabsList.PrefabList != null ? prefabsList.PrefabList.Count : 0;
+            bool prefabsOk = prefabCount == 32;
+
+            // 6. GamePlay.unity has zero duplicate client gift spawners or LocalMapMatchHarness
+            EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+            int dupSpawners = UnityEngine.Object.FindObjectsByType<ServerMapGiftSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            int harnesses = UnityEngine.Object.FindObjectsByType<LocalMapMatchHarness>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length;
+            bool noDupOk = dupSpawners == 0 && harnesses == 0;
+
+            results.Add(new CheckResult
+            {
+                Number = 21,
+                Name = "Unmodified Server Protocol Parity (MapId, GiftType, RPCs, Snapshot, Prefabs, No Dup Spawner)",
+                Passed = mapIdOk && giftEnumOk && rpcOk && snapOk && prefabsOk && noDupOk,
+                Details = $"MapId={mapIdOk}, GiftEnum={giftEnumOk}, DepositRPCs={rpcOk}, RoomSnapshotMapId={snapOk}, NetworkPrefabs={prefabCount}/32, DupSpawners={dupSpawners}, HarnessInScene={harnesses}"
+            });
         }
 
         private static void ValidateGameplayConfigAndDropProbabilities(List<CheckResult> results)

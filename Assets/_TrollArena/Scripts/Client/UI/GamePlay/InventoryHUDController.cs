@@ -137,6 +137,7 @@ namespace TrollArena.Client.UI
                     ItemType.Banana => 0.5f,
                     ItemType.Magnet => 0.5f,
                     ItemType.Thunder => 0.5f,
+                    ItemType.BoxingGlove => 0.5f,
                     _ => 1f
                 };
             }

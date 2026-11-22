@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6ecf85c4eae9b4a468a50aad4b077e02, type: 3}
+  m_Name: AvatarDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Profile.AvatarDatabaseSO
+  defaultAvatarId: avatar_01
+  defaultFallbackSprite: {fileID: 21300000, guid: d2d82b264aad20944bfb1e333e240227, type: 3}
+  avatars:
+  - avatarId: avatar_01
+    avatarName: Santa
+    circleSprite: {fileID: 21300000, guid: 500eea2e7c5fcb14984aeaec1cdd5977, type: 3}
+    squareSprite: {fileID: 21300000, guid: d2d82b264aad20944bfb1e333e240227, type: 3}
+    framedSprite: {fileID: 21300000, guid: bfed7d9a1239ae84895c9cd0ef1497e7, type: 3}
+    avatarSprite: {fileID: 21300000, guid: d2d82b264aad20944bfb1e333e240227, type: 3}
+    description: 
+  - avatarId: avatar_02
+    avatarName: Girl
+    circleSprite: {fileID: 21300000, guid: 240f59b1c245a3046807436c3e1d3e63, type: 3}
+    squareSprite: {fileID: 21300000, guid: 2ae6629515ddaa041832b5fdc2b2c69b, type: 3}
+    framedSprite: {fileID: 21300000, guid: bb585f7ee73abd941a52a6cc64d2ed37, type: 3}
+    avatarSprite: {fileID: 21300000, guid: 2ae6629515ddaa041832b5fdc2b2c69b, type: 3}
+    description: 
+  - avatarId: avatar_03
+    avatarName: SnowMan
+    circleSprite: {fileID: 21300000, guid: fcefcfa4bbc52d84f9e4f4221ec8a1c9, type: 3}
+    squareSprite: {fileID: 21300000, guid: c89662c105937eb4a829cd893c37fda5, type: 3}
+    framedSprite: {fileID: 21300000, guid: 2f2e4b085c32d5c43af171dbd7713422, type: 3}
+    avatarSprite: {fileID: 21300000, guid: c89662c105937eb4a829cd893c37fda5, type: 3}
+    description: 
+  - avatarId: avatar_04
+    avatarName: PolarBear
+    circleSprite: {fileID: 21300000, guid: 004185bc06be2dc449c4ea462c71cccd, type: 3}
+    squareSprite: {fileID: 21300000, guid: a176112143d7dc04d8bea4a67dfeadc9, type: 3}
+    framedSprite: {fileID: 21300000, guid: 6a3ce3537a6dfd44f9f8136b5822934d, type: 3}
+    avatarSprite: {fileID: 21300000, guid: a176112143d7dc04d8bea4a67dfeadc9, type: 3}
+    description: 
+  - avatarId: avatar_05
+    avatarName: Penguin
+    circleSprite: {fileID: 21300000, guid: 32adf85476285d949b35e21c1b9da177, type: 3}
+    squareSprite: {fileID: 21300000, guid: 9c8a73eab02673d4e81b4d529dfbb99e, type: 3}
+    framedSprite: {fileID: 21300000, guid: 8a4291c2f975f9a4f95e0905911de520, type: 3}
+    avatarSprite: {fileID: 21300000, guid: 9c8a73eab02673d4e81b4d529dfbb99e, type: 3}
+    description: 
+  - avatarId: avatar_06
+    avatarName: ArcticFox
+    circleSprite: {fileID: 21300000, guid: 604c425723b59ef4187d477abf32790e, type: 3}
+    squareSprite: {fileID: 21300000, guid: ab4daf71779379844bfcbf92790bcccd, type: 3}
+    framedSprite: {fileID: 21300000, guid: 29325c99c89bcc64ab6293d387dfbce8, type: 3}
+    avatarSprite: {fileID: 21300000, guid: ab4daf71779379844bfcbf92790bcccd, type: 3}
+    description: 
+  - avatarId: avatar_07
+    avatarName: Reindeer
+    circleSprite: {fileID: 21300000, guid: 389621264433ef54084fc08a88e32bd5, type: 3}
+    squareSprite: {fileID: 21300000, guid: 6227755d3e0a43549a02d94f0af60015, type: 3}
+    framedSprite: {fileID: 21300000, guid: 30664357542a23445a6caaf1a2c67a46, type: 3}
+    avatarSprite: {fileID: 21300000, guid: 6227755d3e0a43549a02d94f0af60015, type: 3}
+    description: 
+  - avatarId: avatar_08
+    avatarName: Elf
+    circleSprite: {fileID: 21300000, guid: c819d3d9a4af1de4a9707fbb75e95614, type: 3}
+    squareSprite: {fileID: 21300000, guid: 5d7255fb20105f447b8edcdfbaadf741, type: 3}
+    framedSprite: {fileID: 21300000, guid: 826a9dc0c171a2842a978b049ce078ed, type: 3}
+    avatarSprite: {fileID: 21300000, guid: 5d7255fb20105f447b8edcdfbaadf741, type: 3}
+    description: 
+  - avatarId: avatar_09
+    avatarName: Gingerbread
+    circleSprite: {fileID: 21300000, guid: d9cfd8e2e4189ff42b642a0834d7f951, type: 3}
+    squareSprite: {fileID: 21300000, guid: deaf8a1470081584e9d7f9f4abf70125, type: 3}
+    framedSprite: {fileID: 21300000, guid: f8cd4419eff7344429b43bb0a4e49828, type: 3}
+    avatarSprite: {fileID: 21300000, guid: deaf8a1470081584e9d7f9f4abf70125, type: 3}
+    description: 
+  - avatarId: avatar_10
+    avatarName: ChristmasTree
+    circleSprite: {fileID: 21300000, guid: d56f0ba28a3b54c43abece0f32ea430f, type: 3}
+    squareSprite: {fileID: 21300000, guid: b849557db9be87542baf1abf10f6638d, type: 3}
+    framedSprite: {fileID: 21300000, guid: 88149a4ff4fef6e42aca6585617150e3, type: 3}
+    avatarSprite: {fileID: 21300000, guid: b849557db9be87542baf1abf10f6638d, type: 3}
+    description: 

@@ -8,6 +8,7 @@ using TrollArena.Shared.Gift;
 using TrollArena.Shared.Map;
 using TrollArena.Shared.Player;
 using TrollArena.Shared.Result;
+using TrollArena.Shared.Room;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,12 +35,12 @@ namespace TrollArena.Editor.MapIntegration
 
             WireWinterPrefab(winterSky, winterFog, winterFogCol, winterFogMode, winterFogDensity);
             WireFirePrefab(fireSky, fireFog, fireFogCol, fireFogMode, fireFogDensity);
-            DeveloperMapConfig config = CreateOrUpdateDeveloperMapConfig();
-            WireGameplayScene(config);
+            CreateOrUpdateDeveloperMapConfig();
+            EnsureGameplayMapControllerUsesFinalPrefabs();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[MapGameplayIntegrationBuilder] Full Winter + Fire gameplay integration build COMPLETE.");
+            Debug.Log("[MapGameplayIntegrationBuilder] Full Winter + Fire prefab metadata & GameplayMapController sync COMPLETE.");
         }
 
         private static void ReadAtmosphereFromScene(
@@ -296,7 +297,7 @@ namespace TrollArena.Editor.MapIntegration
 
                 MapGameplayMetadata meta = root.GetComponent<MapGameplayMetadata>() ?? root.AddComponent<MapGameplayMetadata>();
                 meta.Configure(
-                    id: MapId.Fire,
+                    id: MapId.Arena,
                     killY: 11.5f,
                     bounds: new Bounds(new Vector3(128f, 20f, 8f), new Vector3(150f, 60f, 150f)),
                     spawns: spawnTransforms,
@@ -343,6 +344,58 @@ namespace TrollArena.Editor.MapIntegration
             EditorUtility.SetDirty(config);
             Debug.Log($"[MapGameplayIntegrationBuilder] Configured {DeveloperMapConfigPath} (Default={config.SelectedMap})");
             return config;
+        }
+
+        private static void EnsureGameplayMapControllerUsesFinalPrefabs()
+        {
+            Scene scene = EditorSceneManager.OpenScene(GameplayScenePath, OpenSceneMode.Single);
+            TrollArena.Client.Gameplay.GameplayMapController ctrl =
+                UnityEngine.Object.FindFirstObjectByType<TrollArena.Client.Gameplay.GameplayMapController>(FindObjectsInactive.Include);
+            if (ctrl == null)
+            {
+                Debug.LogWarning("[MapGameplayIntegrationBuilder] GameplayMapController not found in GamePlay.unity.");
+                return;
+            }
+
+            var so = new SerializedObject(ctrl);
+            SerializedProperty winterProp = so.FindProperty("winterMap");
+            SerializedProperty arenaProp = so.FindProperty("arenaMap");
+
+            GameObject winterPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(WinterPrefabPath);
+            GameObject firePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FirePrefabPath);
+
+            GameObject curWinter = winterProp.objectReferenceValue as GameObject;
+            if (curWinter == null || curWinter.GetComponent<MapGameplayMetadata>() == null ||
+                PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(curWinter) != WinterPrefabPath)
+            {
+                Transform parent = curWinter != null ? curWinter.transform.parent : null;
+                if (curWinter != null) UnityEngine.Object.DestroyImmediate(curWinter);
+                GameObject newWinter = (GameObject)PrefabUtility.InstantiatePrefab(winterPrefab, scene);
+                if (parent != null) newWinter.transform.SetParent(parent, false);
+                newWinter.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                newWinter.SetActive(false);
+                winterProp.objectReferenceValue = newWinter;
+                Debug.Log("[MapGameplayIntegrationBuilder] Bound GameplayMapController.winterMap -> final Winter_Map.prefab.");
+            }
+
+            GameObject curArena = arenaProp.objectReferenceValue as GameObject;
+            if (curArena == null || curArena.GetComponent<MapGameplayMetadata>() == null ||
+                PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(curArena) != FirePrefabPath)
+            {
+                Transform parent = curArena != null ? curArena.transform.parent : null;
+                if (curArena != null) UnityEngine.Object.DestroyImmediate(curArena);
+                GameObject newArena = (GameObject)PrefabUtility.InstantiatePrefab(firePrefab, scene);
+                if (parent != null) newArena.transform.SetParent(parent, false);
+                newArena.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                newArena.SetActive(false);
+                arenaProp.objectReferenceValue = newArena;
+                Debug.Log("[MapGameplayIntegrationBuilder] Bound GameplayMapController.arenaMap -> final Fire_Map.prefab.");
+            }
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(ctrl);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
         }
 
         private static void WireGameplayScene(DeveloperMapConfig config)

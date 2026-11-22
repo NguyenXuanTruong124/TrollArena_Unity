@@ -1,5 +1,6 @@
 using System;
 using TrollArena.Shared.Map;
+using TrollArena.Shared.Room;
 using UnityEngine;
 
 namespace TrollArena.Client.Map

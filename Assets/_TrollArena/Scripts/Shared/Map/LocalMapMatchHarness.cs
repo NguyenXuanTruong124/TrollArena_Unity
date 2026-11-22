@@ -234,13 +234,15 @@ namespace TrollArena.Shared.Map
             foreach (ulong clientId in clientSlotMap.Keys)
             {
                 int score = giftSpawner != null ? giftSpawner.GetPlayerScore(clientId) : 0;
-                results.Add(new PlayerMatchResultSnapshot(clientId, score, 1));
+                PlayerTeam team = clientTeamMap.TryGetValue(clientId, out PlayerTeam t) ? t : PlayerTeam.NONE;
+                results.Add(new PlayerMatchResultSnapshot(clientId, score, 1, $"Player_{clientId}", string.Empty, team));
             }
 
             results.Sort((a, b) => b.Score.CompareTo(a.Score));
             for (int i = 0; i < results.Count; i++)
             {
-                results[i] = new PlayerMatchResultSnapshot(results[i].ClientId, results[i].Score, i + 1);
+                PlayerMatchResultSnapshot r = results[i];
+                results[i] = new PlayerMatchResultSnapshot(r.ClientId, r.Score, i + 1, r.PlayerId, r.AvatarId, r.PlayerTeam);
             }
 
             int teamAScore = giftSpawner != null ? giftSpawner.GetTeamScore(PlayerTeam.TEAM_A) : 0;

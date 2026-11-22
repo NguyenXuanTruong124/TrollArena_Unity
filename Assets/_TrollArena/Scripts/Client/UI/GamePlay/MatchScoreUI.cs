@@ -1,4 +1,4 @@
-﻿
+
 using System.Collections;
 using System.Collections.Generic;
 using TrollArena.Client.Gift;
@@ -33,9 +33,9 @@ namespace TrollArena.Client.UI
 
         private bool initMap;
         [Header("Ranking Animation")]
-        [SerializeField] private float firstSlotY = 0f;
-        [SerializeField] private float slotHeight = 146f;
-        [SerializeField] private float slotSpacing = 8f;
+        [SerializeField] private float firstSlotY = -15f;
+        [SerializeField] private float slotHeight = 111f;
+        [SerializeField] private float slotSpacing = 0f;
         [SerializeField] private float moveDuration = 0.4f;
 
         [SerializeField]
@@ -140,8 +140,10 @@ namespace TrollArena.Client.UI
                 playerScores.Add(clientId, 0);
                 initialOrder.Add(clientId, index);
 
+                slot.SetPlayerInfo(playerSnapshot.PlayerId, playerSnapshot.AvatarId);
                 slot.SetClientIdText(clientId);
                 slot.SetScoreText(0);
+                slot.SetRankText(index + 1);
                 slot.gameObject.SetActive(true);
                 RectTransform rect = slot.GetComponent<RectTransform>();
 

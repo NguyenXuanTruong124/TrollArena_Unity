@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TrollArena.Shared.Player;
+using TrollArena.Shared.Room;
 using UnityEngine;
 
 namespace TrollArena.Shared.Map

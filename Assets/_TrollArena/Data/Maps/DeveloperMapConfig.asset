@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa4ce30becea4fe4cab658f93d4e741e, type: 3}
   m_Name: DeveloperMapConfig
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Map.DeveloperMapConfig
-  selectedMap: 0
+  selectedMap: 1
   allowCommandLineOverride: 1
   winterMapPrefab: {fileID: 7121567184467031273, guid: 52d2a32e2339e33429acbf6c2dd3ff35, type: 3}
   fireMapPrefab: {fileID: 323512097159810923, guid: 79e5009b8814f234183288f44e0918e4, type: 3}

@@ -1,4 +1,5 @@
 using System;
+using TrollArena.Shared.Room;
 using UnityEngine;
 
 namespace TrollArena.Shared.Map
@@ -65,9 +66,11 @@ namespace TrollArena.Shared.Map
                         return MapId.Winter;
                     }
                     if (args[i].Equals("-map=fire", StringComparison.OrdinalIgnoreCase) ||
-                        (args[i].Equals("-map", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length && args[i + 1].Equals("fire", StringComparison.OrdinalIgnoreCase)))
+                        args[i].Equals("-map=arena", StringComparison.OrdinalIgnoreCase) ||
+                        (args[i].Equals("-map", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length &&
+                         (args[i + 1].Equals("fire", StringComparison.OrdinalIgnoreCase) || args[i + 1].Equals("arena", StringComparison.OrdinalIgnoreCase))))
                     {
-                        return MapId.Fire;
+                        return MapId.Arena;
                     }
                 }
             }
@@ -76,7 +79,7 @@ namespace TrollArena.Shared.Map
 
         public GameObject GetPrefabFor(MapId mapId)
         {
-            return mapId == MapId.Fire ? fireMapPrefab : winterMapPrefab;
+            return mapId == MapId.Arena ? fireMapPrefab : winterMapPrefab;
         }
 
         public float GetDropChanceForScore(int baseScore)

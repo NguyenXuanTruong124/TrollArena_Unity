@@ -1,19 +1,17 @@
 using TMPro;
 using TrollArena.Client.Network;
+using TrollArena.Shared.Network;
 using TrollArena.Shared.Room;
-using Unity.VisualScripting;
 using UnityEngine;
 
 namespace TrollArena.Client.UI
 {
     public class MatchTimerUI : MonoBehaviour
     {
-        [SerializeField] private TMP_Text matchTimerText;
+        [SerializeField] private TextMeshProUGUI matchTimerText;
         private RoomClientController roomClientController;
         private NetworkTimeProvider networkTimeProvider;
-
         private double matchEndTime;
-
         private bool hasMatchEndTime;
 
         private void OnEnable()
@@ -30,17 +28,20 @@ namespace TrollArena.Client.UI
             }
             this.matchEndTime = matchEndTime;
             hasMatchEndTime = true;
-            matchTimerText.GameObject().SetActive(true);
+            if (matchTimerText != null && matchTimerText.gameObject != null)
+            {
+                matchTimerText.gameObject.SetActive(true);
+            }
         }
 
         private void OnDisable()
         {
             Debug.Log($"[MATCH TIMER] DISABLE | Object={gameObject.name}");
-            if (RoomClientController.Instance != null && roomClientController != null)
+            if (roomClientController != null)
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
             }
-            if (matchTimerText != null)
+            if (matchTimerText != null && matchTimerText.gameObject != null)
             {
                 matchTimerText.gameObject.SetActive(false);
             }
@@ -56,7 +57,7 @@ namespace TrollArena.Client.UI
             if (roomStateSnapshot.MatchEndTime > 0)
             {
                 matchEndTime = roomStateSnapshot.MatchEndTime;
-                hasMatchEndTime= true;
+                hasMatchEndTime = true;
             }
         }
 
@@ -86,12 +87,17 @@ namespace TrollArena.Client.UI
                 int minutes = seconds / 60;
                 int secondsLeft = seconds % 60;
 
-                matchTimerText.text =
-                    $"{minutes:00}:{secondsLeft:00}";
+                if (matchTimerText != null)
+                {
+                    matchTimerText.text = $"{minutes:00}:{secondsLeft:00}";
+                }
             }
             else
             {
-                matchTimerText.text = "00:00";
+                if (matchTimerText != null)
+                {
+                    matchTimerText.text = "00:00";
+                }
             }
         }
     }
