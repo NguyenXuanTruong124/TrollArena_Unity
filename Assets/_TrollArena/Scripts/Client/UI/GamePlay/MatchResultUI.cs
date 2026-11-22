@@ -168,8 +168,8 @@ namespace TrollArena.Client.UI
                 case RoomState.ENDED:
                     if (endGameCanvas != null)
                     {
-                        map.SetActive(false);
-                        inGameCanvas.SetActive(false);
+                        if (map != null) map.SetActive(false);
+                        if (inGameCanvas != null) inGameCanvas.SetActive(false);
                         endGameCanvas.SetActive(true);
                     }
 

@@ -36,11 +36,14 @@ namespace TrollArena.Client.UI
         private void OnDisable()
         {
             Debug.Log($"[MATCH TIMER] DISABLE | Object={gameObject.name}");
-            if (RoomClientController.Instance != null)
+            if (RoomClientController.Instance != null && roomClientController != null)
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
             }
-            matchTimerText.GameObject().SetActive(false);
+            if (matchTimerText != null)
+            {
+                matchTimerText.gameObject.SetActive(false);
+            }
         }
 
         private void OnDestroy()

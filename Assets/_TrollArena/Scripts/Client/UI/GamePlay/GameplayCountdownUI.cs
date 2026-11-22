@@ -27,27 +27,29 @@ namespace TrollArena.Client.UI
             }
             this.matchStartTime = matchStartTime;
             isFinished = false;
-            playerPanel.SetActive(false);
-            map.SetActive(false);
+            if (playerPanel != null) playerPanel.SetActive(false);
+            if (map != null) map.SetActive(false);
         }
 
         private void Update()
         {
-            if (isFinished) return;
+            if (isFinished || networkTimeProvider == null) return;
             bool tryGetServerTime = networkTimeProvider.TryGetCurrentServerTime(out double currentServerTime);
             if (!tryGetServerTime) return;
             double remainingTime = matchStartTime - currentServerTime;
             if (remainingTime > 0) 
             {
-                countdownText.text = Mathf.Ceil((float)remainingTime).ToString();
+                if (countdownText != null)
+                    countdownText.text = Mathf.Ceil((float)remainingTime).ToString();
             }
             if(remainingTime <= 0)
             {
                 isFinished = true;
-                countdownText.text = "GO";
+                if (countdownText != null)
+                    countdownText.text = "GO";
                 StartCoroutine(HideCountdownAfterDelay());
-                playerPanel.SetActive(true);
-                map.SetActive(true);
+                if (playerPanel != null) playerPanel.SetActive(true);
+                if (map != null) map.SetActive(true);
             }
         }
 
