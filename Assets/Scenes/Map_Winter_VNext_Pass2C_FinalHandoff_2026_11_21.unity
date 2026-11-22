@@ -211450,6 +211450,7 @@ GameObject:
   - component: {fileID: 804433917}
   - component: {fileID: 804433919}
   - component: {fileID: 804433918}
+  - component: {fileID: 804433920}
   m_Layer: 0
   m_Name: Lake_Fall_Reset_Trigger
   m_TagString: Untagged
@@ -211507,6 +211508,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 58, y: 2.5, z: 54}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &804433920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 804433916}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1afaac2a72d21de4882c50a34ff57f3a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.FallRespawnZone
+  respawnPoint: {fileID: 1407124629}
 --- !u!1 &805274773
 GameObject:
   m_ObjectHideFlags: 0
@@ -644386,7 +644400,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1afaac2a72d21de4882c50a34ff57f3a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Player.FallRespawnZone
-  respawnPoint: {fileID: 0}
+  respawnPoint: {fileID: 1407124629}
 --- !u!1001 &1925879077
 PrefabInstance:
   m_ObjectHideFlags: 0
