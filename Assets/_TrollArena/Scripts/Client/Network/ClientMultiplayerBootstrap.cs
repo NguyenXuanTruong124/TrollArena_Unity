@@ -50,7 +50,16 @@ namespace TrollArena.Client.Network
                 $"Target={serverAddress}:{serverPort}"
             );
 
-            if (clientSceneManager != null)
+            // Nếu có StartupLoadingUI điều khiển, tiến trình nạp RoomMenu sẽ do Loading Screen đảm nhiệm
+            var loadingUI = TrollArena.Client.UI.Loading.StartupLoadingUI.Instance != null 
+                ? TrollArena.Client.UI.Loading.StartupLoadingUI.Instance 
+                : FindAnyObjectByType<TrollArena.Client.UI.Loading.StartupLoadingUI>();
+
+            if (loadingUI != null)
+            {
+                Debug.Log("[CLIENT] Màn hình StartupLoadingUI đang điều khiển nạp Scene RoomMenu mượt mà.");
+            }
+            else if (clientSceneManager != null)
             {
                 clientSceneManager.ShowRoomMenu();
             }
