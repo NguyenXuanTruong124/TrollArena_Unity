@@ -210,12 +210,23 @@ namespace TrollArena.Client.UI.Login
                 RectTransform rt = loginPanel.GetComponent<RectTransform>();
                 if (rt != null) rt.anchoredPosition = Vector2.zero;
                 loginPanel.SetActive(true);
+                loginPanel.transform.SetAsLastSibling();
             }
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
             if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
+
+            if (profilePanel != null) profilePanel.SetActive(false);
+            if (transform.parent != null)
+            {
+                Transform foundShop = transform.parent.Find("ShopPanel");
+                if (foundShop != null) foundShop.gameObject.SetActive(false);
+
+                Transform foundInven = transform.parent.Find("InventoryPanel");
+                if (foundInven != null) foundInven.gameObject.SetActive(false);
+            }
 
             if (errorText != null) errorText.ClearAnimatedError();
             if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
@@ -459,6 +470,12 @@ namespace TrollArena.Client.UI.Login
 
         private void ShowError(string message)
         {
+            if (message != null && (message.Contains("currently in a match") || message.Contains("trận đấu")))
+            {
+                message = "Tài khoản đang trong trận đấu. Vui lòng đợi trận đấu kết thúc!";
+                NotificationPopupUI.ShowError(message);
+            }
+
             if (errorText != null)
             {
                 errorText.ShowAnimatedError(message);

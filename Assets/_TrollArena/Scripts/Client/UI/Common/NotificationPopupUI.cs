@@ -56,6 +56,7 @@ namespace TrollArena.Client.UI.Common
         private Vector3 initialScale = Vector3.one;
         private Vector2 originalAnchoredPosition;
         private Coroutine activeAnimationCoroutine;
+        private System.Action activeOnCompleteCallback;
 
         private void Awake()
         {
@@ -128,13 +129,13 @@ namespace TrollArena.Client.UI.Common
         /// <summary>
         /// Hiển thị thông báo chung với màu tùy chọn (nếu để trống mặc định là màu Đỏ lỗi)
         /// </summary>
-        public static void Show(string message, Color? textColor = null, float duration = 2.5f)
+        public static void Show(string message, Color? textColor = null, float duration = 2.5f, System.Action onComplete = null)
         {
             EnsureInstance();
             if (Instance != null)
             {
                 Color finalColor = textColor ?? Instance.errorTextColor;
-                Instance.InternalShow(message, finalColor, duration);
+                Instance.InternalShow(message, finalColor, duration, onComplete);
             }
             else
             {
@@ -145,36 +146,36 @@ namespace TrollArena.Client.UI.Common
         /// <summary>
         /// Hiển thị thông báo LỖI (Màu đỏ thẫm nổi bật)
         /// </summary>
-        public static void ShowError(string message, float duration = 2.8f)
+        public static void ShowError(string message, float duration = 2.8f, System.Action onComplete = null)
         {
             EnsureInstance();
             if (Instance != null)
             {
-                Instance.InternalShow(message, Instance.errorTextColor, duration);
+                Instance.InternalShow(message, Instance.errorTextColor, duration, onComplete);
             }
         }
 
         /// <summary>
         /// Hiển thị thông báo THÀNH CÔNG (Màu xanh lục bảo đậm)
         /// </summary>
-        public static void ShowSuccess(string message, float duration = 2.5f)
+        public static void ShowSuccess(string message, float duration = 2.5f, System.Action onComplete = null)
         {
             EnsureInstance();
             if (Instance != null)
             {
-                Instance.InternalShow(message, Instance.successTextColor, duration);
+                Instance.InternalShow(message, Instance.successTextColor, duration, onComplete);
             }
         }
 
         /// <summary>
         /// Hiển thị thông báo THÔNG TIN / GỢI Ý (Màu nâu gỗ đậm)
         /// </summary>
-        public static void ShowInfo(string message, float duration = 2.5f)
+        public static void ShowInfo(string message, float duration = 2.5f, System.Action onComplete = null)
         {
             EnsureInstance();
             if (Instance != null)
             {
-                Instance.InternalShow(message, Instance.infoTextColor, duration);
+                Instance.InternalShow(message, Instance.infoTextColor, duration, onComplete);
             }
         }
 
@@ -187,10 +188,11 @@ namespace TrollArena.Client.UI.Common
         }
         #endregion
 
-        private void InternalShow(string message, Color? textColor, float duration)
+        private void InternalShow(string message, Color? textColor, float duration, System.Action onComplete = null)
         {
             if (string.IsNullOrWhiteSpace(message)) return;
 
+            activeOnCompleteCallback = onComplete;
             AutoFindReferences();
 
             // Áp dụng màu sắc có độ tương phản cao trên nền kem
@@ -306,6 +308,10 @@ namespace TrollArena.Client.UI.Common
 
             activeAnimationCoroutine = null;
             gameObject.SetActive(false);
+
+            var cb = activeOnCompleteCallback;
+            activeOnCompleteCallback = null;
+            cb?.Invoke();
         }
     }
 }

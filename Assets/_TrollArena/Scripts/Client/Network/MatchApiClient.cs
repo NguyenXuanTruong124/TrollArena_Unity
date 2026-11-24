@@ -257,6 +257,22 @@ namespace TrollArena.Client.Network
                 onError?.Invoke(ex.Message);
             }
         }
+
+        /// <summary>
+        /// Gửi thông báo tới Backend đánh dấu danh sách người chơi đang ở trong trận đấu
+        /// </summary>
+        public void NotifyStartMatch(List<string> userIds)
+        {
+            AuthManager.Instance?.NotifyStartMatch();
+        }
+
+        /// <summary>
+        /// Giải phóng trạng thái đang trong trận đấu khi người chơi thoát trận hoặc hủy phòng
+        /// </summary>
+        public void NotifyClearMatch(List<string> userIds)
+        {
+            AuthManager.Instance?.NotifyEndMatch();
+        }
     }
 }
 
