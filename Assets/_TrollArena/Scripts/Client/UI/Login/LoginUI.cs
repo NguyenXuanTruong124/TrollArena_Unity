@@ -47,16 +47,18 @@ namespace TrollArena.Client.UI.Login
 
         private void Awake()
         {
-            // Luôn đảm bảo khi mở game màn hình Login hiện lên đầu tiên
+            bool alreadyLoggedIn = AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn;
+
+            // Nếu đã đăng nhập trước đó (ví dụ từ Lobby hoặc Gameplay trở về), hiển thị thẳng RoomMenuPanel
             if (loginPanel != null)
             {
                 RectTransform rt = loginPanel.GetComponent<RectTransform>();
                 if (rt != null) rt.anchoredPosition = Vector2.zero;
-                loginPanel.SetActive(true);
+                loginPanel.SetActive(!alreadyLoggedIn);
             }
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
-            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(alreadyLoggedIn);
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
@@ -85,7 +87,11 @@ namespace TrollArena.Client.UI.Login
             ClearInputs();
             SetupPasswordToggle();
 
-            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            subscribedAuthManager = AuthManager.Instance;
+            bool alreadyLoggedIn = subscribedAuthManager != null && subscribedAuthManager.IsLoggedIn;
+
+            if (loginPanel != null) loginPanel.SetActive(!alreadyLoggedIn);
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(alreadyLoggedIn);
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
@@ -132,17 +138,20 @@ namespace TrollArena.Client.UI.Login
                 forgotPasswordButton.onClick.AddListener(HandleOpenForgotPasswordClicked);
             }
 
-            subscribedAuthManager = AuthManager.Instance;
-
             if (subscribedAuthManager != null)
             {
                 subscribedAuthManager.OnLoginSuccess += HandleLoginSuccess;
                 subscribedAuthManager.OnLoginFailed += HandleLoginFailed;
+                subscribedAuthManager.OnLogout += HandleLogout;
 
-                // Nếu đã đăng nhập trước đó
-                if (subscribedAuthManager.IsLoggedIn)
+                // Nếu đã đăng nhập trước đó (từ Lobby hoặc Gameplay quay về),
+                // chỉ tải trước cache dữ liệu ngầm nếu cần, không kích hoạt popup và delay 1.2s
+                if (alreadyLoggedIn)
                 {
-                    HandleLoginSuccess(subscribedAuthManager.CurrentUser);
+                    if (ShopApiClient.Instance != null)
+                    {
+                        ShopApiClient.Instance.PreloadAll();
+                    }
                 }
             }
             else
@@ -353,7 +362,13 @@ namespace TrollArena.Client.UI.Login
             {
                 subscribedAuthManager.OnLoginSuccess -= HandleLoginSuccess;
                 subscribedAuthManager.OnLoginFailed -= HandleLoginFailed;
+                subscribedAuthManager.OnLogout -= HandleLogout;
             }
+        }
+
+        private void HandleLogout()
+        {
+            ShowLoginPanel();
         }
 
         private void HandleLoginClicked()
