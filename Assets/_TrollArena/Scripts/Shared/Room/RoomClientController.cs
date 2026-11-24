@@ -178,6 +178,18 @@ namespace TrollArena.Shared.Room
             {
                 MatchEnded?.Invoke();
             }
+
+            // Đồng bộ trạng thái vào trận / kết thúc trận với Backend để quản lý Single Device Login
+            bool wasInMatch = oldState != null && (oldState.RoomState == RoomState.STARTING || oldState.RoomState == RoomState.IN_MATCH);
+            bool isInMatch = currentRoomState.RoomState == RoomState.STARTING || currentRoomState.RoomState == RoomState.IN_MATCH;
+            if (!wasInMatch && isInMatch)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance?.NotifyStartMatch();
+            }
+            else if (wasInMatch && !isInMatch)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
+            }
         }
 
         private void HandleBridgeSpawned(RoomNetworkBridge roomNetworkBridge)
@@ -198,6 +210,7 @@ namespace TrollArena.Shared.Room
         private void HandleRoomLeft()
         {
             currentRoomState = null;
+            TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
             RoomLeft?.Invoke();
         }
 
@@ -369,7 +382,7 @@ namespace TrollArena.Shared.Room
         private void HandleReturnToLobbyAccepted()
         {
             Debug.Log("[ROOM CLIENT] Return to lobby accepted.");
-
+            TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
             ReturnToLobbyAccepted?.Invoke();
         }
         public bool TryGetSelectedMapId(out MapId mapId)

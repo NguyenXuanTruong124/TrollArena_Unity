@@ -368,6 +368,11 @@ namespace TrollArena.Client.Auth
                 return $"Lỗi kết nối máy chủ (Mã: {request.responseCode})";
             }
 
+            if (request.responseCode == 401 && body.Contains("SESSION_TERMINATED"))
+            {
+                AuthManager.Instance?.NotifySessionTerminated();
+            }
+
             try
             {
                 // NestJS exception: {"statusCode": 400, "message": "Nội dung", ...}
@@ -488,5 +493,29 @@ namespace TrollArena.Client.Auth
             onSuccess?.Invoke(response);
         }
 
+        public IEnumerator CheckSession(
+            string accessToken,
+            Action<bool> onSuccess,
+            Action<string> onError)
+        {
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/session-check",
+                UnityWebRequest.kHttpVerbGET
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Authorization", $"Bearer {accessToken}");
+            request.timeout = 5;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            onSuccess?.Invoke(true);
+        }
     }
 }

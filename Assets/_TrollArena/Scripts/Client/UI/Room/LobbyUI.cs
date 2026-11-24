@@ -225,6 +225,8 @@ namespace TrollArena.Client.UI.Room
         {
             Debug.Log("[LOBBY UI] Room left. Returning to room menu.");
 
+            TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
+
             ClientSceneManager.Instance.ShowRoomMenu();
         }
 
@@ -232,7 +234,9 @@ namespace TrollArena.Client.UI.Room
         {
             AudioManager.Instance?.PlayGameplayMusic();
             ClientSceneManager.Instance.ShowGameplay();
-           // ClientSceneManager.Instance.ShowTestScene();
+
+            // Đánh dấu người chơi đang ở trong trận đấu để chặn thiết bị khác đăng nhập
+            TrollArena.Client.Auth.AuthManager.Instance?.NotifyStartMatch();
         }
 
         private void HandleOpenChangeMode()

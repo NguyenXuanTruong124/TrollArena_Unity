@@ -195,6 +195,11 @@ namespace TrollArena.Client.Network
                 return $"Lỗi kết nối máy chủ (Mã: {request.responseCode})";
             }
 
+            if (request.responseCode == 401 && body.Contains("SESSION_TERMINATED"))
+            {
+                Auth.AuthManager.Instance?.NotifySessionTerminated();
+            }
+
             try
             {
                 var errObj = JsonUtility.FromJson<ShopErrorResponse>(body);

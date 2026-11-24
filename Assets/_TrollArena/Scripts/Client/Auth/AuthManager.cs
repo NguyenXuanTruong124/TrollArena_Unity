@@ -30,6 +30,8 @@ namespace TrollArena.Client.Auth
         public bool IsUpdatingProfile { get; private set; }
         public bool IsRefreshingToken { get; private set; }
         private Coroutine autoRefreshCoroutine;
+        private Coroutine sessionHeartbeatCoroutine;
+        private bool isTerminatingSession = false;
 
         // Login events
         public event Action<UserData> OnLoginSuccess;
@@ -161,6 +163,8 @@ namespace TrollArena.Client.Auth
                 StopCoroutine(autoRefreshCoroutine);
             }
             autoRefreshCoroutine = StartCoroutine(AutoRefreshLoop());
+
+            StartSessionHeartbeat();
 
             OnLoginSuccess?.Invoke(CurrentUser);
         }
@@ -574,6 +578,8 @@ namespace TrollArena.Client.Auth
 
         public void ClearSession()
         {
+            StopSessionHeartbeat();
+
             if (autoRefreshCoroutine != null)
             {
                 StopCoroutine(autoRefreshCoroutine);
@@ -586,6 +592,93 @@ namespace TrollArena.Client.Auth
 
             OnLogout?.Invoke();
         }
+
+        public void NotifySessionTerminated()
+        {
+            if (isTerminatingSession) return;
+            isTerminatingSession = true;
+
+            Debug.LogWarning("[AUTH] ⚠️ Phiên làm việc đã bị hủy do tài khoản đăng nhập trên thiết bị khác!");
+
+            StopSessionHeartbeat();
+
+            if (autoRefreshCoroutine != null)
+            {
+                StopCoroutine(autoRefreshCoroutine);
+                autoRefreshCoroutine = null;
+            }
+
+            // Xóa thông tin đăng nhập
+            CurrentUser = null;
+            AccessToken = null;
+            RefreshToken = null;
+
+            // Hiển thị thông báo, sau khi thông báo mờ đi thì tự động đưa về Login
+            TrollArena.Client.UI.Common.NotificationPopupUI.ShowError(
+                "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác!",
+                2.8f,
+                onComplete: () =>
+                {
+                    isTerminatingSession = false;
+
+                    // Nếu đang trong phòng Lobby -> Chuyển về RoomMenu
+                    if (UnityEngine.SceneManagement.SceneManager.GetSceneByName("Lobby").isLoaded)
+                    {
+                        Scene.ClientSceneManager.Instance?.ShowRoomMenu();
+                    }
+
+                    // Kích hoạt OnLogout để chuyển về màn hình đăng nhập LoginPanel
+                    OnLogout?.Invoke();
+                }
+            );
+        }
+
+        #region Session Heartbeat
+        private void StartSessionHeartbeat()
+        {
+            isTerminatingSession = false;
+            if (sessionHeartbeatCoroutine != null)
+            {
+                StopCoroutine(sessionHeartbeatCoroutine);
+            }
+            sessionHeartbeatCoroutine = StartCoroutine(SessionHeartbeatLoop());
+        }
+
+        private void StopSessionHeartbeat()
+        {
+            if (sessionHeartbeatCoroutine != null)
+            {
+                StopCoroutine(sessionHeartbeatCoroutine);
+                sessionHeartbeatCoroutine = null;
+            }
+        }
+
+        private IEnumerator SessionHeartbeatLoop()
+        {
+            // Kiểm tra định kỳ mỗi 1.5 giây để phát hiện ngay khi có thiết bị khác đăng nhập
+            while (IsLoggedIn && !string.IsNullOrEmpty(AccessToken))
+            {
+                yield return new WaitForSecondsRealtime(1.5f);
+
+                if (!IsLoggedIn || string.IsNullOrEmpty(AccessToken) || isTerminatingSession)
+                    break;
+
+                if (authApiClient == null) continue;
+
+                yield return authApiClient.CheckSession(
+                    AccessToken,
+                    isValid => { },
+                    error =>
+                    {
+                        if (error != null && error.Contains("SESSION_TERMINATED"))
+                        {
+                            NotifySessionTerminated();
+                        }
+                    }
+                );
+            }
+        }
+        #endregion
 
         #region Refresh Token
         public void TryRefreshToken(Action onDone = null, Action<string> onFailed = null)
@@ -621,6 +714,11 @@ namespace TrollArena.Client.Auth
                     Debug.LogWarning($"[AUTH] ❌ Làm mới AccessToken thất bại: {error}");
                     IsRefreshingToken = false;
                     onFailed?.Invoke(error);
+
+                    if (error != null && error.Contains("SESSION_TERMINATED"))
+                    {
+                        NotifySessionTerminated();
+                    }
                 }
             );
         }
@@ -663,6 +761,61 @@ namespace TrollArena.Client.Auth
                     error => onError?.Invoke(error)
                 )
             );
+        }
+        #endregion
+
+        #region Match State
+        [Serializable]
+        private class UserMatchStatePayload
+        {
+            public string[] userIds;
+        }
+
+        public void NotifyStartMatch()
+        {
+            if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id)) return;
+            StartCoroutine(SendMatchStateRoutine(true));
+        }
+
+        public void NotifyEndMatch()
+        {
+            if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id)) return;
+            StartCoroutine(SendMatchStateRoutine(false));
+        }
+
+        private IEnumerator SendMatchStateRoutine(bool inMatch)
+        {
+            if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id)) yield break;
+
+            string baseUrl = authApiClient != null ? authApiClient.BaseUrl : "http://localhost:3000";
+            string endpoint = inMatch ? "/api/matches/start" : "/api/matches/clear";
+            string url = $"{baseUrl.TrimEnd('/')}{endpoint}";
+
+            var payload = new UserMatchStatePayload { userIds = new string[] { CurrentUser.id } };
+            string json = JsonUtility.ToJson(payload);
+
+            using var request = new UnityEngine.Networking.UnityWebRequest(url, "POST");
+            byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(json);
+            request.uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            if (!string.IsNullOrEmpty(AccessToken))
+            {
+                request.SetRequestHeader("Authorization", $"Bearer {AccessToken}");
+            }
+            request.SetRequestHeader("x-server-token", "trollarena_secure_cleanup_token_2026");
+            request.timeout = 10;
+
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
+            {
+                Debug.Log($"[AUTH-MATCH] 🎮 Đã cập nhật trạng thái is_in_match = {inMatch} lên Server cho User {CurrentUser.username} ({CurrentUser.id})");
+            }
+            else
+            {
+                Debug.LogWarning($"[AUTH-MATCH] ⚠️ Cập nhật trạng thái is_in_match = {inMatch} thất bại: {request.error}");
+            }
         }
         #endregion
 
