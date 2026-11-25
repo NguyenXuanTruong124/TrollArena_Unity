@@ -271,18 +271,25 @@ namespace TrollArena.Client.UI.Room
                 topUpPollingCoroutine = null;
             }
 
-            createRoomButton.interactable = true;
-            joinRoomButton.interactable = true;
+            if (createRoomButton != null)
+            {
+                createRoomButton.interactable = true;
+                createRoomButton.onClick.RemoveListener(HandleCreateRoomClicked);
+            }
 
-            createRoomButton.onClick.RemoveListener(HandleCreateRoomClicked);
-            joinRoomButton.onClick.RemoveListener(HandleJoinRoomClicked);
-            openCreateRoomButton.onClick.RemoveListener(HandleOpenCreateRoomClicked);
-            backFromCreateRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
-            backFromJoinRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
-            openJoinRoomButton.onClick.RemoveListener(HandleOpenJoinRoomClicked);
-            ffaButton.onClick.RemoveListener(HandleFFASelected);
-            team2V2Button.onClick.RemoveListener(HandleTeam2V2Selected);
-            roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
+            if (joinRoomButton != null)
+            {
+                joinRoomButton.interactable = true;
+                joinRoomButton.onClick.RemoveListener(HandleJoinRoomClicked);
+            }
+
+            if (openCreateRoomButton != null) openCreateRoomButton.onClick.RemoveListener(HandleOpenCreateRoomClicked);
+            if (backFromCreateRoomPanel != null) backFromCreateRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
+            if (backFromJoinRoomPanel != null) backFromJoinRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
+            if (openJoinRoomButton != null) openJoinRoomButton.onClick.RemoveListener(HandleOpenJoinRoomClicked);
+            if (ffaButton != null) ffaButton.onClick.RemoveListener(HandleFFASelected);
+            if (team2V2Button != null) team2V2Button.onClick.RemoveListener(HandleTeam2V2Selected);
+            if (roomIdInput != null) roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
 
             if (addGemsButton != null)
             {
@@ -523,13 +530,11 @@ namespace TrollArena.Client.UI.Room
 );
             if (networkManager.IsListening)
             {
-                ShowRoomError(
-                    "Already connected to a game server. " +
-                    "Disconnect before switching rooms.",
-                    createRoom
+                Debug.LogWarning(
+                    "[ROOM CHECK] Phát hiện kết nối cũ chưa tắt. Đang tự động Shutdown NetworkManager trước khi kết nối phòng mới..."
                 );
-                FinishRoomRequest();
-                yield break;
+                networkManager.Shutdown();
+                yield return new WaitForSecondsRealtime(0.2f);
             }
 
             // Bước 3: Cập nhật IP và port từ Manager

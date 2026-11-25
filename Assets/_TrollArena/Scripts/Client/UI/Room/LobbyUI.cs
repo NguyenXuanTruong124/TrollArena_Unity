@@ -22,7 +22,6 @@ namespace TrollArena.Client.UI.Room
         [Header("Button")]
         [SerializeField] private Button startButton;
         [SerializeField] private Button readyButton;
-        [SerializeField] private TMP_Text readyButtonText;
         [SerializeField] private Button leaveButton;
 
         [Header("Change game mode")]
@@ -84,24 +83,24 @@ namespace TrollArena.Client.UI.Room
 
         private void OnDisable()
         {
-            startButton.onClick.RemoveListener(HandleStartClicked);
+            if (startButton != null) startButton.onClick.RemoveListener(HandleStartClicked);
             if (roomClientController != null)
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
                 roomClientController.RoomLeft -= HandleRoomLeft;
                 roomClientController.MatchStarting -= HandleMatchStarting;
             }
-            changeMode.onClick.RemoveListener(HandleOpenChangeMode);
-            confirmModeButton.onClick.RemoveListener(HandleConfirmChangeMode);
-            cancelModeButton.onClick.RemoveListener(HandleCancelChangeMode);
-            ffaModeButton.onClick.RemoveListener (SelectFFA);
-            team2V2ModeButton.onClick.RemoveListener(Select2V2);
-            readyButton.onClick.RemoveListener(HandleReadyClicked);
-            leaveButton.onClick.RemoveListener(HandleLeaveClicked);
-            currentMapButton.onClick.RemoveListener(HandleOpenChangeMap);
-            winterMapButton.onClick.RemoveListener(SelectWinterMap);
-            arenaMapButton.onClick.RemoveListener(SelectArenaMap);
-            cancelMapButton.onClick.RemoveListener(HandleCancelChangeMap);
+            if (changeMode != null) changeMode.onClick.RemoveListener(HandleOpenChangeMode);
+            if (confirmModeButton != null) confirmModeButton.onClick.RemoveListener(HandleConfirmChangeMode);
+            if (cancelModeButton != null) cancelModeButton.onClick.RemoveListener(HandleCancelChangeMode);
+            if (ffaModeButton != null) ffaModeButton.onClick.RemoveListener(SelectFFA);
+            if (team2V2ModeButton != null) team2V2ModeButton.onClick.RemoveListener(Select2V2);
+            if (readyButton != null) readyButton.onClick.RemoveListener(HandleReadyClicked);
+            if (leaveButton != null) leaveButton.onClick.RemoveListener(HandleLeaveClicked);
+            if (currentMapButton != null) currentMapButton.onClick.RemoveListener(HandleOpenChangeMap);
+            if (winterMapButton != null) winterMapButton.onClick.RemoveListener(SelectWinterMap);
+            if (arenaMapButton != null) arenaMapButton.onClick.RemoveListener(SelectArenaMap);
+            if (cancelMapButton != null) cancelMapButton.onClick.RemoveListener(HandleCancelChangeMap);
         }
 
         private void HandleRoomStateChanged(
@@ -136,12 +135,6 @@ namespace TrollArena.Client.UI.Room
             startButton.interactable = isHost && roomIsLobby;
 
             readyButton.interactable = !isHost && roomIsLobby;
-            foreach (RoomPlayerSnapshot player in snapshot.Players) 
-            {
-                if (player.ClientId != localClientId) continue;
-                readyButtonText.text = player.IsReady ? "CANCEL READY" : "READY";
-                break;
-            }
             UpdatePlayers(snapshot);
         }
 
