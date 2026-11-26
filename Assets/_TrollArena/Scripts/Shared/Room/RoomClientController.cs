@@ -76,9 +76,16 @@ namespace TrollArena.Shared.Room
 
         private void HandleProfileUpdated(TrollArena.Client.Auth.UserData user)
         {
-            if (user != null && !string.IsNullOrEmpty(user.avatar))
+            if (user != null)
             {
-                UpdateAvatar(user.avatar);
+                string skinOrAvatar = (!string.IsNullOrEmpty(user.equippedSkin) && user.equippedSkin != "reiny_default")
+                    ? user.equippedSkin
+                    : user.avatar;
+
+                if (!string.IsNullOrEmpty(skinOrAvatar))
+                {
+                    UpdateAvatar(skinOrAvatar);
+                }
             }
         }
 
@@ -94,10 +101,14 @@ namespace TrollArena.Shared.Room
         {
             if (TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser != null)
             {
-                string avatar = TrollArena.Client.Auth.AuthManager.Instance.CurrentUser.avatar;
-                if (!string.IsNullOrEmpty(avatar))
+                var user = TrollArena.Client.Auth.AuthManager.Instance.CurrentUser;
+                string skinOrAvatar = (!string.IsNullOrEmpty(user.equippedSkin) && user.equippedSkin != "reiny_default")
+                    ? user.equippedSkin
+                    : user.avatar;
+
+                if (!string.IsNullOrEmpty(skinOrAvatar))
                 {
-                    UpdateAvatar(avatar);
+                    UpdateAvatar(skinOrAvatar);
                 }
             }
         }
