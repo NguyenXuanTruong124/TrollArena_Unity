@@ -22,7 +22,7 @@ namespace TrollArena.Client.UI.Room
         [Header("Button")]
         [SerializeField] private Button startButton;
         [SerializeField] private Button readyButton;
-        [SerializeField] private TMP_Text readyButtonText;
+        [SerializeField] private Button unReadyButton;
         [SerializeField] private Button leaveButton;
 
         [Header("Change game mode")]
@@ -72,6 +72,7 @@ namespace TrollArena.Client.UI.Room
             confirmModeButton.onClick.AddListener(HandleConfirmChangeMode);
             cancelModeButton.onClick.AddListener(HandleCancelChangeMode);
             readyButton.onClick.AddListener(HandleReadyClicked);
+            if (unReadyButton != null) unReadyButton.onClick.AddListener(HandleReadyClicked);
             startButton.onClick.AddListener(HandleStartClicked);
             ffaModeButton.onClick.AddListener(SelectFFA);
             team2V2ModeButton.onClick.AddListener(Select2V2);
@@ -97,6 +98,7 @@ namespace TrollArena.Client.UI.Room
             ffaModeButton.onClick.RemoveListener (SelectFFA);
             team2V2ModeButton.onClick.RemoveListener(Select2V2);
             readyButton.onClick.RemoveListener(HandleReadyClicked);
+            if (unReadyButton != null) unReadyButton.onClick.RemoveListener(HandleReadyClicked);
             leaveButton.onClick.RemoveListener(HandleLeaveClicked);
             currentMapButton.onClick.RemoveListener(HandleOpenChangeMap);
             winterMapButton.onClick.RemoveListener(SelectWinterMap);
@@ -129,18 +131,37 @@ namespace TrollArena.Client.UI.Room
             currentMapButton.interactable = isHost && roomIsLobby;
             changeMode.gameObject.SetActive(isHost);
             startButton.gameObject.SetActive(isHost);
-            readyButton.gameObject.SetActive(!isHost);
-
-            changeMode.interactable = isHost &&(snapshot.RoomState == RoomState.LOBBY || snapshot.RoomState == RoomState.ENDED);
-
             startButton.interactable = isHost && roomIsLobby;
+            changeMode.interactable = isHost && (snapshot.RoomState == RoomState.LOBBY || snapshot.RoomState == RoomState.ENDED);
 
-            readyButton.interactable = !isHost && roomIsLobby;
-            foreach (RoomPlayerSnapshot player in snapshot.Players) 
+            if (isHost)
             {
-                if (player.ClientId != localClientId) continue;
-                readyButtonText.text = player.IsReady ? "CANCEL READY" : "READY";
-                break;
+                readyButton.gameObject.SetActive(false);
+                if (unReadyButton != null) unReadyButton.gameObject.SetActive(false);
+            }
+            else
+            {
+                bool isLocalReady = false;
+                if (snapshot.Players != null)
+                {
+                    foreach (RoomPlayerSnapshot player in snapshot.Players)
+                    {
+                        if (player != null && player.ClientId == localClientId)
+                        {
+                            isLocalReady = player.IsReady;
+                            break;
+                        }
+                    }
+                }
+
+                readyButton.gameObject.SetActive(!isLocalReady);
+                readyButton.interactable = roomIsLobby;
+
+                if (unReadyButton != null)
+                {
+                    unReadyButton.gameObject.SetActive(isLocalReady);
+                    unReadyButton.interactable = roomIsLobby;
+                }
             }
             UpdatePlayers(snapshot);
         }
@@ -154,10 +175,15 @@ namespace TrollArena.Client.UI.Room
             }
             foreach (LobbyPlayerSlotUI slot in playerSlots)
             {
-                slot.Clear();
+                if (slot != null)
+                {
+                    slot.Clear();
+                }
             }
             for (int i = 0; i < snapshot.Players.Length && i < playerSlots.Length; i++)
             {
+                if (playerSlots[i] == null) continue;
+
                 RoomPlayerSnapshot player = snapshot.Players[i];
 
                 bool isHost = player.ClientId == snapshot.HostClientId;
@@ -166,7 +192,7 @@ namespace TrollArena.Client.UI.Room
 
                 string avatarId = !string.IsNullOrEmpty(player.AvatarId)
                     ? player.AvatarId
-                    : (isLocalPlayer ? TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.avatar : "avatar_01");
+                    : (isLocalPlayer ? (TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.equippedSkin ?? TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.avatar) : "avatar_01");
 
                 playerSlots[i].SetPlayer(
                     player.PlayerId,
@@ -182,7 +208,7 @@ namespace TrollArena.Client.UI.Room
                 else
                 {
                     playerSlots[i].SetStatus(
-                        player.IsReady ? "READY" : "NOT READY"
+                        player.IsReady ? "READY" : "WAITING"
                     );
                 }
             }
