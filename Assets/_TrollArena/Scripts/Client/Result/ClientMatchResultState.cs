@@ -37,7 +37,10 @@ namespace TrollArena.Client.Result
                 $"TeamB={snapshot.TeamBScore} | " +
                 $"WinnerTeam={snapshot.WinningTeam}"
             );
-
+            Debug.Log(
+    $"[CLIENT RESULT STATE] Received | " +
+    $"Players={snapshot.PlayerMatchResultSnapshots?.Length ?? 0}"
+);
             MatchResultChanged?.Invoke(currentMatchResult);
         }
 

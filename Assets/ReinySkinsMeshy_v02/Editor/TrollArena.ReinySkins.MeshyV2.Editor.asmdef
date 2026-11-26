@@ -1,0 +1,1 @@
+{"name": "TrollArena.ReinySkins.MeshyV2.Editor", "references": ["TrollArena.ReinySkins.V1", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true}

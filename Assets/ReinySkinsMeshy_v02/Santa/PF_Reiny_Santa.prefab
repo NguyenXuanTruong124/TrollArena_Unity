@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &3898609096805999476
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6164095163459657621, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b6df5d43edd447449a326984245bb1c1, type: 2}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7173804063084594940, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7549625506108873798, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      propertyPath: m_Name
+      value: PF_Reiny_Santa
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 7549625506108873798, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9046067526403683274}
+  m_SourcePrefab: {fileID: 100100000, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+--- !u!1 &6836196179867565874 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7549625506108873798, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+  m_PrefabInstance: {fileID: 3898609096805999476}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &9046067526403683274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6836196179867565874}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6670c2bdbcde1304e80a0b78a41697a9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: TrollArena.ReinySkins.V1::TrollArena.Cosmetics.ReinyV1.ReinySkinApplier
+  initialSkin: {fileID: 11400000, guid: 97ee22d4a06c9f24895073cdb7474b5b, type: 2}
+  slots:
+  - renderer: {fileID: 7174770446734015713}
+    index: 0
+--- !u!137 &7174770446734015713 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 6164095163459657621, guid: e9a7c122770a19d4c9616f1e217a38b7, type: 3}
+  m_PrefabInstance: {fileID: 3898609096805999476}
+  m_PrefabAsset: {fileID: 0}

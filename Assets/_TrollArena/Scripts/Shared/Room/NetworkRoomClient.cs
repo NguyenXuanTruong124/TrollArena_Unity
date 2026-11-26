@@ -13,7 +13,8 @@ namespace TrollArena.Shared.Room
         public event Action<string> RoomCreated;
 
         public event Action<string> RoomJoined;
-
+        public event Action<string> RoomCreateFailed;
+        public event Action<string> RoomJoinFailed;
         public static event Action<ulong, string, NetworkRoomClient> JoinRoomRequested;
 
         public static event Action<ulong, NetworkRoomClient> LeaveRoomRequested;
@@ -29,7 +30,10 @@ namespace TrollArena.Shared.Room
         public static event Action<ulong, NetworkRoomClient> StartGameRequested;
 
         public static event Action<ulong, NetworkRoomClient, GameMode> ChangeGameModeRequested;
-
+        public static event Action<ulong, NetworkRoomClient, MapId> ChangeMapRequested;
+        public static event Action<ulong, NetworkRoomClient> ReturnToLobbyRequested;
+        public static event Action<ulong, string> UpdateAvatarRequested;
+        public event Action ReturnToLobbyAccepted;
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
@@ -45,6 +49,13 @@ namespace TrollArena.Shared.Room
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
+        public void UpdateAvatarRpc(string avatarId)
+        {
+            Debug.Log($"[ROOM] Update avatar request received. ClientId={OwnerClientId}, AvatarId={avatarId}");
+            UpdateAvatarRequested?.Invoke(OwnerClientId, avatarId);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
         public void CreateRoomRpc(GameMode gameMode)
         {
             Debug.Log(
@@ -54,7 +65,7 @@ namespace TrollArena.Shared.Room
             CreateRoomRequested?.Invoke(OwnerClientId, this, gameMode);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         public void CreateRoomResultRpc(
             string roomId,
             RpcParams rpcParams = default)
@@ -68,7 +79,14 @@ namespace TrollArena.Shared.Room
 
             RoomCreated?.Invoke(roomId);
         }
-
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        public void CreateRoomFailedRpc(
+    string error,
+    RpcParams rpcParams = default)
+        {
+            Debug.LogWarning($"[ROOM] Create failed: {error}");
+            RoomCreateFailed?.Invoke(error);
+        }
         [Rpc(SendTo.Server, RequireOwnership = true)]
         public void JoinRoomRpc(string roomId)
         {
@@ -80,8 +98,15 @@ namespace TrollArena.Shared.Room
 
             JoinRoomRequested?.Invoke(OwnerClientId, roomId, this);
         }
-
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        public void JoinRoomFailedRpc(
+    string error,
+    RpcParams rpcParams = default)
+        {
+            Debug.LogWarning($"[ROOM] Join failed: {error}");
+            RoomJoinFailed?.Invoke(error);
+        }
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         public void JoinRoomResultRpc(
             string roomId,
             RpcParams rpcParams = default)
@@ -105,7 +130,7 @@ namespace TrollArena.Shared.Room
             LeaveRoomRequested?.Invoke(OwnerClientId, this);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         public void LeaveRoomResultRpc(
             RpcParams rpcParams = default)
         {
@@ -128,7 +153,7 @@ namespace TrollArena.Shared.Room
             SetPlayerReadyRequested?.Invoke(OwnerClientId, isReady, this);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         public void SetPlayerReadyResultRpc(
             bool isReady,
             RpcParams rpcParams = default)
@@ -159,6 +184,41 @@ namespace TrollArena.Shared.Room
                 $"ClientId={OwnerClientId} "
             );
             ChangeGameModeRequested?.Invoke(OwnerClientId, this, gameMode);
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        public void ChangeMapRpc(MapId mapId)
+        {
+            Debug.Log(
+                $"[MAP] Change map request received. " +
+                $"ClientId={OwnerClientId} | MapId={mapId}"
+            );
+
+            ChangeMapRequested?.Invoke(
+                OwnerClientId,
+                this,
+                mapId
+            );
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        public void ReturnToLobbyRpc()
+        {
+            Debug.Log(
+                $"[ROOM] Return to lobby requested. ClientId={OwnerClientId}"
+            );
+
+            ReturnToLobbyRequested?.Invoke(OwnerClientId, this);
+        }
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        public void ReturnToLobbyAcceptedRpc(RpcParams rpcParams = default)
+        {
+            if (!IsClient || !IsOwner)
+                return;
+
+            Debug.Log("[NETWORK ROOM] Return to lobby accepted.");
+
+            ReturnToLobbyAccepted?.Invoke();
         }
     }
 }

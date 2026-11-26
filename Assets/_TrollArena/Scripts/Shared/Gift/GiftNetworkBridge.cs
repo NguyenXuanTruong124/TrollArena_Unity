@@ -12,6 +12,11 @@ namespace TrollArena.Shared.Gift
         public static event Action<ulong, GiftNetworkBridge> DepositRequested;
         public static event Action<PlayerScoreSnapshot> ScoreUpdated;
         public static event Action<TeamScoreSnapshot> TeamScoreUpdated;
+        public static event Action<DepositScorePopupData[], DepositComboPopupData> DepositScorePopupReceived;
+        public static event Action<double, float> DepositStarted;
+        public static event Action DepositCompleted;
+        public static event Action DepositCancelled;
+        public static event Action<ulong, GiftNetworkBridge> DepositCancelRequested;
 
         [Rpc(SendTo.Server)]
         public void PickupGiftRequestRpc(
@@ -19,34 +24,18 @@ namespace TrollArena.Shared.Gift
             RpcParams rpcParams = default)
         {
             ulong senderClientId = rpcParams.Receive.SenderClientId;
-            Debug.Log(
-                $"Send pickup request to server " +
-                $"Sender ={senderClientId} " +
-                $"GiftId ={giftInstanceId}"
-                );
             PickupGiftRequested?.Invoke(giftInstanceId, senderClientId, this);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         public void SyncCarrySnapshotRpc(
             PlayerCarrySnapshot playerCarrySnapshot,
             RpcParams rpcParams)
         {
-            Debug.Log(
-    $"[SERVER BEFORE RPC] " +
-    $"Client={playerCarrySnapshot.ClientId} | " +
-    $"Count={playerCarrySnapshot.Count}"
-);
             for (int i = 0; i < playerCarrySnapshot.Count; i++)
             {
                 CarriedGiftSnapshot gift =
                     playerCarrySnapshot.CarriedGiftSnapshots[i];
-
-                Debug.Log(
-                    $"[CARRY GIFT {i}] " +
-                    $"GiftId={gift.GiftId} | " +
-                    $"Type={gift.GiftType}"
-                );
             }
             CarrySnapshotReceived?.Invoke(playerCarrySnapshot);
         }
@@ -60,7 +49,41 @@ namespace TrollArena.Shared.Gift
             DepositRequested?.Invoke(senderClientId, this);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.Server)]
+        public void CancelDepositRequestRpc(
+            RpcParams rpcParams = default)
+        {
+            ulong clientId = rpcParams.Receive.SenderClientId;
+
+            DepositCancelRequested?.Invoke(clientId, this);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        public void SyncDepositStartedRpc(
+            double startServerTime,
+            float duration,
+            RpcParams rpcParams = default)
+        {
+            DepositStarted?.Invoke(
+                startServerTime,
+                duration
+            );
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        public void SyncDepositCompletedRpc(
+            RpcParams rpcParams = default)
+        {
+            DepositCompleted?.Invoke();
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        public void SyncDepositCancelledRpc(
+            RpcParams rpcParams = default)
+        {
+            DepositCancelled?.Invoke();
+        }
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         public void SyncPlayerScoreRpc(
             PlayerScoreSnapshot playerScoreSnapshot,
             RpcParams rpcParams = default)
@@ -68,12 +91,21 @@ namespace TrollArena.Shared.Gift
             ScoreUpdated?.Invoke(playerScoreSnapshot);
         }
 
-        [Rpc(SendTo.SpecifiedInParams)]
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
         public void SyncTeamScoreRpc(
             TeamScoreSnapshot teamScoreSnapshot,
             RpcParams rpcParams = default)
         {
             TeamScoreUpdated?.Invoke(teamScoreSnapshot);
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        public void SyncDepositScorePopupRpc(
+            DepositScorePopupData[] giftScores,
+            DepositComboPopupData combo,
+            RpcParams rpcParams = default)
+        {
+            DepositScorePopupReceived?.Invoke(giftScores, combo);
         }
     }
 }

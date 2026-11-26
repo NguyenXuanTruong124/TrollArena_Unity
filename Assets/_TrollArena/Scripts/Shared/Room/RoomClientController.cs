@@ -11,11 +11,18 @@ namespace TrollArena.Shared.Room
         public RoomStateSnapshot CurrentRoomState => currentRoomState;
 
         private NetworkRoomClient networkRoomClient;
+        public event Action LocalRoomClientReady;
+
+        public bool IsLocalRoomClientReady =>
+            networkRoomClient != null &&
+            networkRoomClient.IsSpawned &&
+            networkRoomClient.IsOwner;
 
         public event Action<RoomStateSnapshot> RoomStateChanged;
 
         public event Action<string> RoomEntered;
-
+        public event Action<string> RoomCreateFailed;
+        public event Action<string> RoomJoinFailed;
         public event Action RoomLeft;
 
         private static RoomClientController instance;
@@ -24,6 +31,7 @@ namespace TrollArena.Shared.Room
         public event Action MatchStarting;
 
         public event Action MatchEnded;
+        public event Action ReturnToLobbyAccepted;
 
         private void Awake()
         {
@@ -43,6 +51,10 @@ namespace TrollArena.Shared.Room
             NetworkRoomClient.RoomLeft += HandleRoomLeft;
             NetworkRoomClient.NetworkRoomSpawned += HandleNetworkRoomSpawned;
             NetworkRoomClient.NetworkRoomDespawned += HandleNetworkRoomDespawned;
+            if (TrollArena.Client.Auth.AuthManager.Instance != null)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance.OnProfileUpdated += HandleProfileUpdated;
+            }
         }
 
         private void OnDisable()
@@ -52,9 +64,41 @@ namespace TrollArena.Shared.Room
             NetworkRoomClient.RoomLeft -= HandleRoomLeft;
             NetworkRoomClient.NetworkRoomSpawned -= HandleNetworkRoomSpawned;
             NetworkRoomClient.NetworkRoomDespawned -= HandleNetworkRoomDespawned;
+            if (TrollArena.Client.Auth.AuthManager.Instance != null)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance.OnProfileUpdated -= HandleProfileUpdated;
+            }
             if(networkBridge != null)
             {
                 networkBridge.OnRoomStateChanged -= HandleRoomStateChanged;
+            }
+        }
+
+        private void HandleProfileUpdated(TrollArena.Client.Auth.UserData user)
+        {
+            if (user != null && !string.IsNullOrEmpty(user.avatar))
+            {
+                UpdateAvatar(user.avatar);
+            }
+        }
+
+        public void UpdateAvatar(string avatarId)
+        {
+            if (networkRoomClient == null || !networkRoomClient.IsSpawned || !networkRoomClient.IsOwner) return;
+            if (string.IsNullOrEmpty(avatarId)) return;
+            Debug.Log($"[ROOM CLIENT] Updating avatar to {avatarId}");
+            networkRoomClient.UpdateAvatarRpc(avatarId);
+        }
+
+        public void SyncLatestAvatarIfNeeded()
+        {
+            if (TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser != null)
+            {
+                string avatar = TrollArena.Client.Auth.AuthManager.Instance.CurrentUser.avatar;
+                if (!string.IsNullOrEmpty(avatar))
+                {
+                    UpdateAvatar(avatar);
+                }
             }
         }
 
@@ -68,6 +112,7 @@ namespace TrollArena.Shared.Room
                 return;
             }
             if (!networkRoomClient.IsOwner) return;
+            SyncLatestAvatarIfNeeded();
             Debug.Log(
                     "[ROOM] Sending create room request."
                 );
@@ -84,6 +129,7 @@ namespace TrollArena.Shared.Room
                 return;
             }
             if(!networkRoomClient.IsOwner) return;
+            SyncLatestAvatarIfNeeded();
             Debug.Log(
                 $"[ROOM CLIENT] Sending join request. " +
                 $"RoomId={roomId}"
@@ -132,6 +178,18 @@ namespace TrollArena.Shared.Room
             {
                 MatchEnded?.Invoke();
             }
+
+            // Đồng bộ trạng thái vào trận / kết thúc trận với Backend để quản lý Single Device Login
+            bool wasInMatch = oldState != null && (oldState.RoomState == RoomState.STARTING || oldState.RoomState == RoomState.IN_MATCH);
+            bool isInMatch = currentRoomState.RoomState == RoomState.STARTING || currentRoomState.RoomState == RoomState.IN_MATCH;
+            if (!wasInMatch && isInMatch)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance?.NotifyStartMatch();
+            }
+            else if (wasInMatch && !isInMatch)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
+            }
         }
 
         private void HandleBridgeSpawned(RoomNetworkBridge roomNetworkBridge)
@@ -152,18 +210,29 @@ namespace TrollArena.Shared.Room
         private void HandleRoomLeft()
         {
             currentRoomState = null;
+            TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
             RoomLeft?.Invoke();
         }
 
         private void HandleNetworkRoomSpawned(NetworkRoomClient networkRoomClient)
         {
             if (networkRoomClient == null) return;
-            if(!networkRoomClient.IsOwner) return;
+            if (!networkRoomClient.IsOwner) return;
+
             this.networkRoomClient = networkRoomClient;
+
             Debug.Log(
-                $"[CLIENT CONTROLLER] OwnerClientId={networkRoomClient.OwnerClientId}");
+                $"[CLIENT CONTROLLER] OwnerClientId={networkRoomClient.OwnerClientId}"
+            );
+
             networkRoomClient.RoomCreated += HandleRoomEntered;
             networkRoomClient.RoomJoined += HandleRoomEntered;
+            networkRoomClient.RoomCreateFailed += HandleRoomCreateFailed;
+            networkRoomClient.RoomJoinFailed += HandleRoomJoinFailed;
+            networkRoomClient.ReturnToLobbyAccepted += HandleReturnToLobbyAccepted;
+            SyncLatestAvatarIfNeeded();
+
+            LocalRoomClientReady?.Invoke();
         }
 
         private void HandleNetworkRoomDespawned(NetworkRoomClient networkRoomClient)
@@ -171,6 +240,8 @@ namespace TrollArena.Shared.Room
             if(this.networkRoomClient != networkRoomClient) return;
             networkRoomClient.RoomCreated -= HandleRoomEntered;
             networkRoomClient.RoomJoined -= HandleRoomEntered;
+            networkRoomClient.RoomCreateFailed -= HandleRoomCreateFailed;
+            networkRoomClient.RoomJoinFailed -= HandleRoomJoinFailed;
             this.networkRoomClient = null;
             currentRoomState = null;
         }
@@ -181,6 +252,35 @@ namespace TrollArena.Shared.Room
             if(!networkRoomClient.IsOwner) return;
             networkRoomClient.ChangeModeRpc(gameMode);
         }
+
+        public void ChangeMap(MapId mapId)
+        {
+            if (!IsLocalRoomClientReady)
+                return;
+
+            if (currentRoomState == null)
+                return;
+
+            if (currentRoomState.RoomState != RoomState.LOBBY)
+                return;
+
+            if (currentRoomState.HostClientId != networkRoomClient.OwnerClientId)
+                return;
+
+            if (mapId != MapId.Winter && mapId != MapId.Arena)
+                return;
+
+            if (currentRoomState.SelectedMapId == mapId)
+                return;
+
+            Debug.Log(
+                $"[ROOM CLIENT] Change map requested. " +
+                $"MapId={mapId}"
+            );
+
+            networkRoomClient.ChangeMapRpc(mapId);
+        }
+
 
         public void ToggleReady()
         {
@@ -227,7 +327,23 @@ namespace TrollArena.Shared.Room
         {
             RoomEntered?.Invoke(roomId);
         }
+        private void HandleRoomCreateFailed(string error)
+        {
+            Debug.LogWarning(
+                $"[ROOM CLIENT] Create room failed: {error}"
+            );
 
+            RoomCreateFailed?.Invoke(error);
+        }
+
+        private void HandleRoomJoinFailed(string error)
+        {
+            Debug.LogWarning(
+                $"[ROOM CLIENT] Join room failed: {error}"
+            );
+
+            RoomJoinFailed?.Invoke(error);
+        }
         public bool TryGetLocalClientId(out ulong clientId)
         {
             clientId = 0;
@@ -251,6 +367,32 @@ namespace TrollArena.Shared.Room
             if (currentRoomState == null) return false;
             if (currentRoomState.MatchEndTime == 0) return false;
             matchEndTime = currentRoomState.MatchEndTime;
+            return true;
+        }
+
+        public void ReturnToLobby()
+        {
+            if (networkRoomClient == null || !networkRoomClient.IsOwner) return;
+
+            if (currentRoomState == null || currentRoomState.RoomState != RoomState.ENDED) return;
+
+            networkRoomClient.ReturnToLobbyRpc();
+        }
+
+        private void HandleReturnToLobbyAccepted()
+        {
+            Debug.Log("[ROOM CLIENT] Return to lobby accepted.");
+            TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
+            ReturnToLobbyAccepted?.Invoke();
+        }
+        public bool TryGetSelectedMapId(out MapId mapId)
+        {
+            mapId = MapId.Winter;
+
+            if (currentRoomState == null)
+                return false;
+
+            mapId = currentRoomState.SelectedMapId;
             return true;
         }
     }

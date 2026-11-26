@@ -47,7 +47,7 @@
                     "priority": 0
                 },
                 {
-                    "name": "JoinRoom",
+                    "name": "Sprint",
                     "type": "Button",
                     "id": "0ff09e5a-b4ad-4dd3-9172-660d439765bc",
                     "expectedControlType": "",
@@ -199,11 +199,11 @@
                 {
                     "name": "",
                     "id": "e7132c23-6a59-432e-95fd-9100e356cad1",
-                    "path": "<Keyboard>/j",
+                    "path": "<Keyboard>/shift",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "JoinRoom",
+                    "action": "Sprint",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

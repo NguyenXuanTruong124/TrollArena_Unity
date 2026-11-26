@@ -19,6 +19,10 @@ namespace TrollArena.Client.Player
         [SerializeField]
         private double maxExtrapolationTime = 0.1;
 
+        [Header("Teleport Detection")]
+        [SerializeField]
+        private float teleportDistanceThreshold = 8f;
+
         private NetworkPlayerMovement networkMovement;
         private double lastSnapshotReceiveTime = -1;
 
@@ -39,44 +43,47 @@ namespace TrollArena.Client.Player
                 return;
 
             snapshotBuffer.Clear();
-
-            networkMovement.RemoteMovementStateReceived +=
-                HandleRemoteMovementState;
+            lastSnapshotReceiveTime = -1;
+            networkMovement.RemoteMovementStateReceived += HandleRemoteMovementState;
         }
 
         public override void OnNetworkDespawn()
         {
             if (!IsOwner && networkMovement != null)
             {
-                networkMovement.RemoteMovementStateReceived -=
-                    HandleRemoteMovementState;
+                networkMovement.RemoteMovementStateReceived -= HandleRemoteMovementState;
             }
 
             snapshotBuffer.Clear();
-
+            lastSnapshotReceiveTime = -1;
             base.OnNetworkDespawn();
         }
 
-        private void HandleRemoteMovementState(
-    RemoteMovementSnapshot snapshot)
+        private void HandleRemoteMovementState(RemoteMovementSnapshot snapshot)
         {
             double now = Time.realtimeSinceStartupAsDouble;
-
-            if (lastSnapshotReceiveTime >= 0)
-            {
-                double arrivalInterval =
-                    now - lastSnapshotReceiveTime;
-            }
 
             lastSnapshotReceiveTime = now;
 
             if (snapshotBuffer.Count > 0)
             {
-                RemoteMovementSnapshot latest =
-                    snapshotBuffer[snapshotBuffer.Count - 1];
+                RemoteMovementSnapshot latest = snapshotBuffer[snapshotBuffer.Count - 1];
 
-                if (snapshot.ServerTime <= latest.ServerTime)
+                if (snapshot.ServerTime <= latest.ServerTime) return;
+
+                float distance = Vector3.Distance(latest.Position, snapshot.Position);
+
+                if (distance >= teleportDistanceThreshold)
+                {
+                    ResetInterpolation(snapshot);
+
+                    Debug.Log(
+                        $"[REMOTE TELEPORT] Player={OwnerClientId}, " +
+                        $"Distance={distance:F2}m"
+                    );
+
                     return;
+                }
             }
 
             snapshotBuffer.Add(snapshot);
@@ -87,45 +94,40 @@ namespace TrollArena.Client.Player
 
         private void Update()
         {
-            if (IsOwner || !IsSpawned)
+            if (IsOwner || !IsSpawned) return;
+
+            if (snapshotBuffer.Count == 0) return;
+
+            if (snapshotBuffer.Count == 1)
+            {
+                RemoteMovementSnapshot snapshot = snapshotBuffer[0];
+
+                transform.SetPositionAndRotation(snapshot.Position, snapshot.Rotation);
+
                 return;
+            }
 
-            if (snapshotBuffer.Count < 2)
-                return;
+            double renderTime = NetworkManager.ServerTime.Time - interpolationDelay;
 
-            double renderTime =
-                NetworkManager.ServerTime.Time -
-                interpolationDelay;
-
-            while (
-                snapshotBuffer.Count > 2 &&
-                snapshotBuffer[1].ServerTime <= renderTime)
+            while ( snapshotBuffer.Count > 2 && snapshotBuffer[1].ServerTime <= renderTime)
             {
                 snapshotBuffer.RemoveAt(0);
             }
 
-            RemoteMovementSnapshot from =
-                snapshotBuffer[0];
+            RemoteMovementSnapshot from = snapshotBuffer[0];
 
-            RemoteMovementSnapshot to =
-                snapshotBuffer[1];
+            RemoteMovementSnapshot to = snapshotBuffer[1];
 
             if (renderTime <= to.ServerTime)
             {
-                Interpolate(
-                    from,
-                    to,
-                    renderTime
-                );
-
+                Interpolate(from, to, renderTime);
                 return;
             }
-
-            Extrapolate(
-                from,
-                to,
-                renderTime
-            );
+            transform.SetPositionAndRotation(
+    to.Position,
+    to.Rotation
+);
+            //Extrapolate(from, to, renderTime);
         }
 
         private void Interpolate(
@@ -133,32 +135,18 @@ namespace TrollArena.Client.Player
             RemoteMovementSnapshot to,
             double renderTime)
         {
-            double snapshotDuration =
-                to.ServerTime - from.ServerTime;
+            double snapshotDuration = to.ServerTime - from.ServerTime;
 
-            if (snapshotDuration <= 0.000001)
-                return;
+            if (snapshotDuration <= 0.000001) return;
 
-            float t = (float)(
-                (renderTime - from.ServerTime) /
-                snapshotDuration
+            float t = (float)((renderTime - from.ServerTime) / snapshotDuration
             );
 
             t = Mathf.Clamp01(t);
 
-            transform.position =
-                Vector3.Lerp(
-                    from.Position,
-                    to.Position,
-                    t
-                );
+            transform.position = Vector3.Lerp(from.Position, to.Position, t);
 
-            transform.rotation =
-                Quaternion.Slerp(
-                    from.Rotation,
-                    to.Rotation,
-                    t
-                );
+            transform.rotation = Quaternion.Slerp(from.Rotation, to.Rotation, t);
         }
 
         private void Extrapolate(
@@ -166,43 +154,25 @@ namespace TrollArena.Client.Player
             RemoteMovementSnapshot to,
             double renderTime)
         {
-            double snapshotDuration =
-                to.ServerTime - from.ServerTime;
+            double snapshotDuration = to.ServerTime - from.ServerTime;
 
-            if (snapshotDuration <= 0.000001)
-                return;
+            if (snapshotDuration <= 0.000001) return;
 
-            double extrapolationTime =
-                renderTime - to.ServerTime;
+            double extrapolationTime = renderTime - to.ServerTime;
+            double clampedExtrapolationTime = System.Math.Min(extrapolationTime, maxExtrapolationTime);
 
-            // Không đoán quá xa.
-            double clampedExtrapolationTime =
-                System.Math.Min(
-                    extrapolationTime,
-                    maxExtrapolationTime
-                );
+            Vector3 velocity = (to.Position - from.Position) / (float)snapshotDuration;
 
-            Vector3 velocity =
-                (to.Position - from.Position) /
-                (float)snapshotDuration;
+            transform.position = to.Position + velocity * (float)clampedExtrapolationTime;
 
-            transform.position =
-                to.Position +
-                velocity *
-                (float)clampedExtrapolationTime;
-
-            transform.rotation =
-                to.Rotation;
+            transform.rotation = to.Rotation;
         }
 
-        private double GetServerDelta(
-    RemoteMovementSnapshot snapshot)
+        private double GetServerDelta(RemoteMovementSnapshot snapshot)
         {
-            if (snapshotBuffer.Count == 0)
-                return 0;
+            if (snapshotBuffer.Count == 0) return 0;
 
-            return snapshot.ServerTime -
-                   snapshotBuffer[snapshotBuffer.Count - 1].ServerTime;
+            return snapshot.ServerTime - snapshotBuffer[snapshotBuffer.Count - 1].ServerTime;
         }
 
         private void LateUpdate()
@@ -215,6 +185,16 @@ namespace TrollArena.Client.Player
             if (frameDelta > maxFrameDelta)
                 maxFrameDelta = frameDelta;
 
+        }
+
+        private void ResetInterpolation(RemoteMovementSnapshot snapshot)
+        {
+            snapshotBuffer.Clear();
+            snapshotBuffer.Add(snapshot);
+
+            transform.SetPositionAndRotation(snapshot.Position, snapshot.Rotation);
+
+            lastSnapshotReceiveTime = Time.realtimeSinceStartupAsDouble;
         }
     }
 }

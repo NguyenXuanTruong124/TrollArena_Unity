@@ -133,7 +133,7 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                     ""priority"": 0
                 },
                 {
-                    ""name"": ""JoinRoom"",
+                    ""name"": ""Sprint"",
                     ""type"": ""Button"",
                     ""id"": ""0ff09e5a-b4ad-4dd3-9172-660d439765bc"",
                     ""expectedControlType"": """",
@@ -285,11 +285,11 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
                 {
                     ""name"": """",
                     ""id"": ""e7132c23-6a59-432e-95fd-9100e356cad1"",
-                    ""path"": ""<Keyboard>/j"",
+                    ""path"": ""<Keyboard>/shift"",
                     ""interactions"": """",
                     ""processors"": """",
                     ""groups"": """",
-                    ""action"": ""JoinRoom"",
+                    ""action"": ""Sprint"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -359,7 +359,7 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         m_Player_TestInvalidMovement = m_Player.FindAction("TestInvalidMovement", throwIfNotFound: true);
         m_Player_Look = m_Player.FindAction("Look", throwIfNotFound: true);
         m_Player_Room = m_Player.FindAction("Room", throwIfNotFound: true);
-        m_Player_JoinRoom = m_Player.FindAction("JoinRoom", throwIfNotFound: true);
+        m_Player_Sprint = m_Player.FindAction("Sprint", throwIfNotFound: true);
         m_Player_Jump = m_Player.FindAction("Jump", throwIfNotFound: true);
         m_Player_EquipSlotE = m_Player.FindAction("EquipSlotE", throwIfNotFound: true);
         m_Player_EquipSlotQ = m_Player.FindAction("EquipSlotQ", throwIfNotFound: true);
@@ -449,7 +449,7 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
     private readonly InputAction m_Player_TestInvalidMovement;
     private readonly InputAction m_Player_Look;
     private readonly InputAction m_Player_Room;
-    private readonly InputAction m_Player_JoinRoom;
+    private readonly InputAction m_Player_Sprint;
     private readonly InputAction m_Player_Jump;
     private readonly InputAction m_Player_EquipSlotE;
     private readonly InputAction m_Player_EquipSlotQ;
@@ -483,9 +483,9 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         /// </summary>
         public InputAction @Room => m_Wrapper.m_Player_Room;
         /// <summary>
-        /// Provides access to the underlying input action "Player/JoinRoom".
+        /// Provides access to the underlying input action "Player/Sprint".
         /// </summary>
-        public InputAction @JoinRoom => m_Wrapper.m_Player_JoinRoom;
+        public InputAction @Sprint => m_Wrapper.m_Player_Sprint;
         /// <summary>
         /// Provides access to the underlying input action "Player/Jump".
         /// </summary>
@@ -544,9 +544,9 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
             @Room.started += instance.OnRoom;
             @Room.performed += instance.OnRoom;
             @Room.canceled += instance.OnRoom;
-            @JoinRoom.started += instance.OnJoinRoom;
-            @JoinRoom.performed += instance.OnJoinRoom;
-            @JoinRoom.canceled += instance.OnJoinRoom;
+            @Sprint.started += instance.OnSprint;
+            @Sprint.performed += instance.OnSprint;
+            @Sprint.canceled += instance.OnSprint;
             @Jump.started += instance.OnJump;
             @Jump.performed += instance.OnJump;
             @Jump.canceled += instance.OnJump;
@@ -585,9 +585,9 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
             @Room.started -= instance.OnRoom;
             @Room.performed -= instance.OnRoom;
             @Room.canceled -= instance.OnRoom;
-            @JoinRoom.started -= instance.OnJoinRoom;
-            @JoinRoom.performed -= instance.OnJoinRoom;
-            @JoinRoom.canceled -= instance.OnJoinRoom;
+            @Sprint.started -= instance.OnSprint;
+            @Sprint.performed -= instance.OnSprint;
+            @Sprint.canceled -= instance.OnSprint;
             @Jump.started -= instance.OnJump;
             @Jump.performed -= instance.OnJump;
             @Jump.canceled -= instance.OnJump;
@@ -672,12 +672,12 @@ public partial class @TrollArenaInputActions: IInputActionCollection2, IDisposab
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnRoom(InputAction.CallbackContext context);
         /// <summary>
-        /// Method invoked when associated input action "JoinRoom" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// Method invoked when associated input action "Sprint" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>
         /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
-        void OnJoinRoom(InputAction.CallbackContext context);
+        void OnSprint(InputAction.CallbackContext context);
         /// <summary>
         /// Method invoked when associated input action "Jump" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
         /// </summary>

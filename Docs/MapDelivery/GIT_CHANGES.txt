@@ -1,0 +1,39 @@
+﻿=== AUTHORITATIVE GIT SOURCE OF TRUTH ===
+Repository: https://github.com/NguyenXuanTruong124/TrollArena_Unity
+Branch:     develop
+HEAD SHA:   2c7cca30ef453964503e4e6f166fb2c8ecf9973a
+Remote SHA: 2c7cca30ef453964503e4e6f166fb2c8ecf9973a
+
+=== MERGE COMMIT HISTORY ===
+*   2c7cca3 merge(maps): integrate approved Winter and Fire maps from 2map into develop
+|\  
+| * 43cb1c4 feat(maps): finalize Winter and Fire original scenes with validated spawns, hazards, and handoff docs
+| * b6017d5 fix(winter): resolve pink ice platforms at overview distance in VNext2A_M_Lake_Ice_Night
+| * 5cf7488 test(maps): add map gameplay integration builder, 26-check validator, and PlayMode host verifier
+
+=== EXACT FILES CHANGED IN develop (93f4e64..2c7cca3) ===
+M	Assets/Art/MapRedesign/WorldTreeSummit/DeliveryRing.asset
+M	Assets/Art/MapRedesign/WorldTreeSummit/SummitSnowTerrain.asset
+M	Assets/Art/WinterVNext_ChristmasNight/Materials/VNext2A_M_Lake_Ice_Night.mat
+A	Assets/Art/WinterVNext_ChristmasNight/SawtoothCleanup.meta
+A	Assets/Art/WinterVNext_ChristmasNight/SawtoothCleanup/Meshes.meta
+A	Assets/Art/WinterVNext_ChristmasNight/SawtoothCleanup/Meshes/GF_EastYardRamp_CleanVisual.asset
+A	Assets/Art/WinterVNext_ChristmasNight/SawtoothCleanup/Meshes/GF_EastYardRamp_CleanVisual.asset.meta
+A	Assets/Scenes/Map_Winter_VNext_Pass2C_FinalHandoff_2026_11_21.unity
+A	Assets/Scenes/Map_Winter_VNext_Pass2C_FinalHandoff_2026_11_21.unity.meta
+M	Assets/TrollArena/Maps/Fire/Scenes/Map_Fire_V01_GiftSpawns_FinalHandoff_2026_11_21.unity
+A	Docs/MAP_DELIVERY_HANDOFF.md
+
+=== DIFF STAT (93f4e64..2c7cca3) ===
+ .../MapRedesign/WorldTreeSummit/DeliveryRing.asset |     14 +-
+ .../WorldTreeSummit/SummitSnowTerrain.asset        |     22 +-
+ .../Materials/VNext2A_M_Lake_Ice_Night.mat         |     12 +-
+ .../SawtoothCleanup.meta                           |      8 +
+ .../SawtoothCleanup/Meshes.meta                    |      8 +
+ .../Meshes/GF_EastYardRamp_CleanVisual.asset       |    180 +
+ .../Meshes/GF_EastYardRamp_CleanVisual.asset.meta  |      8 +
+ ...nter_VNext_Pass2C_FinalHandoff_2026_11_21.unity | 674643 ++++++++++++++++++
+ ...VNext_Pass2C_FinalHandoff_2026_11_21.unity.meta |      7 +
+ ...re_V01_GiftSpawns_FinalHandoff_2026_11_21.unity |  23315 +-
+ Docs/MAP_DELIVERY_HANDOFF.md                       |     55 +
+ 11 files changed, 697973 insertions(+), 299 deletions(-)
