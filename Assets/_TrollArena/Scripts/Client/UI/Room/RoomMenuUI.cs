@@ -10,6 +10,7 @@ using TrollArena.Client.UI.Common;
 using TrollArena.Shared.Room;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace TrollArena.Client.UI.Room
@@ -18,6 +19,7 @@ namespace TrollArena.Client.UI.Room
     {
         private bool isRequestingTopUp = false;
         private Coroutine topUpPollingCoroutine;
+        private string currentRoomCode = "";
         [Header("Create Room")]
         [SerializeField] private GameObject mainPanel;
         [SerializeField] private GameObject createRoomPanel;
@@ -104,7 +106,35 @@ namespace TrollArena.Client.UI.Room
             openJoinRoomButton.onClick.AddListener(HandleOpenJoinRoomClicked);
             ffaButton.onClick.AddListener(HandleFFASelected);
             team2V2Button.onClick.AddListener(HandleTeam2V2Selected);
-            roomIdInput.onValueChanged.AddListener(HandleRoomCodeChanged);
+
+            if (roomIdInput != null)
+            {
+                int maxLen = (roomCodeTexts != null && roomCodeTexts.Length > 0) ? roomCodeTexts.Length : 6;
+                roomIdInput.characterLimit = maxLen;
+                roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
+                roomIdInput.onValueChanged.AddListener(HandleRoomCodeChanged);
+            }
+
+            // Gắn sự kiện click vào các ô hiển thị mã phòng để tự động focus
+            if (roomCodeTexts != null)
+            {
+                for (int i = 0; i < roomCodeTexts.Length; i++)
+                {
+                    if (roomCodeTexts[i] == null) continue;
+                    GameObject targetObj = (roomCodeTexts[i].transform.parent != null && roomCodeTexts[i].transform.parent != transform)
+                        ? roomCodeTexts[i].transform.parent.gameObject
+                        : roomCodeTexts[i].gameObject;
+
+                    Button btn = targetObj.GetComponent<Button>();
+                    if (btn == null)
+                    {
+                        btn = targetObj.AddComponent<Button>();
+                        btn.transition = Selectable.Transition.None;
+                    }
+                    btn.onClick.RemoveListener(OnRoomCodeDigitBoxClicked);
+                    btn.onClick.AddListener(OnRoomCodeDigitBoxClicked);
+                }
+            }
 
             if (addGemsButton == null && mainPanel != null)
             {
@@ -242,18 +272,25 @@ namespace TrollArena.Client.UI.Room
                 topUpPollingCoroutine = null;
             }
 
-            createRoomButton.interactable = true;
-            joinRoomButton.interactable = true;
+            if (createRoomButton != null)
+            {
+                createRoomButton.interactable = true;
+                createRoomButton.onClick.RemoveListener(HandleCreateRoomClicked);
+            }
 
-            createRoomButton.onClick.RemoveListener(HandleCreateRoomClicked);
-            joinRoomButton.onClick.RemoveListener(HandleJoinRoomClicked);
-            openCreateRoomButton.onClick.RemoveListener(HandleOpenCreateRoomClicked);
-            backFromCreateRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
-            backFromJoinRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
-            openJoinRoomButton.onClick.RemoveListener(HandleOpenJoinRoomClicked);
-            ffaButton.onClick.RemoveListener(HandleFFASelected);
-            team2V2Button.onClick.RemoveListener(HandleTeam2V2Selected);
-            roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
+            if (joinRoomButton != null)
+            {
+                joinRoomButton.interactable = true;
+                joinRoomButton.onClick.RemoveListener(HandleJoinRoomClicked);
+            }
+
+            if (openCreateRoomButton != null) openCreateRoomButton.onClick.RemoveListener(HandleOpenCreateRoomClicked);
+            if (backFromCreateRoomPanel != null) backFromCreateRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
+            if (backFromJoinRoomPanel != null) backFromJoinRoomPanel.onClick.RemoveListener(HandleBackToMainCanvasClicked);
+            if (openJoinRoomButton != null) openJoinRoomButton.onClick.RemoveListener(HandleOpenJoinRoomClicked);
+            if (ffaButton != null) ffaButton.onClick.RemoveListener(HandleFFASelected);
+            if (team2V2Button != null) team2V2Button.onClick.RemoveListener(HandleTeam2V2Selected);
+            if (roomIdInput != null) roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
 
             if (addGemsButton != null)
             {
@@ -382,13 +419,14 @@ namespace TrollArena.Client.UI.Room
             if (isProcessingRequest)
                 return;
 
-            string roomId = roomIdInput.text.Trim().ToUpperInvariant();
+            string roomId = (!string.IsNullOrEmpty(currentRoomCode) ? currentRoomCode : roomIdInput != null ? roomIdInput.text : "").Trim().ToUpperInvariant();
 
             if (string.IsNullOrWhiteSpace(roomId))
             {
                 Debug.LogWarning(
                     "[ROOM MENU UI] Room ID is empty."
                 );
+                ShowRoomError("Vui lòng nhập mã phòng!", false);
                 return;
             }
 
@@ -493,13 +531,11 @@ namespace TrollArena.Client.UI.Room
 );
             if (networkManager.IsListening)
             {
-                ShowRoomError(
-                    "Already connected to a game server. " +
-                    "Disconnect before switching rooms.",
-                    createRoom
+                Debug.LogWarning(
+                    "[ROOM CHECK] Phát hiện kết nối cũ chưa tắt. Đang tự động Shutdown NetworkManager trước khi kết nối phòng mới..."
                 );
-                FinishRoomRequest();
-                yield break;
+                networkManager.Shutdown();
+                yield return new WaitForSecondsRealtime(0.2f);
             }
 
             // Bước 3: Cập nhật IP và port từ Manager
@@ -700,6 +736,7 @@ namespace TrollArena.Client.UI.Room
         private void HandleBackToMainCanvasClicked()
         {
             AudioManager.Instance?.PlayButtonClick();
+            ClearRoomCodeDisplay();
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
             if (shopPanel != null) shopPanel.SetActive(false);
@@ -709,10 +746,15 @@ namespace TrollArena.Client.UI.Room
         private void HandleOpenJoinRoomClicked()
         {
             AudioManager.Instance?.PlayButtonClick();
-            roomIdInput.Select();
-            roomIdInput.ActivateInputField();
+            ClearRoomCodeDisplay();
             mainPanel.SetActive(false);
             joinRoomPanel.SetActive(true);
+
+            if (roomIdInput != null)
+            {
+                roomIdInput.Select();
+                roomIdInput.ActivateInputField();
+            }
         }
 
         private void HandleFFASelected()
@@ -732,12 +774,135 @@ namespace TrollArena.Client.UI.Room
         private void HandleRoomCodeChanged(string roomCode)
         {
             roomCode = roomCode.Trim().ToUpperInvariant();
+            currentRoomCode = roomCode;
+
+            if (roomIdInput != null && roomIdInput.text != roomCode)
+            {
+                roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
+                roomIdInput.text = roomCode;
+                roomIdInput.caretPosition = roomCode.Length;
+                roomIdInput.stringPosition = roomCode.Length;
+                roomIdInput.onValueChanged.AddListener(HandleRoomCodeChanged);
+            }
+
+            UpdateRoomCodeVisuals();
+        }
+
+        private void Update()
+        {
+            if (joinRoomPanel != null && joinRoomPanel.activeInHierarchy)
+            {
+                var kb = Keyboard.current;
+                if (kb != null)
+                {
+                    // Ưu tiên 1: Phím Backspace luôn xóa được ký tự cuối cùng trong mọi trường hợp (kể cả khi input field đang focus)
+                    if (kb.backspaceKey.wasPressedThisFrame)
+                    {
+                        RemoveLastRoomCodeChar();
+                        return;
+                    }
+
+                    // Ưu tiên 2: Phím Enter để vào phòng ngay
+                    if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+                    {
+                        HandleJoinRoomClicked();
+                        return;
+                    }
+                }
+
+                // Nếu người chơi chưa focus vào InputField, bắt phím New Input System trực tiếp
+                if (roomIdInput == null || !roomIdInput.isFocused)
+                {
+                    HandleRoomCodeKeyboardInput();
+                }
+            }
+        }
+
+        #region Room Code Input Helpers
+        private static readonly Key[] NumberKeys = { Key.Digit0, Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9 };
+        private static readonly Key[] NumpadKeys = { Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4, Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9 };
+
+        private void HandleRoomCodeKeyboardInput()
+        {
+            var kb = Keyboard.current;
+            if (kb == null) return;
+
+            // 1. Quét hàng phím số (0 - 9) và Numpad (0 - 9)
+            for (int i = 0; i <= 9; i++)
+            {
+                if (kb[NumberKeys[i]].wasPressedThisFrame || kb[NumpadKeys[i]].wasPressedThisFrame)
+                {
+                    AddRoomCodeChar((char)('0' + i));
+                    return;
+                }
+            }
+
+            // 2. Quét chữ cái (A - Z)
+            for (Key k = Key.A; k <= Key.Z; k++)
+            {
+                if (kb[k].wasPressedThisFrame)
+                {
+                    AddRoomCodeChar((char)('A' + (k - Key.A)));
+                    return;
+                }
+            }
+
+            // Phím xóa lùi Backspace
+            if (kb.backspaceKey.wasPressedThisFrame)
+            {
+                RemoveLastRoomCodeChar();
+            }
+            // Phím Enter để vào phòng ngay
+            else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
+            {
+                HandleJoinRoomClicked();
+            }
+        }
+
+        private void RemoveLastRoomCodeChar()
+        {
+            if (currentRoomCode.Length > 0)
+            {
+                currentRoomCode = currentRoomCode.Substring(0, currentRoomCode.Length - 1);
+                SyncRoomCodeToInputField();
+                UpdateRoomCodeVisuals();
+            }
+        }
+
+        private void SyncRoomCodeToInputField()
+        {
+            if (roomIdInput != null)
+            {
+                roomIdInput.onValueChanged.RemoveListener(HandleRoomCodeChanged);
+                roomIdInput.text = currentRoomCode;
+                roomIdInput.caretPosition = currentRoomCode.Length;
+                roomIdInput.stringPosition = currentRoomCode.Length;
+                roomIdInput.onValueChanged.AddListener(HandleRoomCodeChanged);
+            }
+        }
+
+        private void AddRoomCodeChar(char c)
+        {
+            int maxLen = (roomCodeTexts != null && roomCodeTexts.Length > 0) ? roomCodeTexts.Length : 6;
+            if (currentRoomCode.Length < maxLen)
+            {
+                currentRoomCode += char.ToUpperInvariant(c);
+                SyncRoomCodeToInputField();
+                UpdateRoomCodeVisuals();
+            }
+        }
+
+        private void UpdateRoomCodeVisuals()
+        {
+            if (roomCodeTexts == null) return;
 
             for (int i = 0; i < roomCodeTexts.Length; i++)
             {
-                if (i < roomCode.Length)
+                if (roomCodeTexts[i] == null) continue;
+
+                if (i < currentRoomCode.Length)
                 {
-                    roomCodeTexts[i].text = roomCode[i].ToString();
+                    roomCodeTexts[i].text = currentRoomCode[i].ToString();
                 }
                 else
                 {
@@ -745,6 +910,26 @@ namespace TrollArena.Client.UI.Room
                 }
             }
         }
+
+        private void ClearRoomCodeDisplay()
+        {
+            currentRoomCode = "";
+            SyncRoomCodeToInputField();
+            UpdateRoomCodeVisuals();
+            ClearRoomErrors();
+        }
+
+        private void OnRoomCodeDigitBoxClicked()
+        {
+            if (roomIdInput != null)
+            {
+                roomIdInput.Select();
+                roomIdInput.ActivateInputField();
+                roomIdInput.caretPosition = currentRoomCode.Length;
+                roomIdInput.stringPosition = currentRoomCode.Length;
+            }
+        }
+        #endregion
 
         private void UpdateGameModeVisual()
         {
