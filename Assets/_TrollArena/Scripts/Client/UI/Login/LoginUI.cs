@@ -16,6 +16,7 @@ namespace TrollArena.Client.UI.Login
 
         [Header("UI")]
         [SerializeField] private Button loginButton;
+        [SerializeField] private TMP_Text loginButtonText;
         [SerializeField] private TMP_Text errorText;
 
         [Header("Panels")]
@@ -44,6 +45,8 @@ namespace TrollArena.Client.UI.Login
         private GameObject mainEyeGo;
         private AuthManager subscribedAuthManager;
         private bool isPasswordVisible = false;
+        private Coroutine loginLoadingCoroutine;
+        private string originalLoginButtonText = "LOG IN";
 
         private void Awake()
         {
@@ -110,6 +113,14 @@ namespace TrollArena.Client.UI.Login
             if (loginButton != null)
             {
                 loginButton.onClick.AddListener(HandleLoginClicked);
+                if (loginButtonText == null)
+                {
+                    loginButtonText = loginButton.GetComponentInChildren<TMP_Text>();
+                }
+                if (loginButtonText != null)
+                {
+                    originalLoginButtonText = loginButtonText.text;
+                }
             }
             else
             {
@@ -205,6 +216,8 @@ namespace TrollArena.Client.UI.Login
 
         public void ShowLoginPanel(string prefillUsername = null)
         {
+            StopLoginAnimation();
+
             if (loginPanel != null)
             {
                 RectTransform rt = loginPanel.GetComponent<RectTransform>();
@@ -343,6 +356,8 @@ namespace TrollArena.Client.UI.Login
 
         private void OnDestroy()
         {
+            StopLoginAnimation();
+
             if (loginButton != null)
             {
                 loginButton.onClick.RemoveListener(HandleLoginClicked);
@@ -404,6 +419,8 @@ namespace TrollArena.Client.UI.Login
             if (errorText != null)
                 errorText.ClearAnimatedError();
 
+            StartLoginAnimation();
+
             AuthManager.Instance.Login(
                 usernameInput.text,
                 passwordInput.text
@@ -415,6 +432,8 @@ namespace TrollArena.Client.UI.Login
             Debug.Log(
                 $"[LOGIN UI] Login successful. Welcome {user.displayName}"
             );
+
+            StopLoginAnimation();
 
             if (passwordInput != null)
                 passwordInput.text = "";
@@ -465,8 +484,58 @@ namespace TrollArena.Client.UI.Login
                 $"[LOGIN UI] Login failed: {error}"
             );
 
+            StopLoginAnimation();
+
             ShowError(error);
         }
+
+        #region Login Loading Animation
+        private void StartLoginAnimation()
+        {
+            StopLoginAnimation();
+            loginLoadingCoroutine = StartCoroutine(AnimateLoginDotsRoutine());
+        }
+
+        private void StopLoginAnimation()
+        {
+            if (loginLoadingCoroutine != null)
+            {
+                StopCoroutine(loginLoadingCoroutine);
+                loginLoadingCoroutine = null;
+            }
+
+            if (loginButtonText != null && !string.IsNullOrEmpty(originalLoginButtonText))
+            {
+                loginButtonText.text = originalLoginButtonText;
+            }
+
+            if (loginButton != null)
+            {
+                loginButton.interactable = true;
+            }
+        }
+
+        private System.Collections.IEnumerator AnimateLoginDotsRoutine()
+        {
+            if (loginButton != null)
+            {
+                loginButton.interactable = false;
+            }
+
+            string[] frames = new string[] { "LOGGING IN .", "LOGGING IN . .", "LOGGING IN . . ." };
+            int index = 0;
+
+            while (true)
+            {
+                if (loginButtonText != null)
+                {
+                    loginButtonText.text = frames[index];
+                }
+                index = (index + 1) % frames.Length;
+                yield return new WaitForSeconds(0.35f);
+            }
+        }
+        #endregion
 
         private void ShowError(string message)
         {
