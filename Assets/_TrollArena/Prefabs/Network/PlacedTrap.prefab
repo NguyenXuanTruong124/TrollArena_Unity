@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 651463373170350709}
-  - component: {fileID: 5764523488962570573}
   - component: {fileID: 923126084845822898}
   - component: {fileID: 3490486832634850309}
   - component: {fileID: 1632876192163661358}
@@ -37,28 +36,6 @@ Transform:
   - {fileID: 14852414094240314}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!64 &5764523488962570573
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2231308756670912332}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 0
-  serializedVersion: 5
-  m_Convex: 1
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 10209, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!114 &923126084845822898
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -99,7 +76,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Shared.Item.NetworkTrap
   ShowTopMostFoldoutHeaderGroup: 1
-  snowHitVfxPrefab: {fileID: 0}
+  snowHitVfxPrefab: {fileID: 7292175690895643083, guid: fad372a04a426104eb0e7999e04c39f2, type: 3}
   snowHitVfxLifetime: 2
   ownerClientId:
     UpdateTraits:
@@ -143,7 +120,7 @@ BoxCollider:
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 4294967295
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
@@ -152,8 +129,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 6.185167, y: 3, z: 6.757412}
-  m_Center: {x: 0.2244233, y: 1, z: 0.2503377}
+  m_Size: {x: 10, y: 10, z: 10}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1001 &2521201577621523041
 PrefabInstance:
   m_ObjectHideFlags: 0
