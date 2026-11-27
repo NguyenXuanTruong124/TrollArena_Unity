@@ -107,7 +107,19 @@ internal static class FireMapDeliveryHotfixBuilder
             step.localRotation = rotation;
             step.localScale = scale;
             step.localPosition = top - rotation * Vector3.Scale(topOffset, scale);
+
+            BoxCollider boxCol = step.GetComponent<BoxCollider>();
+            if (boxCol == null)
+            {
+                boxCol = step.gameObject.AddComponent<BoxCollider>();
+            }
+            boxCol.enabled = true;
+            boxCol.isTrigger = false;
+            boxCol.center = rockBounds.center;
+            boxCol.size = rockBounds.size;
+
             PrefabUtility.RecordPrefabInstancePropertyModifications(step);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(boxCol);
         }
     }
 
