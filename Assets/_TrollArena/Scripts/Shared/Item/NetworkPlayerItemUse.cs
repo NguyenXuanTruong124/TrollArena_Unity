@@ -37,7 +37,7 @@ namespace TrollArena.Shared.Item
 
         [Header("Boxing Glove")]
         [SerializeField] private float gloveRange = 2f;
-        [SerializeField] private float gloveRadius = 0.8f;
+        [SerializeField] private float gloveRadius = 10f;
         [SerializeField] private float gloveOriginHeight = 1f;
         [SerializeField] private LayerMask gloveHitMask = ~0;
 

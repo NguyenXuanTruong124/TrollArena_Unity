@@ -1,4 +1,5 @@
 using System.Collections;
+using TrollArena.Shared.Combat;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -172,7 +173,14 @@ namespace TrollArena.Client.Scene
                     foreach (GameObject go in rootObjects)
                     {
                         if (go == null) continue;
+                        if (go.GetComponent<CombatVfxNetwork>() != null)
+                        {
+                            Debug.Log(
+                                $"[CLEANUP] Protected Combat VFX: {go.name}"
+                            );
 
+                            continue;
+                        }
                         string nameLower = go.name.ToLower();
 
                         // Không động vào các component hệ thống của Bootstrap

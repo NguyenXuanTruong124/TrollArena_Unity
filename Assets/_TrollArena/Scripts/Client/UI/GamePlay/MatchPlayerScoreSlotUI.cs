@@ -1,7 +1,8 @@
 using TMPro;
+using TrollArena.Client.Profile;
+using TrollArena.Shared.Player;
 using UnityEngine;
 using UnityEngine.UI;
-using TrollArena.Client.Profile;
 
 namespace TrollArena.Client.UI
 {
@@ -26,11 +27,18 @@ namespace TrollArena.Client.UI
         [SerializeField] private AvatarDatabaseSO avatarDatabase;
 
         [HideInInspector]
-        [SerializeField] private TMP_Text clientIdText; // Giữ ẩn để không mất reference cũ của scene
+        [SerializeField] private TMP_Text clientIdText;
+        private Color defaultNameColor = Color.white;
+        private bool nameColorCached;
+
+        private static readonly Color TeamAColor = new Color32(207, 29, 38, 255);
+
+        private static readonly Color TeamBColor = new Color32(0, 88, 239, 255);
 
         private void Awake()
         {
             AutoFindComponents();
+            CacheDefaultNameColor();
         }
 
         private void Reset()
@@ -90,10 +98,11 @@ namespace TrollArena.Client.UI
         public void SetPlayerInfo(string playerName, string avatarId)
         {
             AutoFindComponents();
-
+            CacheDefaultNameColor();
             if (nameText != null)
             {
                 nameText.text = !string.IsNullOrEmpty(playerName) ? playerName : "Player";
+                nameText.color = defaultNameColor;
             }
             else if (clientIdText != null)
             {
@@ -149,7 +158,44 @@ namespace TrollArena.Client.UI
                 SetPlayerInfo(playerName, avatarId);
             }
         }
+        public void SetTeamWinner(PlayerTeam team)
+        {
+            AutoFindComponents();
+            CacheDefaultNameColor();
+            if (avatarImage != null &&
+                avatarImage.gameObject != gameObject)
+            {
+                avatarImage.gameObject.SetActive(false);
+            }
 
+            if (nameText == null)
+                return;
+
+            nameText.color = Color.white;
+
+            switch (team)
+            {
+                case PlayerTeam.TEAM_A:
+                    nameText.text = "TEAM A";
+                    break;
+
+                case PlayerTeam.TEAM_B:
+                    nameText.text = "TEAM B";
+                    break;
+
+                default:
+                    nameText.text = "DRAW";
+                    break;
+            }
+        }
+        private void CacheDefaultNameColor()
+        {
+            if (nameColorCached || nameText == null)
+                return;
+
+            defaultNameColor = nameText.color;
+            nameColorCached = true;
+        }
         public void Clear()
         {
             if (clientIdText != null && clientIdText != nameText)

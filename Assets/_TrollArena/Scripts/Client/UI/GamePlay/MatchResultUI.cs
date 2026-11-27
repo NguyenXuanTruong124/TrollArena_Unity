@@ -279,12 +279,24 @@ namespace TrollArena.Client.UI
             {
                 if (tableWinner != null)
                 {
-                    tableWinner.SetActive(false);
+                    tableWinner.SetActive(true);
                 }
+
                 if (winnerSlot != null)
                 {
-                    winnerSlot.gameObject.SetActive(false);
+                    winnerSlot.gameObject.SetActive(true);
+
+                    winnerSlot.SetTeamWinner(
+                        snapshot.WinningTeam
+                    );
                 }
+
+                Debug.Log(
+                    $"[TEAM WINNER] " +
+                    $"Winner={snapshot.WinningTeam} | " +
+                    $"TeamA={snapshot.TeamAScore} | " +
+                    $"TeamB={snapshot.TeamBScore}"
+                );
             }
         }
 
