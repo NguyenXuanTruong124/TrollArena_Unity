@@ -73,7 +73,7 @@ namespace TrollArena.Client.UI
             RectTransform rect =
                 popup.GetComponent<RectTransform>();
 
-            TMP_Text text = popup.GetComponent<TMP_Text>();
+            TMP_Text text = popup.GetComponentInChildren<TMP_Text>(true);
             CanvasGroup group = popup.GetComponent<CanvasGroup>();
 
             if (rect == null || text == null || group == null)
@@ -85,7 +85,7 @@ namespace TrollArena.Client.UI
                 return;
             }
 
-            text.text = $"<mark=#35221EF2>{message}</mark>";
+            text.text = message.Trim();
             text.color = color;
 
             rect.anchoredPosition = Vector2.zero;

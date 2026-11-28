@@ -1,4 +1,4 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 
 public class PickupPromptUI : MonoBehaviour
@@ -20,7 +20,7 @@ public class PickupPromptUI : MonoBehaviour
         promptRoot.SetActive(false);
     }
 
-    public void Show(Object target, string message = "<mark=#35221EF2>  <color=#FFD476>[F]</color>   Nhặt  </mark>")
+    public void Show(Object target, string message = "<color=#FFD476>[F]</color>   Nhặt")
     {
         if (target == null)
             return;
