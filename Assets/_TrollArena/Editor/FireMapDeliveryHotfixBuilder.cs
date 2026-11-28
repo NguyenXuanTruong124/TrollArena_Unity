@@ -16,15 +16,16 @@ internal static class FireMapDeliveryHotfixBuilder
     private const string RingMeshPath = GeneratedFolder + "/Fire_Deposit_Ring.asset";
     private const string ObjectiveName = "Fire_DepositObjective";
     private const string ChestName = "OfferingChest";
-    private const string StepPrefabPath = "Assets/ithappy/Inferno_World_Free/Prefabs/Decorations/Pedestal_001.prefab";
+    private const string PlatformsPrefabPath = "Assets/_TrollArena/Prefabs/FirePlatformReview/FireJumpPlatforms.prefab";
     private static readonly Vector3 ObjectivePosition = new Vector3(137.54f, 23.46f, 15.84f);
 
     // Landing centers along the right edge of the plaza, from the floor to the statue.
     private static readonly Vector3[] StepTops =
     {
-        new Vector3(131.40f, 19.00f, 2.29f),
-        new Vector3(133.50f, 20.45f, 3.94f),
-        new Vector3(135.59f, 21.90f, 5.58f),
+        new Vector3(124.61f, 19.15f, 17.33f),
+        new Vector3(126.85f, 20.17f, 13.38f),
+        new Vector3(129.91f, 21.12f, 10.01f),
+        new Vector3(132.85f, 22.10f, 6.55f),
     };
 
     // Absolute target heights make the operation safe to run repeatedly.
@@ -83,44 +84,18 @@ internal static class FireMapDeliveryHotfixBuilder
     {
         Transform gameplay = FindDescendant(root.transform, "_GAMEPLAY");
         Transform steps = GetOrCreateChild(gameplay, "Statue_JumpSteps");
-        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(StepPrefabPath);
-        Bounds rockBounds = source.GetComponent<MeshFilter>().sharedMesh.bounds;
-        Quaternion rotation = Quaternion.Euler(0f, -128f, 0f);
-
-        for (int index = 0; index < StepTops.Length; index++)
+        foreach (Transform child in steps.Cast<Transform>().ToArray())
         {
-            string name = $"Statue_JumpStep_{index + 1:00}";
-            Transform step = FindDirectChild(steps, name);
-            if (step == null)
+            if (child.name == "StatueBasaltShelf" || child.name.StartsWith("Statue_JumpStep_", StringComparison.Ordinal))
             {
-                var instance = (GameObject)PrefabUtility.InstantiatePrefab(source, steps);
-                instance.name = name;
-                step = instance.transform;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(instance);
+                UnityEngine.Object.DestroyImmediate(child.gameObject);
             }
-
-            Vector3 top = StepTops[index];
-            // Sink the bases into the stone floor. Keep the source mesh collider on each rock.
-            Vector3 scale = new Vector3(2.55f / rockBounds.size.x,
-                (top.y - 17.25f) / rockBounds.size.y, 2.35f / rockBounds.size.z);
-            Vector3 topOffset = new Vector3(rockBounds.center.x, rockBounds.max.y, rockBounds.center.z);
-            step.localRotation = rotation;
-            step.localScale = scale;
-            step.localPosition = top - rotation * Vector3.Scale(topOffset, scale);
-
-            BoxCollider boxCol = step.GetComponent<BoxCollider>();
-            if (boxCol == null)
-            {
-                boxCol = step.gameObject.AddComponent<BoxCollider>();
-            }
-            boxCol.enabled = true;
-            boxCol.isTrigger = false;
-            boxCol.center = rockBounds.center;
-            boxCol.size = rockBounds.size;
-
-            PrefabUtility.RecordPrefabInstancePropertyModifications(step);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(boxCol);
         }
+        var platforms = AssetDatabase.LoadAssetAtPath<GameObject>(PlatformsPrefabPath);
+        if (platforms == null)
+            throw new InvalidOperationException($"Missing statue platforms: {PlatformsPrefabPath}");
+        if (steps.Find(platforms.name) == null)
+            PrefabUtility.InstantiatePrefab(platforms, steps);
     }
 
     [MenuItem("Troll Arena/Fire Map/Test Statue Jumps")]
@@ -140,7 +115,7 @@ internal static class FireMapDeliveryHotfixBuilder
             EditorUtility.CopySerialized(player.GetComponent<PlayerMovementSimulation>(), movement);
             typeof(PlayerMovementSimulation).GetMethod("Awake",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(movement, null);
-            probe.transform.position = new Vector3(129.30f, 19.15f, 0.64f);
+            probe.transform.position = new Vector3(122.69f, 20.00f, 15.96f);
             Physics.SyncTransforms();
 
             const float tick = MovementConstants.TickDeltaTime;
@@ -163,7 +138,7 @@ internal static class FireMapDeliveryHotfixBuilder
                 }
             }
 
-            var landings = StepTops.Concat(new[] { new Vector3(138.12f, 23.35f, 7.56f) }).ToArray();
+            var landings = StepTops.Concat(new[] { new Vector3(136.15f, 22.93f, 8.89f) }).ToArray();
             foreach (Vector3 landing in landings)
             {
                 MoveTo(landing, 90, jump: true);
