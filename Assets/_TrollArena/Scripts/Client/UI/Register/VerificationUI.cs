@@ -13,6 +13,8 @@ namespace TrollArena.Client.UI.Register
     {
         [Header("Header Info")]
         [SerializeField] private TMP_Text descriptionText; // "We've sent a 6-digit code to example@gmail.com"
+        [Tooltip("Màu chữ hiển thị email (chọn trực tiếp bằng bảng màu trên Inspector)")]
+        [SerializeField] private Color emailTextColor = new Color(0.08f, 0.45f, 0.95f, 1f);
 
         [Header("OTP Inputs & Display")]
         [Tooltip("Gán 6 TextMeshProUGUI của Text_01 đến Text_06 để hiển thị 6 số")]
@@ -227,7 +229,8 @@ namespace TrollArena.Client.UI.Register
 
             if (descriptionText != null)
             {
-                descriptionText.text = $"We've sent a 6-digit code to\n<color=#FFD700>{currentEmail}</color>";
+                string hexColor = ColorUtility.ToHtmlStringRGB(emailTextColor);
+                descriptionText.text = $"We've sent a 6-digit code to\n<color=#{hexColor}>{currentEmail}</color>";
             }
 
             if (errorText != null)

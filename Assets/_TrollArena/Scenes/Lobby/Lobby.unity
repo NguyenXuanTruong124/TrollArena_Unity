@@ -622,8 +622,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 11.414978, y: 1.7839966}
-  m_SizeDelta: {x: 368.646, y: 179.587}
+  m_AnchoredPosition: {x: 31, y: 1.7839966}
+  m_SizeDelta: {x: 961, y: 621}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &253287384
 MonoBehaviour:
@@ -991,7 +991,7 @@ RectTransform:
   m_GameObject: {fileID: 410239103}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.90004635, y: 0.90004635, z: 0.90004635}
+  m_LocalScale: {x: 0.5, y: 0.5, z: 0.5}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 253287383}
@@ -999,8 +999,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 51, y: -21}
-  m_SizeDelta: {x: 391.471, y: 235.21094}
+  m_AnchoredPosition: {x: 96, y: -6}
+  m_SizeDelta: {x: 967, y: 726}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &410239105
 MonoBehaviour:
@@ -1241,7 +1241,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -524, y: -145}
+  m_AnchoredPosition: {x: -524, y: -222}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &440583261
@@ -3188,8 +3188,12 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_text
+      value: 'ROOM CODE: 7896JB'
+      objectReference: {fileID: 0}
+    - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_fontSize
-      value: 44.58
+      value: 45.15
       objectReference: {fileID: 0}
     - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_fontAsset
@@ -3203,6 +3207,14 @@ PrefabInstance:
       propertyPath: m_sharedMaterial
       value: 
       objectReference: {fileID: -4557830315183444984, guid: fbf69f06c650d2544a796525aacc1ffb, type: 2}
+    - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_TextWrappingMode
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+      propertyPath: m_enableAutoSizing
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 8966618997553656524, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
       propertyPath: m_hasFontAssetChanged
       value: 0
