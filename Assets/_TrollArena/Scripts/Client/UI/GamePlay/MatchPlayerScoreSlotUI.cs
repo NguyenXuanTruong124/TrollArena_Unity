@@ -26,6 +26,10 @@ namespace TrollArena.Client.UI
         [Tooltip("ScriptableObject AvatarDatabase (nếu để trống script tự nạp từ Resources)")]
         [SerializeField] private AvatarDatabaseSO avatarDatabase;
 
+        [Header("Glow")]
+        [Tooltip("GameObject Glow phát sáng khi slot này thuộc về chính người chơi (Local Player)")]
+        [SerializeField] private GameObject playerGlow;
+
         [HideInInspector]
         [SerializeField] private TMP_Text clientIdText;
         private Color defaultNameColor = Color.white;
@@ -92,6 +96,27 @@ namespace TrollArena.Client.UI
                 Transform foundRank = transform.Find("number_01");
                 if (foundRank == null) foundRank = transform.Find("Rank");
                 if (foundRank != null) rankText = foundRank.GetComponent<TMP_Text>();
+            }
+
+            if (playerGlow == null)
+            {
+                foreach (Transform child in transform)
+                {
+                    if (child.name.ToLower().Contains("glow"))
+                    {
+                        playerGlow = child.gameObject;
+                        break;
+                    }
+                }
+            }
+        }
+
+        public void SetGlow(bool isLocalPlayer)
+        {
+            AutoFindComponents();
+            if (playerGlow != null)
+            {
+                playerGlow.SetActive(isLocalPlayer);
             }
         }
 

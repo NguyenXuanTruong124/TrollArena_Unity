@@ -33,9 +33,11 @@ namespace TrollArena.Client.UI.Profile
 
         private Action<string> onSavedCallback;
         private Action onCancelledCallback;
+        private Action onClosedCallback;
 
         public event Action<string> OnAvatarSaved;
         public event Action OnCancelled;
+        public event Action OnClosed;
 
         private void Awake()
         {
@@ -124,7 +126,7 @@ namespace TrollArena.Client.UI.Profile
             }
         }
 
-        public void Open(string currentAvatarId, Action<string> onSaved = null, Action onCancelled = null)
+        public void Open(string currentAvatarId, Action<string> onSaved = null, Action onCancelled = null, Action onClosed = null)
         {
             AutoFindComponents();
             SetupListeners();
@@ -133,6 +135,7 @@ namespace TrollArena.Client.UI.Profile
             selectedAvatarId = originalAvatarId;
             onSavedCallback = onSaved;
             onCancelledCallback = onCancelled;
+            onClosedCallback = onClosed;
 
             RectTransform rt = GetComponent<RectTransform>();
             if (rt != null) rt.anchoredPosition = Vector2.zero;
@@ -264,6 +267,10 @@ namespace TrollArena.Client.UI.Profile
         public void Close()
         {
             gameObject.SetActive(false);
+            Action callback = onClosedCallback;
+            onClosedCallback = null;
+            callback?.Invoke();
+            OnClosed?.Invoke();
         }
     }
 }
