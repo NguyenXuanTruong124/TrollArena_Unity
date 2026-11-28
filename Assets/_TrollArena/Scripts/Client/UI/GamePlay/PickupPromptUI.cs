@@ -20,7 +20,7 @@ public class PickupPromptUI : MonoBehaviour
         promptRoot.SetActive(false);
     }
 
-    public void Show(Object target, string message = "Bấm F để nhặt")
+    public void Show(Object target, string message = "<mark=#35221EF2>  <color=#FFD476>[F]</color>   Nhặt  </mark>")
     {
         if (target == null)
             return;

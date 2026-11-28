@@ -226,7 +226,7 @@ namespace TrollArena.Client.UI.Common
             {
                 messageText.text = message.Trim();
                 messageText.color = resolvedColor;
-                messageText.fontStyle = FontStyles.Bold;
+                messageText.fontStyle = FontStyles.Normal;
                 messageText.raycastTarget = false;
             }
 
