@@ -16,7 +16,7 @@ internal static class FireMapDeliveryHotfixBuilder
     private const string RingMeshPath = GeneratedFolder + "/Fire_Deposit_Ring.asset";
     private const string ObjectiveName = "Fire_DepositObjective";
     private const string ChestName = "OfferingChest";
-    private const string StepPrefabPath = "Assets/ithappy/Inferno_World_Free/Prefabs/Decorations/Pedestal_001.prefab";
+    private const string ShelfPrefabPath = "Assets/_TrollArena/Prefabs/StatueBasaltShelf.prefab";
     private static readonly Vector3 ObjectivePosition = new Vector3(137.54f, 23.46f, 15.84f);
 
     // Landing centers along the right edge of the plaza, from the floor to the statue.
@@ -83,44 +83,18 @@ internal static class FireMapDeliveryHotfixBuilder
     {
         Transform gameplay = FindDescendant(root.transform, "_GAMEPLAY");
         Transform steps = GetOrCreateChild(gameplay, "Statue_JumpSteps");
-        GameObject source = AssetDatabase.LoadAssetAtPath<GameObject>(StepPrefabPath);
-        Bounds rockBounds = source.GetComponent<MeshFilter>().sharedMesh.bounds;
-        Quaternion rotation = Quaternion.Euler(0f, -128f, 0f);
-
-        for (int index = 0; index < StepTops.Length; index++)
+        foreach (Transform child in steps.Cast<Transform>().ToArray())
         {
-            string name = $"Statue_JumpStep_{index + 1:00}";
-            Transform step = FindDirectChild(steps, name);
-            if (step == null)
+            if (child.name.StartsWith("Statue_JumpStep_", StringComparison.Ordinal))
             {
-                var instance = (GameObject)PrefabUtility.InstantiatePrefab(source, steps);
-                instance.name = name;
-                step = instance.transform;
-                PrefabUtility.RecordPrefabInstancePropertyModifications(instance);
+                UnityEngine.Object.DestroyImmediate(child.gameObject);
             }
-
-            Vector3 top = StepTops[index];
-            // Sink the bases into the stone floor. Keep the source mesh collider on each rock.
-            Vector3 scale = new Vector3(2.55f / rockBounds.size.x,
-                (top.y - 17.25f) / rockBounds.size.y, 2.35f / rockBounds.size.z);
-            Vector3 topOffset = new Vector3(rockBounds.center.x, rockBounds.max.y, rockBounds.center.z);
-            step.localRotation = rotation;
-            step.localScale = scale;
-            step.localPosition = top - rotation * Vector3.Scale(topOffset, scale);
-
-            BoxCollider boxCol = step.GetComponent<BoxCollider>();
-            if (boxCol == null)
-            {
-                boxCol = step.gameObject.AddComponent<BoxCollider>();
-            }
-            boxCol.enabled = true;
-            boxCol.isTrigger = false;
-            boxCol.center = rockBounds.center;
-            boxCol.size = rockBounds.size;
-
-            PrefabUtility.RecordPrefabInstancePropertyModifications(step);
-            PrefabUtility.RecordPrefabInstancePropertyModifications(boxCol);
         }
+        var shelf = AssetDatabase.LoadAssetAtPath<GameObject>(ShelfPrefabPath);
+        if (shelf == null)
+            throw new InvalidOperationException($"Missing statue shelf: {ShelfPrefabPath}");
+        if (steps.Find(shelf.name) == null)
+            PrefabUtility.InstantiatePrefab(shelf, steps);
     }
 
     [MenuItem("Troll Arena/Fire Map/Test Statue Jumps")]
