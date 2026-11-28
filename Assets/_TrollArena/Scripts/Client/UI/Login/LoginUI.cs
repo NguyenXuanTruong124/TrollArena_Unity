@@ -444,7 +444,7 @@ namespace TrollArena.Client.UI.Login
         private System.Collections.IEnumerator ShowSuccessAndTransitionRoutine(UserData user)
         {
             // 1. Hiển thị thông báo thành công trên Popup trước
-            NotificationPopupUI.ShowSuccess($"Đăng nhập thành công! Chào mừng {user.displayName ?? user.username}");
+            NotificationPopupUI.ShowSuccess("Đăng nhập thành công");
 
             // ⚡ Kích hoạt tải ngầm toàn bộ dữ liệu Shop & Kho đồ vào RAM ngay trong lúc chờ 1.2s
             if (ShopApiClient.Instance != null)
