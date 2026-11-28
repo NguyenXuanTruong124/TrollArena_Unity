@@ -16,15 +16,16 @@ internal static class FireMapDeliveryHotfixBuilder
     private const string RingMeshPath = GeneratedFolder + "/Fire_Deposit_Ring.asset";
     private const string ObjectiveName = "Fire_DepositObjective";
     private const string ChestName = "OfferingChest";
-    private const string ShelfPrefabPath = "Assets/_TrollArena/Prefabs/StatueBasaltShelf.prefab";
+    private const string PlatformsPrefabPath = "Assets/_TrollArena/Prefabs/FirePlatformReview/FireJumpPlatforms.prefab";
     private static readonly Vector3 ObjectivePosition = new Vector3(137.54f, 23.46f, 15.84f);
 
     // Landing centers along the right edge of the plaza, from the floor to the statue.
     private static readonly Vector3[] StepTops =
     {
-        new Vector3(131.40f, 19.00f, 2.29f),
-        new Vector3(133.50f, 20.45f, 3.94f),
-        new Vector3(135.59f, 21.90f, 5.58f),
+        new Vector3(124.61f, 19.15f, 17.33f),
+        new Vector3(126.85f, 20.17f, 13.38f),
+        new Vector3(129.91f, 21.12f, 10.01f),
+        new Vector3(132.85f, 22.10f, 6.55f),
     };
 
     // Absolute target heights make the operation safe to run repeatedly.
@@ -85,16 +86,16 @@ internal static class FireMapDeliveryHotfixBuilder
         Transform steps = GetOrCreateChild(gameplay, "Statue_JumpSteps");
         foreach (Transform child in steps.Cast<Transform>().ToArray())
         {
-            if (child.name.StartsWith("Statue_JumpStep_", StringComparison.Ordinal))
+            if (child.name == "StatueBasaltShelf" || child.name.StartsWith("Statue_JumpStep_", StringComparison.Ordinal))
             {
                 UnityEngine.Object.DestroyImmediate(child.gameObject);
             }
         }
-        var shelf = AssetDatabase.LoadAssetAtPath<GameObject>(ShelfPrefabPath);
-        if (shelf == null)
-            throw new InvalidOperationException($"Missing statue shelf: {ShelfPrefabPath}");
-        if (steps.Find(shelf.name) == null)
-            PrefabUtility.InstantiatePrefab(shelf, steps);
+        var platforms = AssetDatabase.LoadAssetAtPath<GameObject>(PlatformsPrefabPath);
+        if (platforms == null)
+            throw new InvalidOperationException($"Missing statue platforms: {PlatformsPrefabPath}");
+        if (steps.Find(platforms.name) == null)
+            PrefabUtility.InstantiatePrefab(platforms, steps);
     }
 
     [MenuItem("Troll Arena/Fire Map/Test Statue Jumps")]
@@ -114,7 +115,7 @@ internal static class FireMapDeliveryHotfixBuilder
             EditorUtility.CopySerialized(player.GetComponent<PlayerMovementSimulation>(), movement);
             typeof(PlayerMovementSimulation).GetMethod("Awake",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(movement, null);
-            probe.transform.position = new Vector3(129.30f, 19.15f, 0.64f);
+            probe.transform.position = new Vector3(122.69f, 20.00f, 15.96f);
             Physics.SyncTransforms();
 
             const float tick = MovementConstants.TickDeltaTime;
@@ -137,7 +138,7 @@ internal static class FireMapDeliveryHotfixBuilder
                 }
             }
 
-            var landings = StepTops.Concat(new[] { new Vector3(138.12f, 23.35f, 7.56f) }).ToArray();
+            var landings = StepTops.Concat(new[] { new Vector3(136.15f, 22.93f, 8.89f) }).ToArray();
             foreach (Vector3 landing in landings)
             {
                 MoveTo(landing, 90, jump: true);
