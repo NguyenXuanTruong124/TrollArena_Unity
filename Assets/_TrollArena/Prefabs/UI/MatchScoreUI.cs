@@ -111,7 +111,7 @@ namespace TrollArena.Client.UI
             }
             else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
             {
-                InitializeTeamSlots();
+                InitializeTeamSlots(roomStateSnapshot);
             }
             else
             {
@@ -131,6 +131,19 @@ namespace TrollArena.Client.UI
             }
         }
 
+        private ulong GetLocalClientId()
+        {
+            if (roomClientController != null && roomClientController.TryGetLocalClientId(out ulong clientId))
+            {
+                return clientId;
+            }
+            if (Unity.Netcode.NetworkManager.Singleton != null)
+            {
+                return Unity.Netcode.NetworkManager.Singleton.LocalClientId;
+            }
+            return ulong.MaxValue;
+        }
+
         private void InitializePlayerSlots(RoomStateSnapshot roomStateSnapshot)
         {
             playerScoreContainer.SetActive(true);
@@ -140,6 +153,7 @@ namespace TrollArena.Client.UI
             playerScores.Clear();
             initialOrder.Clear();
 
+            ulong localClientId = GetLocalClientId();
             int index = 0;
 
             foreach (RoomPlayerSnapshot playerSnapshot in roomStateSnapshot.Players)
@@ -159,6 +173,7 @@ namespace TrollArena.Client.UI
                 slot.SetClientIdText(clientId);
                 slot.SetScoreText(0);
                 slot.SetRankText(index + 1);
+                slot.SetGlow(clientId == localClientId);
                 
                 RectTransform rect = slot.GetComponent<RectTransform>();
 
@@ -174,7 +189,7 @@ namespace TrollArena.Client.UI
             }
         }
 
-        private void InitializeTeamSlots()
+        private void InitializeTeamSlots(RoomStateSnapshot roomStateSnapshot)
         {
             playerScoreContainer.SetActive(false);
             teamScoreContainer.SetActive(true);
@@ -208,13 +223,25 @@ namespace TrollArena.Client.UI
 
             teamBSlot.SetTeamText(PlayerTeam.TEAM_B);
             teamBSlot.SetTeamScore(0);
-            //teamPlayers.Add(PlayerTeam.TEAM_A, matchTeamScoreSlotUIs[0]);
-            //matchTeamScoreSlotUIs[0].SetTeamText(PlayerTeam.TEAM_A);
-            //matchTeamScoreSlotUIs[0].SetTeamScore(0);
 
-            //teamPlayers.Add(PlayerTeam.TEAM_B, matchTeamScoreSlotUIs[1]);
-            //matchTeamScoreSlotUIs[1].SetTeamText(PlayerTeam.TEAM_B);
-            //matchTeamScoreSlotUIs[1].SetTeamScore(0);
+            // Bật Glow cho Team của Local Player
+            ulong localClientId = GetLocalClientId();
+            PlayerTeam localTeam = PlayerTeam.NONE;
+
+            if (roomStateSnapshot != null && roomStateSnapshot.Players != null)
+            {
+                foreach (RoomPlayerSnapshot player in roomStateSnapshot.Players)
+                {
+                    if (player.ClientId == localClientId)
+                    {
+                        localTeam = player.PlayerTeam;
+                        break;
+                    }
+                }
+            }
+
+            teamASlot.SetGlow(localTeam == PlayerTeam.TEAM_A);
+            teamBSlot.SetGlow(localTeam == PlayerTeam.TEAM_B);
         }
 
         private void MapPlayerScore(Dictionary<ulong, int> scores)
@@ -378,6 +405,7 @@ namespace TrollArena.Client.UI
             for (int i = 0; i < ranking.Count; i++)
             {
                 MatchPlayerScoreSlotUI slot = matchPlayers[ranking[i]];
+                slot.SetRankText(i + 1);
                 RectTransform rect = slot.GetComponent<RectTransform>();
 
                 startPositions[rect] = rect.anchoredPosition;
