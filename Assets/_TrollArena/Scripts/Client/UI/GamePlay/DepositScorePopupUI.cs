@@ -14,7 +14,6 @@ namespace TrollArena.Client.UI
         [Header("Animation")]
         [SerializeField] private float moveDistance = 90f;
         [SerializeField] private float duration = 0.85f;
-        [SerializeField] private float spawnInterval = 0.2f;
 
         [Header("Colors")]
         [SerializeField] private Color giftColor = Color.white;
@@ -43,31 +42,23 @@ namespace TrollArena.Client.UI
             DepositScorePopupData[] gifts,
             DepositComboPopupData combo)
         {
+            int total = 0;
             if (gifts != null)
             {
                 foreach (DepositScorePopupData gift in gifts)
-                {
-                    SpawnPopup(
-                        $"+{gift.Score} {FormatGiftName(gift.GiftType)}",
-                        giftColor
-                    );
-
-                    yield return new WaitForSecondsRealtime(spawnInterval);
-                }
+                    total += gift.Score;
             }
+
+            if (total > 0)
+                SpawnPopup($"  Đã trả quà   +{total} điểm  ", giftColor);
 
             if (combo.HasCombo && combo.BonusScore > 0)
             {
-                SpawnPopup(
-                    $"COMBO {combo.ComboName} +{combo.BonusScore}",
-                    comboColor
-                );
-            }
-        }
+                if (total > 0)
+                    yield return new WaitForSecondsRealtime(duration);
 
-        private string FormatGiftName(ScoringGiftType type)
-        {
-            return type.ToString().Replace("_", " ");
+                SpawnPopup($"  Combo {combo.ComboName}   +{combo.BonusScore} điểm  ", comboColor);
+            }
         }
 
         private void SpawnPopup(string message, Color color)
@@ -82,7 +73,7 @@ namespace TrollArena.Client.UI
             RectTransform rect =
                 popup.GetComponent<RectTransform>();
 
-            TMP_Text text = popup.GetComponent<TMP_Text>();
+            TMP_Text text = popup.GetComponentInChildren<TMP_Text>(true);
             CanvasGroup group = popup.GetComponent<CanvasGroup>();
 
             if (rect == null || text == null || group == null)
@@ -94,7 +85,7 @@ namespace TrollArena.Client.UI
                 return;
             }
 
-            text.text = message;
+            text.text = message.Trim();
             text.color = color;
 
             rect.anchoredPosition = Vector2.zero;

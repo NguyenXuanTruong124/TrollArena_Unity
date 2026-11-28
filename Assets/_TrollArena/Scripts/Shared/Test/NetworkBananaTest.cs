@@ -29,6 +29,23 @@ namespace TrollArena.Client.Test
         [SerializeField] private NetworkObject iceGunGiftPrefab;
         [Header("Bomb Test")]
         [SerializeField] private NetworkObject bombGiftPrefab;
+        [Header("Speed Up Test")]
+        [SerializeField] private NetworkObject speedUpPrefab;
+        [Header("Health Buff Test")]
+        [SerializeField] private NetworkObject healthBuffPrefab;
+
+        [Header("Shield Buff Test")]
+        [SerializeField] private NetworkObject shieldBuffPrefab;
+
+
+        private bool CanDebugSpawn()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            return IsServer && IsSpawned;
+#else
+            return false;
+#endif
+        }
 
         private void Update()
         {
@@ -69,11 +86,65 @@ namespace TrollArena.Client.Test
             {
                 SpawnBombTestRpc();
             }
+            if (Keyboard.current.pKey.wasPressedThisFrame)
+            {
+                SpawnSpeedUpTestRpc();
+            }
+            if (Keyboard.current.jKey.wasPressedThisFrame)
+            {
+                SpawnHealthBuffTestRpc();
+            }
+            if (Keyboard.current.kKey.wasPressedThisFrame)
+            {
+                SpawnShieldBuffTestRpc();
+            }
         }
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        private void SpawnSpeedUpTestRpc()
+        {
+            if (!CanDebugSpawn()) return;
 
+            if (!IsServer)
+                return;
+
+            if (speedUpPrefab == null)
+            {
+                Debug.LogError("[SPEED UP TEST] Prefab is null");
+                return;
+            }
+
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
+
+            if (forward.sqrMagnitude < 0.001f)
+                forward = Vector3.forward;
+
+            forward.Normalize();
+
+            Vector3 spawnPosition =
+                transform.position +
+                forward * spawnDistance +
+                Vector3.up * 0.5f;
+
+            NetworkObject powerUp = Instantiate(
+                speedUpPrefab,
+                spawnPosition,
+                Quaternion.identity
+            );
+
+            powerUp.Spawn();
+
+            Debug.Log(
+                $"[SPEED UP TEST] Spawned | " +
+                $"Player={OwnerClientId} | " +
+                $"Position={spawnPosition}"
+            );
+        }
         [Rpc(SendTo.Server)]
         private void SpawnBananaGiftRpc()
         {
+            if (!CanDebugSpawn()) return;
+
             if (bananaGiftPrefab == null)
             {
                 Debug.LogError("[BANANA TEST] Prefab is null");
@@ -102,6 +173,8 @@ namespace TrollArena.Client.Test
         [Rpc(SendTo.Server)]
         private void SpawnTrapRpc()
         {
+            if (!CanDebugSpawn()) return;
+
             if (trapPrefab == null)
             {
                 Debug.LogError("[TRAP TEST] Trap prefab is null");
@@ -167,6 +240,8 @@ namespace TrollArena.Client.Test
         [Rpc(SendTo.Server)]
         private void SpawnGloveGiftRpc()
         {
+            if (!CanDebugSpawn()) return;
+
             if (!IsServer)
                 return;
 
@@ -204,6 +279,8 @@ namespace TrollArena.Client.Test
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void SpawnThunderTestRpc()
         {
+            if (!CanDebugSpawn()) return;
+
             if (!IsServer || thunderGiftPrefab == null)
                 return;
 
@@ -225,6 +302,8 @@ namespace TrollArena.Client.Test
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void SpawnMagnetTestRpc()
         {
+            if (!CanDebugSpawn()) return;
+
             if (!IsServer)
                 return;
 
@@ -263,6 +342,8 @@ namespace TrollArena.Client.Test
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void SpawnIceGunTestRpc()
         {
+            if (!CanDebugSpawn()) return;
+
             if (!IsServer)
                 return;
 
@@ -301,6 +382,8 @@ namespace TrollArena.Client.Test
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void SpawnBombTestRpc()
         {
+            if (!CanDebugSpawn()) return;
+
             if (!IsServer)
                 return;
 
@@ -338,6 +421,48 @@ namespace TrollArena.Client.Test
                 $"[BOMB TEST] Bomb Pickup spawned | " +
                 $"Player={OwnerClientId} | Position={spawnPosition}"
             );
+        }
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        private void SpawnHealthBuffTestRpc()
+        {
+            if (!CanDebugSpawn()) return;
+
+            ServerSpawnBuffForTest(healthBuffPrefab, "HEALTH");
+        }
+
+        [Rpc(SendTo.Server, RequireOwnership = true)]
+        private void SpawnShieldBuffTestRpc()
+        {
+            if (!CanDebugSpawn()) return;
+
+            ServerSpawnBuffForTest(shieldBuffPrefab, "SHIELD");
+        }
+
+        private void ServerSpawnBuffForTest(NetworkObject prefab, string buffName)
+        {
+            if (!IsServer || !IsSpawned)
+                return;
+
+            if (prefab == null)
+            {
+                Debug.LogError($"[{buffName} TEST] Prefab is null");
+                return;
+            }
+
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
+            if (forward.sqrMagnitude < 0.001f)
+                forward = Vector3.forward;
+            forward.Normalize();
+
+            Vector3 spawnPosition = transform.position
+                + forward * spawnDistance
+                + Vector3.up * 0.5f;
+
+            NetworkObject buff = Instantiate(prefab, spawnPosition, Quaternion.identity);
+            buff.Spawn();
+
+            Debug.Log($"[{buffName} TEST] Spawned | Player={OwnerClientId} | Position={spawnPosition}");
         }
     }
 }

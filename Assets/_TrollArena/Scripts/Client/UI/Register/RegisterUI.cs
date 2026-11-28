@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using TrollArena.Client.Auth;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Register
 {
@@ -87,7 +88,7 @@ namespace TrollArena.Client.UI.Register
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
         }
 
         private void SetupTickBox()
@@ -214,7 +215,7 @@ namespace TrollArena.Client.UI.Register
                 passwordInput.contentType = TMP_InputField.ContentType.Password;
                 passwordInput.ForceLabelUpdate();
             }
-            if (errorText != null) errorText.text = "";
+            if (errorText != null) errorText.ClearAnimatedError();
 
             isAgreed = true;
             UpdateTickVisual();
@@ -262,7 +263,7 @@ namespace TrollArena.Client.UI.Register
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
 
             Debug.Log($"[REGISTER UI] Gửi yêu cầu đăng ký: {username} ({email})");
             AuthManager.Instance.Register(username, email, password, displayName);
@@ -302,14 +303,14 @@ namespace TrollArena.Client.UI.Register
                 loginPanel.SetActive(true);
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
         }
 
         private void ShowError(string message)
         {
             if (errorText != null)
             {
-                errorText.text = message;
+                errorText.ShowAnimatedError(message);
             }
             Debug.LogWarning($"[REGISTER UI] {message}");
         }

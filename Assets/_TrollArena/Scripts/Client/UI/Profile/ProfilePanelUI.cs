@@ -1,10 +1,11 @@
 using System;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Profile;
+using TrollArena.Client.UI.MatchHistory;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Profile
 {
@@ -40,47 +41,42 @@ namespace TrollArena.Client.UI.Profile
         [Tooltip("Nút đóng popup (Button_Close)")]
         [SerializeField] private Button closeButton;
 
-        [Tooltip("Nút Lưu thay đổi (nếu có)")]
-        [SerializeField] private Button saveButton;
+        [Header("Match History")]
+        [Tooltip("Nút mở bảng Lịch sử đấu (Match History) trong Profile")]
+        [SerializeField] private Button matchHistoryButton;
 
         [Header("Status & Feedback")]
         [Tooltip("Text thông báo trạng thái hoặc lỗi (nếu có)")]
         [SerializeField] private TMP_Text statusText;
 
-        [Header("Avatar Grid Picker")]
-        [Tooltip("GameObject Avatar_Grid (để ẩn/hiện khi bấm nút Setting). Kéo Avatar_Grid vào đây")]
-        [SerializeField] private GameObject avatarGridPanel;
-
-        [Tooltip("Transform chứa các ô Avatar (GridLayoutGroup). Thường là chính Transform của Avatar_Grid")]
-        [SerializeField] private Transform avatarGridContainer;
-
-        [Tooltip("Prefab cho từng ô Avatar")]
-        [SerializeField] private GameObject avatarSlotPrefab;
+        [Header("Change Avatar Panel")]
+        [Tooltip("Panel chọn avatar riêng biệt (ChangeAvatarPanel). Kéo ChangeAvatarPanel vào đây")]
+        [SerializeField] private ChangeAvatarPanelUI changeAvatarPanelUI;
+        [SerializeField] private GameObject changeAvatarPanel;
 
         private string currentSelectedAvatarId = "avatar_01";
-        private List<AvatarSlotUI> spawnedSlots = new List<AvatarSlotUI>();
 
         private void Awake()
         {
             AutoFindComponents();
 
-            // Mặc định ẩn Avatar_Grid khi khởi động
-            if (avatarGridPanel != null) avatarGridPanel.SetActive(false);
-            else if (avatarGridContainer != null) avatarGridContainer.gameObject.SetActive(false);
+            // Mặc định ẩn ChangeAvatarPanel khi khởi động
+            if (changeAvatarPanel != null) changeAvatarPanel.SetActive(false);
+            else if (changeAvatarPanelUI != null) changeAvatarPanelUI.Close();
         }
 
         private void OnEnable()
         {
             AutoFindComponents();
 
-            // Mặc định khi mở Profile_Panel: Avatar_Grid luôn ẨN trước
-            if (avatarGridPanel != null)
+            // Mặc định khi mở Profile_Panel: ChangeAvatarPanel luôn ẨN trước
+            if (changeAvatarPanel != null)
             {
-                avatarGridPanel.SetActive(false);
+                changeAvatarPanel.SetActive(false);
             }
-            else if (avatarGridContainer != null)
+            else if (changeAvatarPanelUI != null)
             {
-                avatarGridContainer.gameObject.SetActive(false);
+                changeAvatarPanelUI.Close();
             }
 
             if (AuthManager.Instance != null)
@@ -171,33 +167,39 @@ namespace TrollArena.Client.UI.Profile
                 if (foundEmail != null) emailText = foundEmail.GetComponentInChildren<TMP_Text>();
             }
 
-            if (saveButton == null)
+            if (changeAvatarPanelUI == null && changeAvatarPanel == null)
             {
-                Transform foundSave = transform.Find("Table_Profile/Button_Save");
-                if (foundSave == null) foundSave = transform.Find("Button_Save");
-                if (foundSave != null) saveButton = foundSave.GetComponent<Button>();
-            }
-
-            if (avatarGridPanel == null)
-            {
-                Transform foundGrid = transform.Find("Table_Profile/Avatar_Grid");
-                if (foundGrid == null) foundGrid = transform.Find("Table_Profile/AvatarGrid");
-                if (foundGrid == null) foundGrid = transform.Find("Avatar_Grid");
-                if (foundGrid == null) foundGrid = transform.Find("AvatarGrid");
-                if (foundGrid != null)
+                Transform foundCAP = null;
+                if (transform.root != null) foundCAP = transform.root.Find("Canvas/ChangeAvatarPanel");
+                if (foundCAP == null && transform.parent != null) foundCAP = transform.parent.Find("ChangeAvatarPanel");
+                if (foundCAP == null)
                 {
-                    avatarGridPanel = foundGrid.gameObject;
-                    if (avatarGridContainer == null) avatarGridContainer = foundGrid;
+                    GameObject go = GameObject.Find("ChangeAvatarPanel");
+                    if (go != null) foundCAP = go.transform;
                 }
-            }
-            else if (avatarGridContainer == null)
-            {
-                avatarGridContainer = avatarGridPanel.transform;
+
+                if (foundCAP != null)
+                {
+                    changeAvatarPanel = foundCAP.gameObject;
+                    changeAvatarPanelUI = foundCAP.GetComponent<ChangeAvatarPanelUI>();
+                    if (changeAvatarPanelUI == null)
+                    {
+                        changeAvatarPanelUI = foundCAP.gameObject.AddComponent<ChangeAvatarPanelUI>();
+                    }
+                }
             }
 
             if (avatarDatabase == null)
             {
                 avatarDatabase = AvatarDatabaseSO.Instance;
+            }
+
+            if (matchHistoryButton == null)
+            {
+                Transform foundHistory = transform.Find("Table_Profile/Button_MatchHistory") ??
+                                         transform.Find("Button_MatchHistory") ??
+                                         transform.Find("Table_Profile/MatchHistory");
+                if (foundHistory != null) matchHistoryButton = foundHistory.GetComponent<Button>();
             }
         }
 
@@ -207,6 +209,12 @@ namespace TrollArena.Client.UI.Profile
             {
                 closeButton.onClick.RemoveListener(ClosePanel);
                 closeButton.onClick.AddListener(ClosePanel);
+            }
+
+            if (matchHistoryButton != null)
+            {
+                matchHistoryButton.onClick.RemoveListener(HandleMatchHistoryClicked);
+                matchHistoryButton.onClick.AddListener(HandleMatchHistoryClicked);
             }
 
             if (changeAvatarButton != null)
@@ -219,12 +227,6 @@ namespace TrollArena.Client.UI.Profile
             {
                 renameButton.onClick.RemoveListener(HandleRenameClicked);
                 renameButton.onClick.AddListener(HandleRenameClicked);
-            }
-
-            if (saveButton != null)
-            {
-                saveButton.onClick.RemoveListener(SaveProfile);
-                saveButton.onClick.AddListener(SaveProfile);
             }
 
             if (nameInputField != null)
@@ -269,7 +271,7 @@ namespace TrollArena.Client.UI.Profile
                 statusText.text = "";
         }
 
-        private void UpdateAvatarDisplay(string avatarId)
+        public void UpdateAvatarDisplay(string avatarId)
         {
             if (avatarImage != null)
             {
@@ -318,118 +320,34 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleChangeAvatarClicked()
         {
-            // Bấm nút Setting (hình bánh răng) thì ẩn/hiện Avatar_Grid để chọn avatar
-            GameObject gridGo = avatarGridPanel != null ? avatarGridPanel : (avatarGridContainer != null ? avatarGridContainer.gameObject : null);
-
-            if (gridGo != null)
+            if (changeAvatarPanelUI == null && changeAvatarPanel != null)
             {
-                bool willOpen = !gridGo.activeSelf;
-                gridGo.SetActive(willOpen);
-                if (willOpen)
+                changeAvatarPanelUI = changeAvatarPanel.GetComponent<ChangeAvatarPanelUI>();
+                if (changeAvatarPanelUI == null)
                 {
-                    PopulateAvatarGrid();
+                    changeAvatarPanelUI = changeAvatarPanel.AddComponent<ChangeAvatarPanelUI>();
                 }
+            }
+
+            if (changeAvatarPanelUI == null)
+            {
+                AutoFindComponents();
+            }
+
+            // Mở panel ChangeAvatarPanel riêng biệt
+            if (changeAvatarPanelUI != null)
+            {
+                changeAvatarPanelUI.Open(currentSelectedAvatarId, onSaved: (newAvatarId) =>
+                {
+                    currentSelectedAvatarId = newAvatarId;
+                    UpdateAvatarDisplay(currentSelectedAvatarId);
+                });
                 return;
             }
 
-            // Fallback nếu không có Avatar_Grid: xoay vòng avatar
-            CycleNextAvatar();
-        }
-
-        private void CycleNextAvatar()
-        {
-            AvatarDatabaseSO db = avatarDatabase != null ? avatarDatabase : AvatarDatabaseSO.Instance;
-            if (db == null || db.Avatars.Count == 0) return;
-
-            int currentIndex = -1;
-            for (int i = 0; i < db.Avatars.Count; i++)
+            if (changeAvatarPanel != null)
             {
-                if (db.Avatars[i] != null && db.Avatars[i].avatarId == currentSelectedAvatarId)
-                {
-                    currentIndex = i;
-                    break;
-                }
-            }
-
-            int nextIndex = (currentIndex + 1) % db.Avatars.Count;
-            if (db.Avatars[nextIndex] != null)
-            {
-                SelectAvatar(db.Avatars[nextIndex].avatarId);
-            }
-        }
-
-        public void SelectAvatar(string avatarId)
-        {
-            currentSelectedAvatarId = avatarId;
-            UpdateAvatarDisplay(currentSelectedAvatarId);
-
-            // Cập nhật highlight trong grid
-            for (int i = 0; i < spawnedSlots.Count; i++)
-            {
-                if (spawnedSlots[i] != null)
-                {
-                    spawnedSlots[i].SetSelected(spawnedSlots[i].AvatarId == currentSelectedAvatarId);
-                }
-            }
-
-            // Tự động lưu lên server
-            SaveProfile();
-        }
-
-        private void PopulateAvatarGrid()
-        {
-            if (avatarGridContainer == null) return;
-
-            AvatarDatabaseSO db = avatarDatabase != null ? avatarDatabase : AvatarDatabaseSO.Instance;
-            if (db == null) return;
-
-            // Xóa các slot cũ
-            foreach (Transform child in avatarGridContainer)
-            {
-                Destroy(child.gameObject);
-            }
-            spawnedSlots.Clear();
-
-            for (int i = 0; i < db.Avatars.Count; i++)
-            {
-                var item = db.Avatars[i];
-                if (item == null) continue;
-
-                GameObject slotObj = null;
-                if (avatarSlotPrefab != null)
-                {
-                    slotObj = Instantiate(avatarSlotPrefab, avatarGridContainer);
-                }
-                else
-                {
-                    // Fallback tạo nhanh nút bấm nếu chưa có prefab
-                    slotObj = new GameObject($"Slot_{item.avatarId}", typeof(RectTransform), typeof(Image), typeof(Button));
-                    slotObj.transform.SetParent(avatarGridContainer, false);
-                    RectTransform rt = slotObj.GetComponent<RectTransform>();
-                    rt.sizeDelta = new Vector2(100, 100);
-
-                    // Child Icon
-                    GameObject iconObj = new GameObject("Icon", typeof(RectTransform), typeof(Image));
-                    iconObj.transform.SetParent(slotObj.transform, false);
-                    RectTransform iconRt = iconObj.GetComponent<RectTransform>();
-                    iconRt.anchorMin = Vector2.zero;
-                    iconRt.anchorMax = Vector2.one;
-                    iconRt.sizeDelta = Vector2.zero;
-                    Image iconImg = iconObj.GetComponent<Image>();
-                    iconImg.sprite = item.avatarSprite;
-                    iconImg.preserveAspect = true;
-                }
-
-                AvatarSlotUI slotUI = slotObj.GetComponent<AvatarSlotUI>();
-                if (slotUI == null) slotUI = slotObj.AddComponent<AvatarSlotUI>();
-
-                bool isSelected = item.avatarId == currentSelectedAvatarId;
-                slotUI.Setup(item, isSelected, selectedItem =>
-                {
-                    SelectAvatar(selectedItem.avatarId);
-                });
-
-                spawnedSlots.Add(slotUI);
+                changeAvatarPanel.SetActive(true);
             }
         }
 
@@ -472,8 +390,7 @@ namespace TrollArena.Client.UI.Profile
         {
             if (statusText != null)
             {
-                statusText.color = Color.green;
-                statusText.text = msg;
+                statusText.ShowAnimatedError(msg, Color.green);
             }
             Debug.Log($"[PROFILE PANEL] {msg}");
         }
@@ -482,14 +399,35 @@ namespace TrollArena.Client.UI.Profile
         {
             if (statusText != null)
             {
-                statusText.color = Color.red;
-                statusText.text = err;
+                statusText.ShowAnimatedError(err, Color.red);
             }
             Debug.LogWarning($"[PROFILE PANEL] {err}");
         }
 
+        private void HandleMatchHistoryClicked()
+        {
+            if (MatchHistoryUIController.Instance != null)
+            {
+                MatchHistoryUIController.Instance.OpenMatchHistory();
+            }
+            else
+            {
+                var ctrl = FindFirstObjectByType<MatchHistoryUIController>(FindObjectsInactive.Include);
+                if (ctrl != null)
+                {
+                    ctrl.OpenMatchHistory();
+                }
+                else
+                {
+                    Debug.LogWarning("[PROFILE] Chưa có MatchHistoryUIController trong Scene!");
+                }
+            }
+        }
+
         public void ClosePanel()
         {
+            if (changeAvatarPanelUI != null) changeAvatarPanelUI.Close();
+            else if (changeAvatarPanel != null) changeAvatarPanel.SetActive(false);
             gameObject.SetActive(false);
         }
     }

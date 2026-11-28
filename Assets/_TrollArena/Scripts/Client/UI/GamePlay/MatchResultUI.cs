@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using TrollArena.Client.Auth;
+using TrollArena.Client.Gameplay;
+using TrollArena.Client.Network;
 using TrollArena.Client.Result;
 using TrollArena.Client.Scene;
 using TrollArena.Shared.Result;
@@ -31,11 +33,14 @@ namespace TrollArena.Client.UI
         [SerializeField] private Button mainMenuButton;
 
         private RoomClientController roomClientController;
-        [SerializeField] private GameObject map;
+        [Header("Map Controller")]
+        [SerializeField] private GameplayMapController gameplayMapController;
         [Header("Cursor")]
         [SerializeField] private GameCursorController gameCursorController;
 
         private readonly Dictionary<ulong, (string name, string avatarId)> playerCache = new();
+        private bool hasSubmittedMatch = false;
+        private bool hasReturnedToLobby;
 
         private void OnEnable()
         {
@@ -52,15 +57,16 @@ namespace TrollArena.Client.UI
             {
                 roomClientController.RoomStateChanged += HandleRoomStateChanged;
                 roomClientController.RoomLeft += HandleRoomLeft;
+                roomClientController.ReturnToLobbyAccepted += HandleReturnToLobbyAccepted;
                 if (roomClientController.CurrentRoomState != null)
                 {
                     CachePlayers(roomClientController.CurrentRoomState);
                     HandleRoomStateChanged(roomClientController.CurrentRoomState);
                 }
             }
-            mainMenuButton.onClick.AddListener(HandleMainMenuClicked);
-            lobbyButton.onClick.AddListener(HandleReturnToLobbyClicked);
-            playAgainButton.onClick.AddListener(HandleReturnToLobbyClicked);
+            if (mainMenuButton != null) mainMenuButton.onClick.AddListener(HandleMainMenuClicked);
+            if (lobbyButton != null) lobbyButton.onClick.AddListener(HandleReturnToLobbyClicked);
+            if (playAgainButton != null) playAgainButton.onClick.AddListener(HandleReturnToLobbyClicked);
         }
 
         private void OnDisable()
@@ -73,10 +79,11 @@ namespace TrollArena.Client.UI
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
                 roomClientController.RoomLeft -= HandleRoomLeft;
+                roomClientController.ReturnToLobbyAccepted -= HandleReturnToLobbyAccepted;
             }
-            mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
-            lobbyButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
-            playAgainButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
+            if (mainMenuButton != null) mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
+            if (lobbyButton != null) lobbyButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
+            if (playAgainButton != null) playAgainButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
         }
 
         private void CachePlayers(RoomStateSnapshot snapshot)
@@ -131,16 +138,71 @@ namespace TrollArena.Client.UI
 
         private void HandleMatchResult(MatchResultSnapshot snapshot)
         {
-            endGamePanel.SetActive(true);
+            Debug.Log(
+                $"[RESULT UI] HandleMatchResult CALLED | " +
+                $"Players={snapshot.PlayerMatchResultSnapshots?.Length ?? 0}"
+            );
+
+            // 1. Chuyển Canvas_EndGame sang ScreenSpaceOverlay để không phụ thuộc vào Camera map
+            if (endGameCanvas != null)
+            {
+                Canvas canvas = endGameCanvas.GetComponent<Canvas>();
+                if (canvas != null)
+                {
+                    canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+                    canvas.sortingOrder = 999;
+                }
+                endGameCanvas.SetActive(true);
+            }
+
+            // 2. Ẩn giao diện Gameplay HUD
+            if (inGameCanvas != null)
+            {
+                inGameCanvas.SetActive(false);
+            }
+
+            //// 3. GIỮ NGUYÊN map (Winter_Map) để giữ không gian 3D và ánh sáng, không tắt map!
+            //if (map != null)
+            //{
+            //    map.SetActive(true);
+            //}
+
+            // 4. Kích hoạt Panel kết quả
+            if (endGamePanel != null)
+            {
+                endGamePanel.SetActive(true);
+            }
+
+            // 5. Bật con trỏ chuột để thao tác với nút bấm
             gameCursorController?.SetResultShowing(true);
-            RenderPlayerResults(snapshot);
-            RenderWinner(snapshot);
+
+            try
+            {
+                RenderPlayerResults(snapshot);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[RESULT UI] RenderPlayerResults error: {ex}");
+            }
+
+            try
+            {
+                RenderWinner(snapshot);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[RESULT UI] RenderWinner error: {ex}");
+            }
         }
 
         private void RenderPlayerResults(MatchResultSnapshot snapshot)
         {
             PlayerMatchResultSnapshot[] results = snapshot.PlayerMatchResultSnapshots;
-
+            Debug.Log(
+                $"[RESULT UI] RenderPlayerResults | " +
+                $"Results={results?.Length ?? 0} | " +
+                $"Slots={playerScoreSlots?.Length ?? 0}"
+            );
             if (results == null || playerScoreSlots == null) return;
 
             for (int i = 0; i < playerScoreSlots.Length; i++)
@@ -159,7 +221,8 @@ namespace TrollArena.Client.UI
 
                 slot.gameObject.SetActive(true);
 
-                GetPlayerDisplayInfo(result.ClientId, out string playerName, out string avatarId);
+                string playerName = result.PlayerId;
+                string avatarId = result.AvatarId;
                 slot.SetPlayerInfo(playerName, avatarId);
                 slot.SetResult(
                     result.ClientId,
@@ -173,12 +236,20 @@ namespace TrollArena.Client.UI
 
         private void RenderWinner(MatchResultSnapshot snapshot)
         {
-            if (winnerSlot == null) return;
-
             if (snapshot.CurrentGameMode == GameMode.FFA)
             {
-                PlayerMatchResultSnapshot[] results =
-                    snapshot.PlayerMatchResultSnapshots;
+                if (tableWinner != null)
+                {
+                    tableWinner.SetActive(true);
+                }
+
+                if (winnerSlot == null)
+                {
+                    Debug.LogWarning("[RESULT UI] winnerSlot is null in MatchResultUI!");
+                    return;
+                }
+
+                PlayerMatchResultSnapshot[] results = snapshot.PlayerMatchResultSnapshots;
 
                 if (results == null || results.Length == 0)
                 {
@@ -190,7 +261,8 @@ namespace TrollArena.Client.UI
 
                 winnerSlot.gameObject.SetActive(true);
 
-                GetPlayerDisplayInfo(winner.ClientId, out string playerName, out string avatarId);
+                string playerName = winner.PlayerId;
+                string avatarId = winner.AvatarId;
                 winnerSlot.SetPlayerInfo(playerName, avatarId);
                 winnerSlot.SetResult(
                     winner.ClientId,
@@ -199,13 +271,32 @@ namespace TrollArena.Client.UI
                     playerName,
                     avatarId
                 );
-
+                Debug.Log($"[RESULT UI] RenderWinner SUCCESS | Winner={playerName} | Score={winner.Score}");
                 return;
             }
 
             if (snapshot.CurrentGameMode == GameMode.TEAM_2V2)
             {
-                winnerSlot.gameObject.SetActive(false);
+                if (tableWinner != null)
+                {
+                    tableWinner.SetActive(true);
+                }
+
+                if (winnerSlot != null)
+                {
+                    winnerSlot.gameObject.SetActive(true);
+
+                    winnerSlot.SetTeamWinner(
+                        snapshot.WinningTeam
+                    );
+                }
+
+                Debug.Log(
+                    $"[TEAM WINNER] " +
+                    $"Winner={snapshot.WinningTeam} | " +
+                    $"TeamA={snapshot.TeamAScore} | " +
+                    $"TeamB={snapshot.TeamBScore}"
+                );
             }
         }
 
@@ -216,6 +307,8 @@ namespace TrollArena.Client.UI
             switch (snapshot.RoomState)
             {
                 case RoomState.IN_MATCH:
+                    hasReturnedToLobby = false;
+                    hasSubmittedMatch = false;
                     gameCursorController?.SetResultShowing(false);
                     if (inGameBackground != null)
                     {
@@ -230,13 +323,50 @@ namespace TrollArena.Client.UI
                     break;
 
                 case RoomState.ENDED:
+                    bool localPlayerReturned = false;
+                    if (roomClientController != null &&
+                roomClientController.TryGetLocalClientId(
+                    out ulong localClientId) &&
+                snapshot.Players != null)
+                    {
+                        foreach (RoomPlayerSnapshot player in snapshot.Players)
+                        {
+                            if (player != null &&
+                                player.ClientId == localClientId)
+                            {
+                                localPlayerReturned =
+                                    player.Phase == RoomPlayerPhase.IN_LOBBY;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (localPlayerReturned)
+                        break;
+
+                    // Ẩn đúng map đang được chọn.
+                    if (gameplayMapController != null)
+                    {
+                        gameplayMapController.SetMapVisible(false);
+                    }
+                    else
+                    {
+                        Debug.LogError(
+                            "[RESULT UI] GameplayMapController missing."
+                        );
+                    }
+
+                    if (inGameCanvas != null)
+                    {
+                        inGameCanvas.SetActive(false);
+                    }
+
                     if (endGameCanvas != null)
                     {
-                        map.SetActive(false);
-                        inGameCanvas.SetActive(false);
                         endGameCanvas.SetActive(true);
                     }
 
+                    Debug.Log("[RESULT UI] Match ended. Map hidden.");
                     break;
                 case RoomState.LOBBY:
                     ClientSceneManager.Instance.ShowLobby();
@@ -244,12 +374,11 @@ namespace TrollArena.Client.UI
             }
         }
 
-
         private void HandleMainMenuClicked()
         {
             if (roomClientController == null)
                 return;
-            mainMenuButton.interactable = false;
+            if (mainMenuButton != null) mainMenuButton.interactable = false;
             roomClientController.LeaveRoom();
         }
 
@@ -260,15 +389,18 @@ namespace TrollArena.Client.UI
 
         private void HandleReturnToLobbyClicked()
         {
-            if (roomClientController == null || roomClientController.CurrentRoomState == null) return;
+            if (roomClientController == null) return;
 
-            if (roomClientController.CurrentRoomState.RoomState != RoomState.ENDED) return;
-
-            lobbyButton.interactable = false;
-            playAgainButton.interactable = false;
+            if (lobbyButton != null) lobbyButton.interactable = false;
+            if (playAgainButton != null) playAgainButton.interactable = false;
 
             roomClientController.ReturnToLobby();
+        }
 
+        private void HandleReturnToLobbyAccepted()
+        {
+            Debug.Log("[PLAY AGAIN] Server accepted. Opening lobby.");
+            hasReturnedToLobby = true;
             ClientSceneManager.Instance.ShowLobby();
         }
     }

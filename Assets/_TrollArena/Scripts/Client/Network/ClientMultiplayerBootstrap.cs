@@ -72,7 +72,66 @@ namespace TrollArena.Client.Network
                 $"{serverAddress}:{serverPort}"
             );
         }
+        private RoomRelayAdapter relayAdapter;
+        public bool SetServerEndpoint(string address, int port, string relayTicket = null)
+        {
+            if (networkManager == null || unityTransport == null)
+            {
+                Debug.LogError("[CLIENT] Bootstrap not initialized.");
+                return false;
+            }
 
+            if (networkManager.IsListening)
+            {
+                Debug.LogWarning(
+                    "[CLIENT] Cannot change endpoint while connected."
+                );
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(address))
+            {
+                Debug.LogError("[CLIENT] Server address is empty.");
+                return false;
+            }
+
+            if (port < 1 || port > 65535)
+            {
+                Debug.LogError($"[CLIENT] Invalid server port: {port}");
+                return false;
+            }
+
+            // Deployment mapping for this VM's existing Playit tunnel.
+            relayAdapter?.Dispose();
+            relayAdapter = null;
+            if (!string.IsNullOrEmpty(relayTicket))
+            {
+                try
+                {
+                    var key = System.Convert.FromBase64String(relayTicket);
+                    if (key.Length != 32) return false;
+                    relayAdapter = new RoomRelayAdapter(address, port, key);
+                    address = "127.0.0.1";
+                    port = relayAdapter.LocalPort;
+                }
+                catch (System.Exception) { return false; }
+            }
+            else if (address.Trim() == "147.185.221.217")
+            {
+                if (port == 7777) port = 38062;
+                else if (port == 7778) port = 38063;
+            }
+            serverAddress = address.Trim();
+            serverPort = port;
+
+            ConfigureTransport();
+
+            Debug.Log(
+                $"[CLIENT] Server endpoint updated: {serverAddress}:{serverPort}"
+            );
+
+            return true;
+        }
         public void Connect()
         {
             if (AuthManager.Instance == null ||
@@ -123,16 +182,22 @@ namespace TrollArena.Client.Network
 
         private byte[] BuildConnectionPayload()
         {
+            string activeUserId = "";
             string activePlayerId = playerId;
             string activeAvatarId = "avatar_01";
             if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
             {
                 var user = AuthManager.Instance.CurrentUser;
+                activeUserId = user.id ?? "";
                 activePlayerId = !string.IsNullOrWhiteSpace(user.displayName)
                     ? user.displayName
                     : (!string.IsNullOrWhiteSpace(user.username) ? user.username : user.id);
 
-                if (!string.IsNullOrEmpty(user.avatar))
+                if (!string.IsNullOrEmpty(user.equippedSkin) && user.equippedSkin != "reiny_default")
+                {
+                    activeAvatarId = user.equippedSkin;
+                }
+                else if (!string.IsNullOrEmpty(user.avatar))
                 {
                     activeAvatarId = user.avatar;
                 }
@@ -140,6 +205,7 @@ namespace TrollArena.Client.Network
 
             ConnectionPayload payload = new ConnectionPayload
             {
+                userId = activeUserId,
                 playerId = activePlayerId,
                 avatarId = activeAvatarId,
                 clientVersion = clientVersion,
@@ -160,6 +226,8 @@ namespace TrollArena.Client.Network
 
         private void OnClientDisconnected(ulong clientId)
         {
+            relayAdapter?.Dispose();
+            relayAdapter = null;
             string reason = networkManager != null
                 ? networkManager.DisconnectReason
                 : "Unknown";
@@ -183,6 +251,7 @@ namespace TrollArena.Client.Network
 
         private void OnDestroy()
         {
+            relayAdapter?.Dispose();
             if (networkManager == null)
                 return;
 

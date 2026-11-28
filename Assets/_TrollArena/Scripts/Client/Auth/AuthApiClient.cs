@@ -10,6 +10,7 @@ namespace TrollArena.Client.Auth
     {
         [SerializeField]
         private string baseUrl = "http://localhost:3000";
+        public string BaseUrl => baseUrl;
 
         public IEnumerator Login(
             string username,
@@ -287,6 +288,18 @@ namespace TrollArena.Client.Auth
                 request.downloadHandler.text
             );
 
+            if (user != null)
+            {
+                if (user.wallet != null && (user.wallets == null || (user.wallets.coins == 0 && user.wallets.gems == 0 && (user.wallet.coins > 0 || user.wallet.gems > 0))))
+                {
+                    user.wallets = user.wallet;
+                }
+                else if (user.wallets != null && (user.wallet == null || (user.wallet.coins == 0 && user.wallet.gems == 0 && (user.wallets.coins > 0 || user.wallets.gems > 0))))
+                {
+                    user.wallet = user.wallets;
+                }
+            }
+
             if (user == null || string.IsNullOrEmpty(user.id))
             {
                 onError?.Invoke("Phản hồi hồ sơ người dùng không hợp lệ.");
@@ -355,6 +368,11 @@ namespace TrollArena.Client.Auth
                 return $"Lỗi kết nối máy chủ (Mã: {request.responseCode})";
             }
 
+            if (request.responseCode == 401 && body.Contains("SESSION_TERMINATED"))
+            {
+                AuthManager.Instance?.NotifySessionTerminated();
+            }
+
             try
             {
                 // NestJS exception: {"statusCode": 400, "message": "Nội dung", ...}
@@ -391,6 +409,113 @@ namespace TrollArena.Client.Auth
             }
 
             return $"HTTP {request.responseCode}: {body}";
+        }
+    
+        public IEnumerator RefreshToken(
+            string refreshToken,
+            Action<RefreshTokenResponse> onSuccess,
+            Action<string> onError)
+        {
+            var requestData = new RefreshTokenRequest
+            {
+                refreshToken = refreshToken
+            };
+
+            string json = JsonUtility.ToJson(requestData);
+
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/refresh-token",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.uploadHandler = new UploadHandlerRaw(
+                Encoding.UTF8.GetBytes(json)
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 15;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<RefreshTokenResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null || string.IsNullOrEmpty(response.accessToken))
+            {
+                onError?.Invoke("Phản hồi làm mới token không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
+        public IEnumerator CreateSsoTicket(
+            string accessToken,
+            Action<SsoTicketResponse> onSuccess,
+            Action<string> onError)
+        {
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/sso-ticket",
+                UnityWebRequest.kHttpVerbPOST
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.SetRequestHeader("Authorization", $"Bearer {accessToken}");
+            request.timeout = 10;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<SsoTicketResponse>(
+                request.downloadHandler.text
+            );
+
+            if (response == null || string.IsNullOrEmpty(response.ticket))
+            {
+                onError?.Invoke("Phản hồi tạo vé SSO không hợp lệ.");
+                yield break;
+            }
+
+            onSuccess?.Invoke(response);
+        }
+
+        public IEnumerator CheckSession(
+            string accessToken,
+            Action<bool> onSuccess,
+            Action<string> onError)
+        {
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/session-check",
+                UnityWebRequest.kHttpVerbGET
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Authorization", $"Bearer {accessToken}");
+            request.timeout = 5;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            onSuccess?.Invoke(true);
         }
     }
 }
