@@ -108,7 +108,7 @@ namespace TrollArena.Client.Auth
                 string.IsNullOrEmpty(password))
             {
                 OnLoginFailed?.Invoke(
-                    "Vui lòng nhập tài khoản và mật khẩu."
+                    "Please enter your username and password."
                 );
                 return;
             }
@@ -116,7 +116,7 @@ namespace TrollArena.Client.Auth
             if (authApiClient == null)
             {
                 OnLoginFailed?.Invoke(
-                    "AuthApiClient chưa được cấu hình."
+                    "AuthApiClient is not configured."
                 );
                 return;
             }
@@ -146,7 +146,7 @@ namespace TrollArena.Client.Auth
                 response.user == null ||
                 string.IsNullOrEmpty(response.accessToken))
             {
-                HandleLoginError("Dữ liệu đăng nhập không hợp lệ.");
+                HandleLoginError("Invalid login data.");
                 return;
             }
 
@@ -189,19 +189,19 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(username))
             {
-                OnRegisterFailed?.Invoke("Vui lòng nhập tên tài khoản (Username).");
+                OnRegisterFailed?.Invoke("Please enter your username.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@"))
             {
-                OnRegisterFailed?.Invoke("Vui lòng nhập địa chỉ email hợp lệ.");
+                OnRegisterFailed?.Invoke("Please enter a valid email address.");
                 return;
             }
 
             if (string.IsNullOrEmpty(password) || password.Length < 6)
             {
-                OnRegisterFailed?.Invoke("Mật khẩu phải có tối thiểu 6 ký tự.");
+                OnRegisterFailed?.Invoke("Password must be at least 6 characters.");
                 return;
             }
 
@@ -212,7 +212,7 @@ namespace TrollArena.Client.Auth
 
             if (authApiClient == null)
             {
-                OnRegisterFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnRegisterFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -258,19 +258,19 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(email))
             {
-                OnVerifyOtpFailed?.Invoke("Thiếu địa chỉ email xác thực.");
+                OnVerifyOtpFailed?.Invoke("Missing email address for verification.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
             {
-                OnVerifyOtpFailed?.Invoke("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+                OnVerifyOtpFailed?.Invoke("Please enter the 6-digit OTP code.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnVerifyOtpFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnVerifyOtpFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -313,13 +313,13 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(email))
             {
-                OnResendOtpFailed?.Invoke("Thiếu địa chỉ email để gửi lại mã.");
+                OnResendOtpFailed?.Invoke("Missing email address to resend OTP.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnResendOtpFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnResendOtpFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -362,13 +362,13 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@") || !email.Contains("."))
             {
-                OnRequestPasswordResetFailed?.Invoke("Vui lòng nhập địa chỉ email hợp lệ.");
+                OnRequestPasswordResetFailed?.Invoke("Please enter a valid email address.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnRequestPasswordResetFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnRequestPasswordResetFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -409,25 +409,25 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(email))
             {
-                OnResetPasswordFailed?.Invoke("Thiếu địa chỉ email khôi phục.");
+                OnResetPasswordFailed?.Invoke("Missing recovery email address.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
             {
-                OnResetPasswordFailed?.Invoke("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+                OnResetPasswordFailed?.Invoke("Please enter the 6-digit OTP code.");
                 return;
             }
 
             if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 6)
             {
-                OnResetPasswordFailed?.Invoke("Mật khẩu mới phải có tối thiểu 6 ký tự.");
+                OnResetPasswordFailed?.Invoke("New password must be at least 6 characters.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnResetPasswordFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnResetPasswordFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -615,7 +615,7 @@ namespace TrollArena.Client.Auth
 
             // Hiển thị thông báo, sau khi thông báo mờ đi thì tự động đưa về Login
             TrollArena.Client.UI.Common.NotificationPopupUI.ShowError(
-                "Tài khoản của bạn đã được đăng nhập từ một thiết bị khác!",
+                "Your account has been logged in from another device!",
                 2.8f,
                 onComplete: () =>
                 {
