@@ -193,7 +193,11 @@ namespace TrollArena.Client.Network
                     ? user.displayName
                     : (!string.IsNullOrWhiteSpace(user.username) ? user.username : user.id);
 
-                if (!string.IsNullOrEmpty(user.avatar))
+                if (!string.IsNullOrEmpty(user.equippedSkin) && user.equippedSkin != "reiny_default")
+                {
+                    activeAvatarId = user.equippedSkin;
+                }
+                else if (!string.IsNullOrEmpty(user.avatar))
                 {
                     activeAvatarId = user.avatar;
                 }

@@ -1,0 +1,448 @@
+
+using System.Collections;
+using System.Collections.Generic;
+using TrollArena.Client.Gift;
+using TrollArena.Shared.Gift;
+using TrollArena.Shared.Player;
+using TrollArena.Shared.Room;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace TrollArena.Client.UI
+{
+    public class MatchScoreUI : MonoBehaviour
+    {
+        [Header("Score Slots")]
+        [SerializeField] private MatchPlayerScoreSlotUI[] matchPlayerScoreSlotUIs;
+        [SerializeField] private MatchTeamScoreSlotUI[] matchTeamScoreSlotUIs;
+
+        [Header("Containers")]
+        [SerializeField] private GameObject playerScoreContainer;
+        [SerializeField] private GameObject teamScoreContainer;
+
+        [Header("Score State")]
+        [SerializeField] private ClientScoreState clientScoreState;
+
+        private RoomClientController roomClientController;
+
+        private readonly Dictionary<ulong, MatchPlayerScoreSlotUI> matchPlayers = new();
+        private readonly Dictionary<PlayerTeam, MatchTeamScoreSlotUI> teamPlayers = new();
+
+        private readonly Dictionary<ulong, int> playerScores = new();
+        private readonly Dictionary<ulong, int> initialOrder = new();
+
+        private bool initMap;
+        [Header("Ranking Animation")]
+        [SerializeField] private float firstSlotY = -15f;
+        [SerializeField] private float slotHeight = 111f;
+        [SerializeField] private float slotSpacing = 0f;
+        [SerializeField] private float moveDuration = 0.4f;
+
+        [SerializeField]
+        private AnimationCurve moveCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+
+        private Coroutine rankingCoroutine;
+        private Coroutine teamRankingCoroutine;
+
+        private Vector2 teamFirstPosition;
+        private Vector2 teamSecondPosition;
+
+        private bool teamPositionsCached;
+
+        private void OnEnable()
+        {
+            if (clientScoreState != null)
+            {
+                clientScoreState.ScoreChanged += MapPlayerScore;
+                clientScoreState.TeamScoreChanged += MapTeamScore;
+            }
+
+            roomClientController = RoomClientController.Instance;
+
+            if (roomClientController != null)
+            {
+                roomClientController.RoomStateChanged += MapPlayerSlot;
+                MapPlayerSlot(roomClientController.CurrentRoomState);
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (clientScoreState != null)
+            {
+                clientScoreState.ScoreChanged -= MapPlayerScore;
+                clientScoreState.TeamScoreChanged -= MapTeamScore;
+            }
+
+            if (roomClientController != null)
+            {
+                roomClientController.RoomStateChanged -= MapPlayerSlot;
+            }
+            if (rankingCoroutine != null)
+            {
+                StopCoroutine(rankingCoroutine);
+                rankingCoroutine = null;
+            }
+            if (teamRankingCoroutine != null)
+            {
+                StopCoroutine(teamRankingCoroutine);
+                teamRankingCoroutine = null;
+            }
+            initMap = false;
+
+            matchPlayers.Clear();
+            teamPlayers.Clear();
+            playerScores.Clear();
+            initialOrder.Clear();
+        }
+
+        private void MapPlayerSlot(RoomStateSnapshot roomStateSnapshot)
+        {
+            if (initMap || roomStateSnapshot == null)
+                return;
+
+            if (roomStateSnapshot.Players == null ||
+                roomStateSnapshot.Players.Length == 0)
+                return;
+
+            if (roomStateSnapshot.GameMode == GameMode.FFA)
+            {
+                InitializePlayerSlots(roomStateSnapshot);
+            }
+            else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
+            {
+                InitializeTeamSlots(roomStateSnapshot);
+            }
+            else
+            {
+                return;
+            }
+
+            initMap = true;
+
+            if (clientScoreState != null) return;
+            if(roomStateSnapshot.GameMode == GameMode.FFA)
+            {
+                MapPlayerScore(clientScoreState.CarriedScore);
+            }
+            else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
+            {
+                MapTeamScore(clientScoreState.TeamScores);
+            }
+        }
+
+        private ulong GetLocalClientId()
+        {
+            if (roomClientController != null && roomClientController.TryGetLocalClientId(out ulong clientId))
+            {
+                return clientId;
+            }
+            if (Unity.Netcode.NetworkManager.Singleton != null)
+            {
+                return Unity.Netcode.NetworkManager.Singleton.LocalClientId;
+            }
+            return ulong.MaxValue;
+        }
+
+        private void InitializePlayerSlots(RoomStateSnapshot roomStateSnapshot)
+        {
+            playerScoreContainer.SetActive(true);
+            teamScoreContainer.SetActive(false);
+
+            matchPlayers.Clear();
+            playerScores.Clear();
+            initialOrder.Clear();
+
+            ulong localClientId = GetLocalClientId();
+            int index = 0;
+
+            foreach (RoomPlayerSnapshot playerSnapshot in roomStateSnapshot.Players)
+            {
+                if (index >= matchPlayerScoreSlotUIs.Length)
+                    break;
+
+                ulong clientId = playerSnapshot.ClientId;
+                MatchPlayerScoreSlotUI slot = matchPlayerScoreSlotUIs[index];
+
+                matchPlayers.Add(clientId, slot);
+
+                playerScores.Add(clientId, 0);
+                initialOrder.Add(clientId, index);
+                slot.gameObject.SetActive(true);
+                slot.SetPlayerInfo(playerSnapshot.PlayerId, playerSnapshot.AvatarId);
+                slot.SetClientIdText(clientId);
+                slot.SetScoreText(0);
+                slot.SetRankText(index + 1);
+                slot.SetGlow(clientId == localClientId);
+                
+                RectTransform rect = slot.GetComponent<RectTransform>();
+
+                rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, firstSlotY - index * (slotHeight + slotSpacing));
+                slot.transform.SetSiblingIndex(index);
+
+                index++;
+            }
+
+            for (int i = index; i < matchPlayerScoreSlotUIs.Length; i++)
+            {
+                matchPlayerScoreSlotUIs[i].gameObject.SetActive(false);
+            }
+        }
+
+        private void InitializeTeamSlots(RoomStateSnapshot roomStateSnapshot)
+        {
+            playerScoreContainer.SetActive(false);
+            teamScoreContainer.SetActive(true);
+
+            teamPlayers.Clear();
+            MatchTeamScoreSlotUI teamASlot = matchTeamScoreSlotUIs[0];
+
+            MatchTeamScoreSlotUI teamBSlot = matchTeamScoreSlotUIs[1];
+            RectTransform rectA =
+        teamASlot.GetComponent<RectTransform>();
+
+            RectTransform rectB =
+                teamBSlot.GetComponent<RectTransform>();
+
+            if (!teamPositionsCached)
+            {
+                teamFirstPosition = rectA.anchoredPosition;
+                teamSecondPosition = rectB.anchoredPosition;
+
+                teamPositionsCached = true;
+            }
+
+            rectA.anchoredPosition = teamFirstPosition;
+            rectB.anchoredPosition = teamSecondPosition;
+
+            teamPlayers.Add(PlayerTeam.TEAM_A, teamASlot);
+            teamPlayers.Add(PlayerTeam.TEAM_B, teamBSlot);
+
+            teamASlot.SetTeamText(PlayerTeam.TEAM_A);
+            teamASlot.SetTeamScore(0);
+
+            teamBSlot.SetTeamText(PlayerTeam.TEAM_B);
+            teamBSlot.SetTeamScore(0);
+
+            // Bật Glow cho Team của Local Player
+            ulong localClientId = GetLocalClientId();
+            PlayerTeam localTeam = PlayerTeam.NONE;
+
+            if (roomStateSnapshot != null && roomStateSnapshot.Players != null)
+            {
+                foreach (RoomPlayerSnapshot player in roomStateSnapshot.Players)
+                {
+                    if (player.ClientId == localClientId)
+                    {
+                        localTeam = player.PlayerTeam;
+                        break;
+                    }
+                }
+            }
+
+            teamASlot.SetGlow(localTeam == PlayerTeam.TEAM_A);
+            teamBSlot.SetGlow(localTeam == PlayerTeam.TEAM_B);
+        }
+
+        private void MapPlayerScore(Dictionary<ulong, int> scores)
+        {
+            if (scores == null || !initMap) return;
+
+            foreach (var player in matchPlayers)
+            {
+                ulong clientId = player.Key;
+                MatchPlayerScoreSlotUI slot = player.Value;
+
+                int score = scores.TryGetValue(clientId, out int value)
+                    ? value
+                    : 0;
+
+                playerScores[clientId] = score;
+
+                slot.SetScoreText(score);
+            }
+
+            UpdatePlayerRanking();
+        }
+
+        private void UpdatePlayerRanking()
+        {
+            List<ulong> ranking = new(matchPlayers.Keys);
+
+            ranking.Sort((a, b) =>
+            {
+                int result = playerScores[b].CompareTo(playerScores[a]);
+
+                return result != 0
+                    ? result
+                    : initialOrder[a].CompareTo(initialOrder[b]);
+            });
+
+            // Dừng animation cũ để nhận thứ hạng mới.
+            if (rankingCoroutine != null)
+            {
+                StopCoroutine(rankingCoroutine);
+                rankingCoroutine = null;
+            }
+
+            rankingCoroutine = StartCoroutine(
+                AnimateRanking(ranking)
+            );
+        }
+
+        private void MapTeamScore(Dictionary<PlayerTeam, int> teamScores)
+        {
+            if (teamScores == null || teamScores.Count <= 0 || !initMap) return;
+            foreach (var entry in teamPlayers)
+            {
+                PlayerTeam team = entry.Key;
+                MatchTeamScoreSlotUI slot = entry.Value;
+
+                int score = teamScores.TryGetValue(
+                    team, out int value)
+                    ? value
+                    : 0;
+
+                slot.SetTeamScore(score);
+            }
+
+            UpdateTeamRanking(teamScores);
+            //foreach (PlayerTeam team in teamScores.Keys)
+            //{
+            //    if (!teamPlayers.TryGetValue(
+            //        team,
+            //        out MatchTeamScoreSlotUI slot))
+            //    {
+            //        continue;
+            //    }
+
+            //    if (!teamScores.TryGetValue(team, out int score))
+            //        continue;
+
+            //    slot.SetTeamScore(score);
+            //}
+        }
+        private void UpdateTeamRanking(
+    Dictionary<PlayerTeam, int> teamScores)
+        {
+            if (!teamPlayers.ContainsKey(PlayerTeam.TEAM_A) ||
+                !teamPlayers.ContainsKey(PlayerTeam.TEAM_B))
+            {
+                return;
+            }
+
+            teamScores.TryGetValue(
+                PlayerTeam.TEAM_A, out int scoreA);
+
+            teamScores.TryGetValue(
+                PlayerTeam.TEAM_B, out int scoreB);
+
+            bool teamAFirst = scoreA >= scoreB;
+
+            if (teamRankingCoroutine != null)
+            {
+                StopCoroutine(teamRankingCoroutine);
+                teamRankingCoroutine = null;
+            }
+
+            teamRankingCoroutine = StartCoroutine(
+                AnimateTeamRanking(teamAFirst)
+            );
+        }
+        private IEnumerator AnimateTeamRanking(bool teamAFirst)
+        {
+            RectTransform rectA =
+                teamPlayers[PlayerTeam.TEAM_A]
+                .GetComponent<RectTransform>();
+
+            RectTransform rectB =
+                teamPlayers[PlayerTeam.TEAM_B]
+                .GetComponent<RectTransform>();
+
+            Vector2 startA = rectA.anchoredPosition;
+            Vector2 startB = rectB.anchoredPosition;
+
+            Vector2 targetA = teamAFirst
+                ? teamFirstPosition
+                : teamSecondPosition;
+
+            Vector2 targetB = teamAFirst
+                ? teamSecondPosition
+                : teamFirstPosition;
+
+            float elapsed = 0f;
+
+            while (elapsed < moveDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+
+                float t = Mathf.Clamp01(
+                    elapsed / moveDuration);
+
+                float easedT = moveCurve.Evaluate(t);
+
+                rectA.anchoredPosition = Vector2.Lerp(
+                    startA, targetA, easedT);
+
+                rectB.anchoredPosition = Vector2.Lerp(
+                    startB, targetB, easedT);
+
+                yield return null;
+            }
+
+            rectA.anchoredPosition = targetA;
+            rectB.anchoredPosition = targetB;
+
+            teamRankingCoroutine = null;
+        }
+        private IEnumerator AnimateRanking(List<ulong> ranking)
+        {
+            Dictionary<RectTransform, Vector2> startPositions = new();
+            Dictionary<RectTransform, Vector2> targetPositions = new();
+
+            float step = slotHeight + slotSpacing;
+
+            for (int i = 0; i < ranking.Count; i++)
+            {
+                MatchPlayerScoreSlotUI slot = matchPlayers[ranking[i]];
+                slot.SetRankText(i + 1);
+                RectTransform rect = slot.GetComponent<RectTransform>();
+
+                startPositions[rect] = rect.anchoredPosition;
+
+                // Hạng 1 nằm trên cùng, hạng sau nằm thấp dần.
+                targetPositions[rect] = new Vector2(rect.anchoredPosition.x, firstSlotY - i * step);
+            }
+
+            float elapsed = 0f;
+
+            while (elapsed < moveDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+
+                float t = Mathf.Clamp01(elapsed / moveDuration);
+                float easedT = moveCurve.Evaluate(t);
+
+                foreach (var entry in targetPositions)
+                {
+                    RectTransform rect = entry.Key;
+
+                    rect.anchoredPosition = Vector2.Lerp(
+                        startPositions[rect],
+                        entry.Value,
+                        easedT
+                    );
+                }
+
+                yield return null;
+            }
+
+            foreach (var entry in targetPositions)
+            {
+                entry.Key.anchoredPosition = entry.Value;
+            }
+
+            rankingCoroutine = null;
+        }
+    }
+}

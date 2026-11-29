@@ -28,6 +28,10 @@ namespace TrollArena.Client.Auth
         public bool IsResettingPassword { get; private set; }
         public bool IsLoadingProfile { get; private set; }
         public bool IsUpdatingProfile { get; private set; }
+        public bool IsRefreshingToken { get; private set; }
+        private Coroutine autoRefreshCoroutine;
+        private Coroutine sessionHeartbeatCoroutine;
+        private bool isTerminatingSession = false;
 
         // Login events
         public event Action<UserData> OnLoginSuccess;
@@ -104,7 +108,7 @@ namespace TrollArena.Client.Auth
                 string.IsNullOrEmpty(password))
             {
                 OnLoginFailed?.Invoke(
-                    "Vui lòng nhập tài khoản và mật khẩu."
+                    "Please enter your username and password."
                 );
                 return;
             }
@@ -112,7 +116,7 @@ namespace TrollArena.Client.Auth
             if (authApiClient == null)
             {
                 OnLoginFailed?.Invoke(
-                    "AuthApiClient chưa được cấu hình."
+                    "AuthApiClient is not configured."
                 );
                 return;
             }
@@ -142,7 +146,7 @@ namespace TrollArena.Client.Auth
                 response.user == null ||
                 string.IsNullOrEmpty(response.accessToken))
             {
-                HandleLoginError("Dữ liệu đăng nhập không hợp lệ.");
+                HandleLoginError("Invalid login data.");
                 return;
             }
 
@@ -153,6 +157,14 @@ namespace TrollArena.Client.Auth
             Debug.Log(
                 $"[AUTH] Login successful: {CurrentUser.username}"
             );
+
+            if (autoRefreshCoroutine != null)
+            {
+                StopCoroutine(autoRefreshCoroutine);
+            }
+            autoRefreshCoroutine = StartCoroutine(AutoRefreshLoop());
+
+            StartSessionHeartbeat();
 
             OnLoginSuccess?.Invoke(CurrentUser);
         }
@@ -177,19 +189,19 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(username))
             {
-                OnRegisterFailed?.Invoke("Vui lòng nhập tên tài khoản (Username).");
+                OnRegisterFailed?.Invoke("Please enter your username.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@"))
             {
-                OnRegisterFailed?.Invoke("Vui lòng nhập địa chỉ email hợp lệ.");
+                OnRegisterFailed?.Invoke("Please enter a valid email address.");
                 return;
             }
 
             if (string.IsNullOrEmpty(password) || password.Length < 6)
             {
-                OnRegisterFailed?.Invoke("Mật khẩu phải có tối thiểu 6 ký tự.");
+                OnRegisterFailed?.Invoke("Password must be at least 6 characters.");
                 return;
             }
 
@@ -200,7 +212,7 @@ namespace TrollArena.Client.Auth
 
             if (authApiClient == null)
             {
-                OnRegisterFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnRegisterFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -246,19 +258,19 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(email))
             {
-                OnVerifyOtpFailed?.Invoke("Thiếu địa chỉ email xác thực.");
+                OnVerifyOtpFailed?.Invoke("Missing email address for verification.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
             {
-                OnVerifyOtpFailed?.Invoke("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+                OnVerifyOtpFailed?.Invoke("Please enter the 6-digit OTP code.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnVerifyOtpFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnVerifyOtpFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -301,13 +313,13 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(email))
             {
-                OnResendOtpFailed?.Invoke("Thiếu địa chỉ email để gửi lại mã.");
+                OnResendOtpFailed?.Invoke("Missing email address to resend OTP.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnResendOtpFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnResendOtpFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -350,13 +362,13 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@") || !email.Contains("."))
             {
-                OnRequestPasswordResetFailed?.Invoke("Vui lòng nhập địa chỉ email hợp lệ.");
+                OnRequestPasswordResetFailed?.Invoke("Please enter a valid email address.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnRequestPasswordResetFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnRequestPasswordResetFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -397,25 +409,25 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrWhiteSpace(email))
             {
-                OnResetPasswordFailed?.Invoke("Thiếu địa chỉ email khôi phục.");
+                OnResetPasswordFailed?.Invoke("Missing recovery email address.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(otp) || otp.Length != 6)
             {
-                OnResetPasswordFailed?.Invoke("Vui lòng nhập đủ mã OTP gồm 6 chữ số.");
+                OnResetPasswordFailed?.Invoke("Please enter the 6-digit OTP code.");
                 return;
             }
 
             if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 6)
             {
-                OnResetPasswordFailed?.Invoke("Mật khẩu mới phải có tối thiểu 6 ký tự.");
+                OnResetPasswordFailed?.Invoke("New password must be at least 6 characters.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnResetPasswordFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnResetPasswordFailed?.Invoke("AuthApiClient is not configured.");
                 return;
             }
 
@@ -538,11 +550,15 @@ namespace TrollArena.Client.Auth
                     IsUpdatingProfile = false;
                     if (response.user != null)
                     {
-                        // Giữ lại wallet nếu response cập nhật không chứa wallet
-                        if (response.user.wallets == null && response.user.wallet == null && CurrentUser != null)
+                        // Giữ lại wallet nếu response cập nhật không chứa wallet hoặc trả về 0 trong khi CurrentUser đang có tiền
+                        var oldWallet = CurrentUser?.ActiveWallet;
+                        bool responseHasWallet = (response.user.wallet != null && (response.user.wallet.coins > 0 || response.user.wallet.gems > 0)) ||
+                                                 (response.user.wallets != null && (response.user.wallets.coins > 0 || response.user.wallets.gems > 0));
+
+                        if (!responseHasWallet && oldWallet != null && (oldWallet.coins > 0 || oldWallet.gems > 0))
                         {
-                            response.user.wallets = CurrentUser.wallets;
-                            response.user.wallet = CurrentUser.wallet;
+                            response.user.wallets = oldWallet;
+                            response.user.wallet = oldWallet;
                         }
 
                         CurrentUser = response.user;
@@ -562,12 +578,166 @@ namespace TrollArena.Client.Auth
 
         public void ClearSession()
         {
+            StopSessionHeartbeat();
+
+            if (autoRefreshCoroutine != null)
+            {
+                StopCoroutine(autoRefreshCoroutine);
+                autoRefreshCoroutine = null;
+            }
+
             CurrentUser = null;
             AccessToken = null;
             RefreshToken = null;
 
             OnLogout?.Invoke();
         }
+
+        public void NotifySessionTerminated()
+        {
+            if (isTerminatingSession) return;
+            isTerminatingSession = true;
+
+            Debug.LogWarning("[AUTH] ⚠️ Phiên làm việc đã bị hủy do tài khoản đăng nhập trên thiết bị khác!");
+
+            StopSessionHeartbeat();
+
+            if (autoRefreshCoroutine != null)
+            {
+                StopCoroutine(autoRefreshCoroutine);
+                autoRefreshCoroutine = null;
+            }
+
+            // Xóa thông tin đăng nhập
+            CurrentUser = null;
+            AccessToken = null;
+            RefreshToken = null;
+
+            // Hiển thị thông báo, sau khi thông báo mờ đi thì tự động đưa về Login
+            TrollArena.Client.UI.Common.NotificationPopupUI.ShowError(
+                "Your account has been logged in from another device!",
+                2.8f,
+                onComplete: () =>
+                {
+                    isTerminatingSession = false;
+
+                    // Nếu đang trong phòng Lobby -> Chuyển về RoomMenu
+                    if (UnityEngine.SceneManagement.SceneManager.GetSceneByName("Lobby").isLoaded)
+                    {
+                        Scene.ClientSceneManager.Instance?.ShowRoomMenu();
+                    }
+
+                    // Kích hoạt OnLogout để chuyển về màn hình đăng nhập LoginPanel
+                    OnLogout?.Invoke();
+                }
+            );
+        }
+
+        #region Session Heartbeat
+        private void StartSessionHeartbeat()
+        {
+            isTerminatingSession = false;
+            if (sessionHeartbeatCoroutine != null)
+            {
+                StopCoroutine(sessionHeartbeatCoroutine);
+            }
+            sessionHeartbeatCoroutine = StartCoroutine(SessionHeartbeatLoop());
+        }
+
+        private void StopSessionHeartbeat()
+        {
+            if (sessionHeartbeatCoroutine != null)
+            {
+                StopCoroutine(sessionHeartbeatCoroutine);
+                sessionHeartbeatCoroutine = null;
+            }
+        }
+
+        private IEnumerator SessionHeartbeatLoop()
+        {
+            // Kiểm tra định kỳ mỗi 1.5 giây để phát hiện ngay khi có thiết bị khác đăng nhập
+            while (IsLoggedIn && !string.IsNullOrEmpty(AccessToken))
+            {
+                yield return new WaitForSecondsRealtime(1.5f);
+
+                if (!IsLoggedIn || string.IsNullOrEmpty(AccessToken) || isTerminatingSession)
+                    break;
+
+                if (authApiClient == null) continue;
+
+                yield return authApiClient.CheckSession(
+                    AccessToken,
+                    isValid => { },
+                    error =>
+                    {
+                        if (error != null && error.Contains("SESSION_TERMINATED"))
+                        {
+                            NotifySessionTerminated();
+                        }
+                    }
+                );
+            }
+        }
+        #endregion
+
+        #region Refresh Token
+        public void TryRefreshToken(Action onDone = null, Action<string> onFailed = null)
+        {
+            if (IsRefreshingToken || string.IsNullOrEmpty(RefreshToken))
+            {
+                onFailed?.Invoke("Không có RefreshToken hoặc đang trong tiến trình làm mới.");
+                return;
+            }
+
+            StartCoroutine(RefreshTokenRoutine(onDone, onFailed));
+        }
+
+        private IEnumerator RefreshTokenRoutine(Action onDone, Action<string> onFailed)
+        {
+            IsRefreshingToken = true;
+
+            yield return authApiClient.RefreshToken(
+                RefreshToken,
+                response =>
+                {
+                    AccessToken = response.accessToken;
+                    if (!string.IsNullOrEmpty(response.refreshToken))
+                    {
+                        RefreshToken = response.refreshToken;
+                    }
+                    Debug.Log("[AUTH] ✅ Làm mới AccessToken thành công!");
+                    IsRefreshingToken = false;
+                    onDone?.Invoke();
+                },
+                error =>
+                {
+                    Debug.LogWarning($"[AUTH] ❌ Làm mới AccessToken thất bại: {error}");
+                    IsRefreshingToken = false;
+                    onFailed?.Invoke(error);
+
+                    if (error != null && error.Contains("SESSION_TERMINATED"))
+                    {
+                        NotifySessionTerminated();
+                    }
+                }
+            );
+        }
+
+        private IEnumerator AutoRefreshLoop()
+        {
+            while (IsLoggedIn)
+            {
+                // AccessToken có hạn 60 phút trên Backend -> Cứ 25 phút (1500s) tự động làm mới ngầm một lần
+                yield return new WaitForSecondsRealtime(25 * 60f);
+
+                if (IsLoggedIn && !string.IsNullOrEmpty(RefreshToken))
+                {
+                    Debug.Log("[AUTH] Đang tự động làm mới token ngầm theo chu kỳ 25 phút...");
+                    TryRefreshToken();
+                }
+            }
+        }
+        #endregion
     
         #region SSO
         public void RequestSsoTicket(Action<string> onSuccess, Action<string> onError)
@@ -591,6 +761,61 @@ namespace TrollArena.Client.Auth
                     error => onError?.Invoke(error)
                 )
             );
+        }
+        #endregion
+
+        #region Match State
+        [Serializable]
+        private class UserMatchStatePayload
+        {
+            public string[] userIds;
+        }
+
+        public void NotifyStartMatch()
+        {
+            if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id)) return;
+            StartCoroutine(SendMatchStateRoutine(true));
+        }
+
+        public void NotifyEndMatch()
+        {
+            if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id)) return;
+            StartCoroutine(SendMatchStateRoutine(false));
+        }
+
+        private IEnumerator SendMatchStateRoutine(bool inMatch)
+        {
+            if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id)) yield break;
+
+            string baseUrl = authApiClient != null ? authApiClient.BaseUrl : "http://localhost:3000";
+            string endpoint = inMatch ? "/api/matches/start" : "/api/matches/clear";
+            string url = $"{baseUrl.TrimEnd('/')}{endpoint}";
+
+            var payload = new UserMatchStatePayload { userIds = new string[] { CurrentUser.id } };
+            string json = JsonUtility.ToJson(payload);
+
+            using var request = new UnityEngine.Networking.UnityWebRequest(url, "POST");
+            byte[] bodyRaw = System.Text.Encoding.UTF8.GetBytes(json);
+            request.uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(bodyRaw);
+            request.downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            if (!string.IsNullOrEmpty(AccessToken))
+            {
+                request.SetRequestHeader("Authorization", $"Bearer {AccessToken}");
+            }
+            request.SetRequestHeader("x-server-token", "trollarena_secure_cleanup_token_2026");
+            request.timeout = 10;
+
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityEngine.Networking.UnityWebRequest.Result.Success)
+            {
+                Debug.Log($"[AUTH-MATCH] 🎮 Đã cập nhật trạng thái is_in_match = {inMatch} lên Server cho User {CurrentUser.username} ({CurrentUser.id})");
+            }
+            else
+            {
+                Debug.LogWarning($"[AUTH-MATCH] ⚠️ Cập nhật trạng thái is_in_match = {inMatch} thất bại: {request.error}");
+            }
         }
         #endregion
 

@@ -123,6 +123,8 @@ namespace TrollArena.Client.UI.Inventory
             if (actionButton != null)
             {
                 actionButton.onClick.AddListener(HandleActionButtonClick);
+                // Ẩn nút trang bị dưới 3D preview theo thiết kế mới (dùng nút vàng Button_Equip trên slot)
+                actionButton.gameObject.SetActive(false);
             }
 
             // Tự tìm InAction_button nếu chưa kéo trong Inspector
@@ -130,6 +132,10 @@ namespace TrollArena.Client.UI.Inventory
             {
                 var t = actionButton.transform.Find("InAction_button") ?? actionButton.transform.Find("InActionButton");
                 if (t != null) inActionButton = t.gameObject;
+            }
+            if (inActionButton != null)
+            {
+                inActionButton.SetActive(false);
             }
 
             // Tự tìm Tab Highlights nếu chưa kéo trong Inspector
@@ -175,13 +181,24 @@ namespace TrollArena.Client.UI.Inventory
         {
             UpdateCategoryTabVisuals();
 
-            // 1. Đồng bộ model 3D theo trang phục đang mặc thực tế của người chơi
+            // ⚡ 1. NẠP NGAY KHO ĐỒ TỪ RAM (0ms tức thì, không đợi mạng)
+            if (ShopApiClient.IsInventoryLoaded)
+            {
+                ownedItemIds.Clear();
+                ownedItemIds.Add("reiny_default");
+                foreach (var id in ShopApiClient.CachedOwnedItemIds)
+                {
+                    ownedItemIds.Add(id);
+                }
+            }
+
+            // 2. Đồng bộ model 3D theo trang phục đang mặc thực tế của người chơi
             ApplyEquippedSkinToPreview();
 
-            // 2. Làm mới giao diện theo các đồ đã sở hữu
+            // 3. Làm mới giao diện theo các đồ đã sở hữu
             RefreshInventoryView();
 
-            // 3. Tải danh sách vật phẩm người chơi sở hữu từ Backend
+            // ⚡ 4. Tải ngầm đồng bộ tiếp từ Backend
             if (AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
             {
                 StartCoroutine(ApiClient.FetchMyInventory(
@@ -205,14 +222,20 @@ namespace TrollArena.Client.UI.Inventory
             CharacterPreviewStage stage = previewStage != null ? previewStage : CharacterPreviewStage.Instance;
             if (stage == null) return;
 
-            string currentAvatar = AuthManager.Instance?.CurrentUser?.avatar;
-            if (string.IsNullOrEmpty(currentAvatar) || currentAvatar == "reiny_default" || currentAvatar == "avatar_01")
+            string currentSkin = AuthManager.Instance?.CurrentUser?.equippedSkin;
+            if (string.IsNullOrEmpty(currentSkin))
+            {
+                string av = AuthManager.Instance?.CurrentUser?.avatar;
+                if (!string.IsNullOrEmpty(av) && !av.StartsWith("avatar_")) currentSkin = av;
+            }
+
+            if (string.IsNullOrEmpty(currentSkin) || currentSkin == "reiny_default" || currentSkin == "avatar_01")
             {
                 stage.ResetToDefaultSkin();
             }
             else
             {
-                stage.SetSkinById(currentAvatar, reinySkinCatalog);
+                stage.SetSkinById(currentSkin, reinySkinCatalog);
             }
         }
 
@@ -250,6 +273,7 @@ namespace TrollArena.Client.UI.Inventory
             }
 
             RefreshInventoryView();
+            ApplyEquippedSkinToPreview();
         }
 
         /// <summary>
@@ -331,12 +355,7 @@ namespace TrollArena.Client.UI.Inventory
             int defaultSelectedIndex = 0;
             for (int j = 0; j < ownedItems.Count; j++)
             {
-                var itm = ownedItems[j];
-                bool isEquipped = isDefaultAvatar
-                    ? (itm.ItemId == "reiny_default")
-                    : string.Equals(currentAvatar, itm.ItemId, StringComparison.OrdinalIgnoreCase);
-
-                if (isEquipped)
+                if (IsItemEquipped(ownedItems[j]))
                 {
                     defaultSelectedIndex = j;
                     break;
@@ -361,17 +380,15 @@ namespace TrollArena.Client.UI.Inventory
                 if (i < ownedItems.Count)
                 {
                     var itemData = ownedItems[i];
-                    bool isEquipped = isDefaultAvatar
-                        ? (itemData.ItemId == "reiny_default")
-                        : string.Equals(currentAvatar, itemData.ItemId, StringComparison.OrdinalIgnoreCase);
-
+                    bool isEquipped = IsItemEquipped(itemData);
                     bool isSelected = (i == defaultSelectedIndex);
 
                     slot.SetupItem(
                         itemData,
                         isEquipped,
                         isSelected,
-                        OnSlotClicked
+                        OnSlotClicked,
+                        OnSlotEquipClicked
                     );
 
                     if (isSelected)
@@ -417,11 +434,7 @@ namespace TrollArena.Client.UI.Inventory
             currentlySelectedSlot.SetSelected(true);
 
             // Kiểm tra trạng thái đang mặc
-            string currentAvatar = AuthManager.Instance?.CurrentUser?.avatar;
-            bool isDefaultAvatar = string.IsNullOrEmpty(currentAvatar) || currentAvatar == "reiny_default" || currentAvatar == "avatar_01";
-            bool isEquipped = isDefaultAvatar
-                ? (clickedSlot.ItemData.ItemId == "reiny_default")
-                : string.Equals(currentAvatar, clickedSlot.ItemData.ItemId, StringComparison.OrdinalIgnoreCase);
+            bool isEquipped = IsItemEquipped(clickedSlot.ItemData);
 
             UpdatePreviewDetails(clickedSlot.ItemData, isEquipped);
         }
@@ -454,81 +467,117 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // 3. Trạng thái nút bấm: Nút đỏ (EQUIP) vs Nút xám (EQUIPPED)
-            if (actionButton != null && actionButtonText != null)
+            // 3. Ẩn nút bấm dưới mô hình 3D (Đã chuyển sang nút màu vàng Button_Equip trên từng ô)
+            if (actionButton != null)
             {
-                actionButton.gameObject.SetActive(true);
-
-                if (isEquipped)
-                {
-                    // Đang trang bị món này: Bật nút xám InAction_button, khóa nút, chữ EQUIPPED
-                    if (inActionButton != null) inActionButton.SetActive(true);
-                    actionButton.interactable = false;
-                    actionButtonText.text = "EQUIPPED";
-                }
-                else
-                {
-                    // Chưa trang bị: Ẩn nút xám, hiện nút đỏ ActionButton để người chơi bấm EQUIP
-                    if (inActionButton != null) inActionButton.SetActive(false);
-                    actionButton.interactable = true;
-                    actionButtonText.text = "EQUIP";
-                }
+                actionButton.gameObject.SetActive(false);
+            }
+            if (inActionButton != null)
+            {
+                inActionButton.SetActive(false);
             }
         }
 
-        private void HandleActionButtonClick()
+        /// <summary>
+        /// Xử lý khi người chơi bấm nút màu vàng Button_Equip trên chính ô vật phẩm
+        /// </summary>
+        private void OnSlotEquipClicked(InventoryItemSlotUI slot)
         {
-            if (currentlySelectedSlot == null || currentlySelectedSlot.ItemData == null) return;
+            if (slot == null || slot.ItemData == null) return;
+            if (slot.IsEquipped) return;
 
-            var item = currentlySelectedSlot.ItemData;
+            var item = slot.ItemData;
+            string previousSkin = AuthManager.Instance?.CurrentUser?.equippedSkin;
 
-            // Trang bị vật phẩm
-            if (actionButton != null) actionButton.interactable = false;
-            if (actionButtonText != null) actionButtonText.text = "EQUIPPING...";
+            // ⚡ OPTIMISTIC UI UPDATE: Cập nhật giao diện 0ms tức thì, không bắt người chơi đợi mạng
+            if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
+            {
+                AuthManager.Instance.CurrentUser.equippedSkin = item.ItemId;
+                AuthManager.Instance.CurrentUser.avatar = item.ItemId;
+            }
+            ApplyEquippedSkinToPreview();
+            RefreshSlotEquippedStates();
+            OnEquipRequested?.Invoke(item);
+
+            Debug.Log($"[INVENTORY] ⚔️ Đang đồng bộ trang bị lên server: {item.DisplayName} ({item.ItemId})");
 
             StartCoroutine(ApiClient.EquipItem(
                 item.ItemId,
                 () =>
                 {
-                    Debug.Log($"[INVENTORY] Đã trang bị thành công: {item.DisplayName}");
-
-                    // Cập nhật ngay avatar vào CurrentUser local
-                    if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
-                    {
-                        AuthManager.Instance.CurrentUser.avatar = item.ItemId;
-                    }
-
-                    UpdatePreviewDetails(item, true);
-                    OnEquipRequested?.Invoke(item);
-
-                    // Làm mới lại trạng thái trang bị của các ô
-                    RefreshSlotEquippedStates();
+                    Debug.Log($"[INVENTORY] ✅ Server đã xác nhận trang bị thành công: {item.DisplayName}");
                 },
                 err =>
                 {
-                    Debug.LogError($"[INVENTORY] Lỗi trang bị: {err}");
-                    if (actionButton != null) actionButton.interactable = true;
-                    if (actionButtonText != null) actionButtonText.text = "EQUIP";
+                    Debug.LogError($"[INVENTORY] ❌ Lỗi trang bị từ server: {err}");
+                    // Rollback lại trạng thái cũ nếu server từ chối
+                    if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
+                    {
+                        AuthManager.Instance.CurrentUser.equippedSkin = previousSkin;
+                        AuthManager.Instance.CurrentUser.avatar = previousSkin;
+                    }
+                    ApplyEquippedSkinToPreview();
+                    RefreshSlotEquippedStates();
                 }
             ));
         }
 
+        private void HandleActionButtonClick()
+        {
+            if (currentlySelectedSlot == null || currentlySelectedSlot.ItemData == null) return;
+            OnSlotEquipClicked(currentlySelectedSlot);
+        }
+
         private void RefreshSlotEquippedStates()
         {
-            string currentAvatar = AuthManager.Instance?.CurrentUser?.avatar;
-            bool isDefaultAvatar = string.IsNullOrEmpty(currentAvatar) || currentAvatar == "reiny_default" || currentAvatar == "avatar_01";
-
             foreach (var slot in spawnedSlots)
             {
                 if (slot != null && slot.gameObject.activeSelf && slot.ItemData != null)
                 {
-                    bool equipped = isDefaultAvatar
-                        ? (slot.ItemData.ItemId == "reiny_default")
-                        : string.Equals(currentAvatar, slot.ItemData.ItemId, StringComparison.OrdinalIgnoreCase);
-
+                    bool equipped = IsItemEquipped(slot.ItemData);
                     slot.SetEquipped(equipped);
                 }
             }
+        }
+
+        /// <summary>
+        /// Kiểm tra một vật phẩm có đang được trang bị bởi người chơi hay không
+        /// </summary>
+        private bool IsItemEquipped(ShopItemData itemData)
+        {
+            if (itemData == null) return false;
+
+            // 1. Ưu tiên kiểm tra từ equippedSkin (lấy trực tiếp từ Database user_inventory.is_equipped)
+            string currentSkin = AuthManager.Instance?.CurrentUser?.equippedSkin;
+
+            // 2. Fallback: Nếu equippedSkin chưa có, thử lấy từ CurrentUser.avatar
+            if (string.IsNullOrEmpty(currentSkin))
+            {
+                string av = AuthManager.Instance?.CurrentUser?.avatar;
+                if (!string.IsNullOrEmpty(av) && !av.StartsWith("avatar_"))
+                {
+                    currentSkin = av;
+                }
+            }
+
+            bool isDefault = string.IsNullOrEmpty(currentSkin) || currentSkin == "reiny_default" || currentSkin == "avatar_01";
+
+            if (isDefault)
+            {
+                return itemData.ItemId == "reiny_default";
+            }
+
+            if (string.Equals(currentSkin, itemData.ItemId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (itemData.SkinDefinition != null && string.Equals(currentSkin, itemData.SkinDefinition.SkinId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         public void CloseInventory()

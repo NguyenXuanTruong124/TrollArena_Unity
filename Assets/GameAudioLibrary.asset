@@ -30,6 +30,9 @@ MonoBehaviour:
   gunFire: {fileID: 8300000, guid: 635c8624967044f429609f43625bd320, type: 3}
   bulletHit: {fileID: 8300000, guid: e3ada9775d92bd84791db94621380eda, type: 3}
   playerDeath: {fileID: 8300000, guid: 2fa3cc38f6ac63d409a7274a1077e16c, type: 3}
+  gloveMiss: {fileID: 8300000, guid: 2a3b249615107fd4194cf8ff83d9798e, type: 3}
+  gloveHitScream: {fileID: 8300000, guid: 1cda99a7761b2924e9c4cc32e5db83a4, type: 3}
+  gloveMissLaugh: {fileID: 8300000, guid: 598f23fc3717b284c93ff2af35d12363, type: 3}
   magnetActivate: {fileID: 8300000, guid: 86c88a089df917a48b53449528bb0417, type: 3}
   thunderStrike: {fileID: 8300000, guid: 2f166d2d203971c43aeeac3c718c780e, type: 3}
   trapPlace: {fileID: 8300000, guid: cb5fbee5f62dbd94a86263bc9a1cf2fb, type: 3}
@@ -37,4 +40,12 @@ MonoBehaviour:
   glovePunch: {fileID: 8300000, guid: 740eb5d9debc34a46a9d31426ecc900b, type: 3}
   bananaSlip: {fileID: 8300000, guid: 005d969441df2e542b4bd39859f04504, type: 3}
   playerFall: {fileID: 8300000, guid: 3e0053aa858055744b23a41e22ae335e, type: 3}
+  iceGunFreeze: {fileID: 8300000, guid: b0ed1390b03fb704a8891eab97ff0d22, type: 3}
+  iceGunBreak: {fileID: 8300000, guid: b9cf456b4ada8f54bba0db11a6fbc625, type: 3}
+  trapTriggered: {fileID: 8300000, guid: 0252d6745db0ea14389cf9fbe0c950e7, type: 3}
   speedUpPickup: {fileID: 8300000, guid: 462ce86fa8fa73e4b8679b656f0c1f69, type: 3}
+  healPickup: {fileID: 8300000, guid: 326abb043c7c8bc49910c4a182882210, type: 3}
+  shieldActivate: {fileID: 8300000, guid: 72def544184057046b1d0c389f393b48, type: 3}
+  shieldImpact62: {fileID: 8300000, guid: 51f2b0d1f93a34e43928d47a908ad225, type: 3}
+  shieldImpact64: {fileID: 8300000, guid: 989af57d4f8fab440af8a6ef4f9cb72a, type: 3}
+  playerScream: {fileID: 8300000, guid: 6f5bcbc51a047cd49b66b3e98d120463, type: 3}

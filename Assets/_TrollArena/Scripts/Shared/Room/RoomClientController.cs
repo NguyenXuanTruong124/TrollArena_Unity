@@ -76,9 +76,16 @@ namespace TrollArena.Shared.Room
 
         private void HandleProfileUpdated(TrollArena.Client.Auth.UserData user)
         {
-            if (user != null && !string.IsNullOrEmpty(user.avatar))
+            if (user != null)
             {
-                UpdateAvatar(user.avatar);
+                string skinOrAvatar = (!string.IsNullOrEmpty(user.equippedSkin) && user.equippedSkin != "reiny_default")
+                    ? user.equippedSkin
+                    : user.avatar;
+
+                if (!string.IsNullOrEmpty(skinOrAvatar))
+                {
+                    UpdateAvatar(skinOrAvatar);
+                }
             }
         }
 
@@ -94,10 +101,14 @@ namespace TrollArena.Shared.Room
         {
             if (TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser != null)
             {
-                string avatar = TrollArena.Client.Auth.AuthManager.Instance.CurrentUser.avatar;
-                if (!string.IsNullOrEmpty(avatar))
+                var user = TrollArena.Client.Auth.AuthManager.Instance.CurrentUser;
+                string skinOrAvatar = (!string.IsNullOrEmpty(user.equippedSkin) && user.equippedSkin != "reiny_default")
+                    ? user.equippedSkin
+                    : user.avatar;
+
+                if (!string.IsNullOrEmpty(skinOrAvatar))
                 {
-                    UpdateAvatar(avatar);
+                    UpdateAvatar(skinOrAvatar);
                 }
             }
         }
@@ -178,6 +189,18 @@ namespace TrollArena.Shared.Room
             {
                 MatchEnded?.Invoke();
             }
+
+            // Đồng bộ trạng thái vào trận / kết thúc trận với Backend để quản lý Single Device Login
+            bool wasInMatch = oldState != null && (oldState.RoomState == RoomState.STARTING || oldState.RoomState == RoomState.IN_MATCH);
+            bool isInMatch = currentRoomState.RoomState == RoomState.STARTING || currentRoomState.RoomState == RoomState.IN_MATCH;
+            if (!wasInMatch && isInMatch)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance?.NotifyStartMatch();
+            }
+            else if (wasInMatch && !isInMatch)
+            {
+                TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
+            }
         }
 
         private void HandleBridgeSpawned(RoomNetworkBridge roomNetworkBridge)
@@ -198,6 +221,7 @@ namespace TrollArena.Shared.Room
         private void HandleRoomLeft()
         {
             currentRoomState = null;
+            TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
             RoomLeft?.Invoke();
         }
 
@@ -239,6 +263,35 @@ namespace TrollArena.Shared.Room
             if(!networkRoomClient.IsOwner) return;
             networkRoomClient.ChangeModeRpc(gameMode);
         }
+
+        public void ChangeMap(MapId mapId)
+        {
+            if (!IsLocalRoomClientReady)
+                return;
+
+            if (currentRoomState == null)
+                return;
+
+            if (currentRoomState.RoomState != RoomState.LOBBY)
+                return;
+
+            if (currentRoomState.HostClientId != networkRoomClient.OwnerClientId)
+                return;
+
+            if (mapId != MapId.Winter && mapId != MapId.Arena)
+                return;
+
+            if (currentRoomState.SelectedMapId == mapId)
+                return;
+
+            Debug.Log(
+                $"[ROOM CLIENT] Change map requested. " +
+                $"MapId={mapId}"
+            );
+
+            networkRoomClient.ChangeMapRpc(mapId);
+        }
+
 
         public void ToggleReady()
         {
@@ -340,8 +393,18 @@ namespace TrollArena.Shared.Room
         private void HandleReturnToLobbyAccepted()
         {
             Debug.Log("[ROOM CLIENT] Return to lobby accepted.");
-
+            TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
             ReturnToLobbyAccepted?.Invoke();
+        }
+        public bool TryGetSelectedMapId(out MapId mapId)
+        {
+            mapId = MapId.Winter;
+
+            if (currentRoomState == null)
+                return false;
+
+            mapId = currentRoomState.SelectedMapId;
+            return true;
         }
     }
 }

@@ -253,13 +253,7 @@ namespace TrollArena.Client.Audio
             if (audioLibrary == null)
                 return;
 
-            PlaySFX3D(
-                audioLibrary.playerDeath,
-                position,
-                1f,
-                3f,
-                30f
-            );
+            PlaySFX3D(audioLibrary.playerDeath, position, 1f, 3f, 30f);
         }
         public void PlayMagnetActivate(Vector3 position)
         {
@@ -312,14 +306,84 @@ namespace TrollArena.Client.Audio
         }
         public void PlaySpeedUpPickup(Vector3 position)
         {
-            Debug.Log(
-        $"[SPEED AUDIO] AudioManager called | " +
-        $"Library={audioLibrary != null} | " +
-        $"Clip={audioLibrary?.speedUpPickup != null} | " +
-        $"SFXSource={sfxSource != null}"
-    );
             if (audioLibrary == null || audioLibrary.speedUpPickup == null) return;
             PlaySFX(audioLibrary.speedUpPickup);
+        }
+        public void PlayIceGunFreeze(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.iceGunFreeze, position, 1f, 3f, 30f);
+        }
+
+        public void PlayIceGunBreak(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.iceGunBreak, position, 1f, 3f, 30f);
+        }
+
+        public void PlayPlayerScream(Vector3 position)
+        {
+            if (audioLibrary == null || audioLibrary.playerScream == null) return;
+
+            PlaySFX3D(audioLibrary.playerScream, position, 1f, 3f, 30f);
+        }
+
+        public void PlayTrapTriggered(Vector3 position)
+        {
+            if (audioLibrary == null)
+                return;
+
+            PlaySFX3D(
+                audioLibrary.trapTriggered,
+                position,
+                1f,
+                3f,
+                30f
+            );
+        }
+        public void PlayHealPickup(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.healPickup, position, 1f, 3f, 30f);
+        }
+
+        public void PlayShieldActivate(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.shieldActivate, position, 1f, 3f, 30f);
+        }
+
+        public void PlayShieldImpact62(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.shieldImpact62, position, 1f, 3f, 30f);
+        }
+
+        public void PlayShieldImpact64(Vector3 position)
+        {
+            if (audioLibrary == null) return;
+
+            PlaySFX3D(audioLibrary.shieldImpact64, position, 1f, 3f, 30f);
+        }
+
+        public void PlayGloveMiss(Vector3 position)
+        {
+            PlaySFX3D(audioLibrary.gloveMiss, position);
+        }
+
+        public void PlayGloveHitScream(Vector3 position)
+        {
+            PlaySFX3D(audioLibrary.gloveHitScream, position);
+        }
+
+        public void PlayGloveMissLaugh(Vector3 position)
+        {
+            PlaySFX3D(audioLibrary.gloveMissLaugh, position);
         }
     }
 }

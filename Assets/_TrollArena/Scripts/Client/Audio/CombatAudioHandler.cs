@@ -19,6 +19,17 @@ namespace TrollArena.Client.Audio
             CombatAudioEvents.BananaSlip += HandleBananaSlip;
             CombatAudioEvents.PlayerFall += HandlePlayerFall;
             CombatAudioEvents.SpeedUpPickup += HandleSpeedUpPickup;
+            CombatAudioEvents.IceGunFreeze += HandleIceGunFreeze;
+            CombatAudioEvents.IceGunBreak += HandleIceGunBreak;
+            CombatAudioEvents.PlayerScream += HandlePlayerScream;
+            CombatAudioEvents.TrapTriggered += HandleTrapTriggered;
+            CombatAudioEvents.HealPickup += HandleHealPickup;
+            CombatAudioEvents.ShieldActivate += HandleShieldActivate;
+            CombatAudioEvents.ShieldImpact62 += HandleShieldImpact62;
+            CombatAudioEvents.ShieldImpact64 += HandleShieldImpact64;
+            CombatAudioEvents.GloveMiss += HandleGloveMiss;
+            CombatAudioEvents.GloveHitScream += HandleGloveHitScream;
+            CombatAudioEvents.GloveMissLaugh += HandleGloveMissLaugh;
         }
 
         private void OnDisable()
@@ -35,6 +46,17 @@ namespace TrollArena.Client.Audio
             CombatAudioEvents.BananaSlip -= HandleBananaSlip;
             CombatAudioEvents.PlayerFall -= HandlePlayerFall;
             CombatAudioEvents.SpeedUpPickup -= HandleSpeedUpPickup;
+            CombatAudioEvents.IceGunFreeze -= HandleIceGunFreeze;
+            CombatAudioEvents.IceGunBreak -= HandleIceGunBreak;
+            CombatAudioEvents.PlayerScream -= HandlePlayerScream;
+            CombatAudioEvents.TrapTriggered -= HandleTrapTriggered;
+            CombatAudioEvents.HealPickup -= HandleHealPickup;
+            CombatAudioEvents.ShieldActivate -= HandleShieldActivate;
+            CombatAudioEvents.ShieldImpact62 -= HandleShieldImpact62;
+            CombatAudioEvents.ShieldImpact64 -= HandleShieldImpact64;
+            CombatAudioEvents.GloveMiss -= HandleGloveMiss;
+            CombatAudioEvents.GloveHitScream -= HandleGloveHitScream;
+            CombatAudioEvents.GloveMissLaugh -= HandleGloveMissLaugh;
         }
 
         private void HandleBombExplosion(Vector3 position)
@@ -78,8 +100,49 @@ namespace TrollArena.Client.Audio
             => AudioManager.Instance?.PlayPlayerFall(position);
         private void HandleSpeedUpPickup(Vector3 position)
         {
-            Debug.Log("[SPEED AUDIO] Handler received event");
             AudioManager.Instance?.PlaySpeedUpPickup(position);
+        }
+        private void HandleIceGunFreeze(Vector3 position)
+        {
+            AudioManager.Instance?.PlayIceGunFreeze(position);
+        }
+
+        private void HandleIceGunBreak(Vector3 position)
+        {
+            AudioManager.Instance?.PlayIceGunBreak(position);
+        }
+        private void HandlePlayerScream(Vector3 position)
+        {
+            AudioManager.Instance?.PlayPlayerScream(position);
+        }
+        private void HandleTrapTriggered(Vector3 position)
+        {
+            AudioManager.Instance?.PlayTrapTriggered(position);
+        }
+        private void HandleHealPickup(Vector3 position)
+            => AudioManager.Instance?.PlayHealPickup(position);
+
+        private void HandleShieldActivate(Vector3 position)
+            => AudioManager.Instance?.PlayShieldActivate(position);
+
+        private void HandleShieldImpact62(Vector3 position)
+            => AudioManager.Instance?.PlayShieldImpact62(position);
+
+        private void HandleShieldImpact64(Vector3 position)
+            => AudioManager.Instance?.PlayShieldImpact64(position);
+        private void HandleGloveMiss(Vector3 position)
+        {
+            AudioManager.Instance?.PlayGloveMiss(position);
+        }
+
+        private void HandleGloveHitScream(Vector3 position)
+        {
+            AudioManager.Instance?.PlayGloveHitScream(position);
+        }
+
+        private void HandleGloveMissLaugh(Vector3 position)
+        {
+            AudioManager.Instance?.PlayGloveMissLaugh(position);
         }
     }
 }

@@ -112,7 +112,7 @@ namespace TrollArena.Client.UI.ForgotPassword
         {
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
@@ -123,7 +123,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@") || !email.Contains("."))
             {
-                ShowError("Vui lòng nhập địa chỉ Email hợp lệ.");
+                ShowError("Please enter a valid email address.");
                 return;
             }
 
