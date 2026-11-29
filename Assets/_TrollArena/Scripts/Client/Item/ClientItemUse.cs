@@ -21,6 +21,10 @@ namespace TrollArena.Client.Item
         private bool isWaitingPlaceItem;
         private Vector3 pendingPlaceAimPoint;
         private ItemType pendingPlaceItem;
+        private ClientItemPlacementPreview placementPreview;
+
+        public bool IsPlacingItem => isWaitingPlaceItem;
+        public Vector3 PlacementAimPoint => pendingPlaceAimPoint;
 
         private void Awake()
         {
@@ -39,6 +43,9 @@ namespace TrollArena.Client.Item
 
             if (!IsOwner)
                 return;
+            placementPreview = GetComponent<ClientItemPlacementPreview>();
+            if (placementPreview == null)
+                placementPreview = gameObject.AddComponent<ClientItemPlacementPreview>();
             if(itemUse != null)
             {
                 itemUse.LocalBombCookEnded += OnBombCookEnded;
@@ -170,6 +177,8 @@ namespace TrollArena.Client.Item
 
         public override void OnNetworkDespawn()
         {
+            if (placementPreview != null)
+                placementPreview.Hide();
             if (IsOwner)
             {
                 inputActions.Player.Disable();
