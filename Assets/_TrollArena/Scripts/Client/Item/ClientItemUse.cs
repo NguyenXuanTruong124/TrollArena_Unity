@@ -74,10 +74,19 @@ namespace TrollArena.Client.Item
         {
             if (!inputActions.Player.UseItem.WasPressedThisFrame()) return;
 
-            if (aimController == null || itemUse == null || inventory == null) return;
-
+            if (itemUse == null || inventory == null) return;
+            if (isWaitingPlaceItem || isWaitingBombRelease) return;
             ItemType equippedItem = inventory.GetEquippedItem();
+            if (equippedItem == ItemType.BoxingGlove)
+            {
+                Debug.Log("[GLOVE CLIENT] Sending use item RPC.");
 
+                itemUse.UseEquippedItemRpc(transform.position);
+                return;
+            }
+
+            // Các item khác vẫn cần hướng ngắm.
+            if (aimController == null) return;
             Vector3 aimPoint = aimController.GetAimPoint();
             if (isWaitingPlaceItem || isWaitingBombRelease)
                 return;
