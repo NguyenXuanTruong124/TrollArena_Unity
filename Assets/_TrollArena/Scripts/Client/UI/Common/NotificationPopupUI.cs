@@ -60,12 +60,7 @@ namespace TrollArena.Client.UI.Common
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
+            // Luôn cập nhật Instance theo Scene hiện tại
             Instance = this;
 
             AutoFindReferences();
@@ -153,6 +148,10 @@ namespace TrollArena.Client.UI.Common
             {
                 Instance.InternalShow(message, Instance.errorTextColor, duration, onComplete);
             }
+            else
+            {
+                Debug.LogWarning($"[POPUP] Chưa tìm thấy NotificationPopupUI trong Scene: {message}");
+            }
         }
 
         /// <summary>
@@ -181,7 +180,7 @@ namespace TrollArena.Client.UI.Common
 
         private static void EnsureInstance()
         {
-            if (Instance == null)
+            if (Instance == null || Instance.gameObject == null)
             {
                 Instance = FindFirstObjectByType<NotificationPopupUI>(FindObjectsInactive.Include);
             }

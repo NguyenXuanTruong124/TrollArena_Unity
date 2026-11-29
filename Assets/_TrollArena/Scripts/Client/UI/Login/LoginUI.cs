@@ -403,13 +403,13 @@ namespace TrollArena.Client.UI.Login
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
             if (usernameInput == null || passwordInput == null)
             {
-                ShowError("Username hoặc Password Input chưa được gán.");
+                ShowError("Username or password field is missing.");
                 return;
             }
 
@@ -444,7 +444,7 @@ namespace TrollArena.Client.UI.Login
         private System.Collections.IEnumerator ShowSuccessAndTransitionRoutine(UserData user)
         {
             // 1. Hiển thị thông báo thành công trên Popup trước
-            NotificationPopupUI.ShowSuccess("Đăng nhập thành công");
+            NotificationPopupUI.ShowSuccess("Login successful!");
 
             // ⚡ Kích hoạt tải ngầm toàn bộ dữ liệu Shop & Kho đồ vào RAM ngay trong lúc chờ 1.2s
             if (ShopApiClient.Instance != null)
@@ -541,7 +541,7 @@ namespace TrollArena.Client.UI.Login
         {
             if (message != null && (message.Contains("currently in a match") || message.Contains("trận đấu")))
             {
-                message = "Tài khoản đang trong trận đấu. Vui lòng đợi trận đấu kết thúc!";
+                message = "This account is currently in a match. Please wait until it ends!";
                 NotificationPopupUI.ShowError(message);
             }
 

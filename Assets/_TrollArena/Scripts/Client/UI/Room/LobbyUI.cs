@@ -4,6 +4,7 @@ using System.Text;
 using TMPro;
 using TrollArena.Client.Audio;
 using TrollArena.Client.Scene;
+using TrollArena.Client.UI.Common;
 using TrollArena.Shared.Room;
 using UnityEngine;
 using UnityEngine.UI;
@@ -225,6 +226,18 @@ namespace TrollArena.Client.UI.Room
         {
             if (roomClientController == null)
                 return;
+
+            RoomStateSnapshot snapshot = roomClientController.CurrentRoomState;
+            if (snapshot != null && snapshot.GameMode == GameMode.TEAM_2V2)
+            {
+                int playerCount = snapshot.Players != null ? snapshot.Players.Length : 0;
+                if (playerCount < 4)
+                {
+                    NotificationPopupUI.ShowError("2vs2 mode requires 4 players to start!");
+                    return;
+                }
+            }
+
             AudioManager.Instance?.PlayButtonClick();
             roomClientController.StartGame();
         }
@@ -269,8 +282,16 @@ namespace TrollArena.Client.UI.Room
         {
             AudioManager.Instance?.PlayButtonClick();
             changeGameModeCanvas.SetActive(true);
-            ffaSelectedVisual.SetActive(true);
-            team2V2SelectedVisual.SetActive(false);
+
+            GameMode currentMode = roomClientController != null && roomClientController.CurrentRoomState != null
+                ? roomClientController.CurrentRoomState.GameMode
+                : GameMode.FFA;
+
+            selectedGameMode = currentMode;
+            bool isFFA = currentMode == GameMode.FFA;
+            ffaSelectedVisual.SetActive(isFFA);
+            team2V2SelectedVisual.SetActive(!isFFA);
+
             lobbyCanvasGroup.interactable = false;
             lobbyCanvasGroup.blocksRaycasts = false;
             lobbyCanvasGroup.alpha = 0.5f;

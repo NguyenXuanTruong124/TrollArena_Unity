@@ -552,7 +552,7 @@ namespace TrollArena.Client.UI.ForgotPassword
         {
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
@@ -561,20 +561,20 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (string.IsNullOrWhiteSpace(currentEmail))
             {
-                ShowError("Không tìm thấy thông tin email khôi phục.");
+                ShowError("Recovery email not found.");
                 return;
             }
 
             if (currentOtp.Length != 6)
             {
-                ShowError("Vui lòng nhập đủ 6 chữ số mã OTP.");
+                ShowError("Please enter the 6-digit OTP code.");
                 return;
             }
 
             string newPassword = newPasswordInput != null ? newPasswordInput.text : "";
             if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 6)
             {
-                ShowError("Mật khẩu mới phải có tối thiểu 6 ký tự.");
+                ShowError("New password must be at least 6 characters.");
                 return;
             }
 
@@ -603,7 +603,7 @@ namespace TrollArena.Client.UI.ForgotPassword
         {
             if (errorText != null)
             {
-                errorText.ShowAnimatedError("Đặt lại mật khẩu thành công! Đang chuyển về màn hình đăng nhập...", Color.green);
+                errorText.ShowAnimatedError("Password reset successfully! Returning to login...", Color.green);
             }
 
             yield return new WaitForSeconds(1.5f);
@@ -647,13 +647,13 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(currentEmail))
             {
-                ShowError("Không tìm thấy email khôi phục.");
+                ShowError("Recovery email not found.");
                 return;
             }
 
@@ -667,7 +667,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (errorText != null)
             {
-                errorText.ShowAnimatedError("Mã OTP mới đã được gửi tới email của bạn!", Color.cyan);
+                errorText.ShowAnimatedError("A new OTP code has been sent to your email!", Color.cyan);
             }
 
             resendCooldown = 60f;
