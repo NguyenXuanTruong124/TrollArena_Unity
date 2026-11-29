@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: ItemPlacementShadow
+  m_Name: ItemPlacementGhost
   m_Shader: {fileID: 4800000, guid: 6ceceb1af4e8490488125ca31d40b17a, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -24,8 +24,8 @@ Material:
     serializedVersion: 3
     m_TexEnvs: []
     m_Ints: []
-    m_Floats:
-    - _Banana: 0
+    m_Floats: []
     m_Colors:
-    - _BaseColor: {r: 0.035, g: 0.18, b: 0.28, a: 0.85}
+    - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _GhostTint: {r: 0.12, g: 0.65, b: 1, a: 0.42}
   m_BuildTextureStacks: []
