@@ -301,7 +301,11 @@ namespace TrollArena.Client.UI.Settings
                 AudioManager.Instance.PlayMenuMusic();
             }
 
-            ClientSceneManager.Instance?.ShowRoomMenu();
+            // Nếu MatchResultUI đã xử lý RoomLeft và đang tải/đã tải RoomMenu thì không gọi đè nữa
+            if (!UnityEngine.SceneManagement.SceneManager.GetSceneByName("RoomMenu").isLoaded)
+            {
+                ClientSceneManager.Instance?.ShowRoomMenu();
+            }
         }
 
         private void OnDestroy()

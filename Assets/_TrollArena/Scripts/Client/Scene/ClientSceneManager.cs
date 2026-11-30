@@ -9,6 +9,7 @@ namespace TrollArena.Client.Scene
     {
         private static ClientSceneManager instance;
         private bool isLoadingLobby;
+        private bool isLoadingRoomMenu;
         public static ClientSceneManager Instance => instance;
         private const string ROOM_MENU_SCENE = "RoomMenu";
         private const string LOBBY_SCENE = "Lobby";
@@ -27,26 +28,57 @@ namespace TrollArena.Client.Scene
 
         public void ShowRoomMenu()
         {
-            if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+            if (isLoadingRoomMenu || SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
                 Debug.LogWarning(
-                    $"[CLIENT SCENE] {ROOM_MENU_SCENE} is already loaded."
+                    $"[CLIENT SCENE] {ROOM_MENU_SCENE} is already loading or loaded."
                 );
                 return;
             }
-            
+
+            isLoadingRoomMenu = true;
+
             Debug.Log(
                 $"[CLIENT SCENE] Loading {ROOM_MENU_SCENE}."
             );
 
-            SceneManager.LoadSceneAsync(
+            AsyncOperation op = SceneManager.LoadSceneAsync(
                 ROOM_MENU_SCENE,
                 LoadSceneMode.Additive
             );
+
+            op.completed += _ =>
+            {
+                isLoadingRoomMenu = false;
+
+                // Luôn giữ Bootstrap làm Active Scene để các đối tượng mạng không bị hủy khi nạp/dỡ Menu và Lobby
+                UnityEngine.SceneManagement.Scene bootstrapScene = SceneManager.GetSceneByName("Bootstrap");
+                if (bootstrapScene.isLoaded)
+                {
+                    SceneManager.SetActiveScene(bootstrapScene);
+                }
+
+                // Đảm bảo mở khóa chuột khi trở lại Menu
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+
+                // Kích hoạt lại EventSystem nếu bị tắt trong quá trình chuyển cảnh
+                var es = Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>(FindObjectsInactive.Include);
+                if (es != null && !es.gameObject.activeSelf)
+                {
+                    es.gameObject.SetActive(true);
+                    es.enabled = true;
+                }
+
+                // Dọn dẹp triệt để các đối tượng 3D của trận đấu để không lọt vào màn hình Menu
+                CleanupOrphanedGameplayObjects();
+            };
+
             if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
             {
                 SceneManager.UnloadSceneAsync(LOBBY_SCENE);
-            } else if(SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
+            }
+            else if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
             {
                 SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
             }
@@ -77,10 +109,18 @@ namespace TrollArena.Client.Scene
                 yield return loadOperation;
             }
 
-            UnityEngine.SceneManagement.Scene lobbyScene = SceneManager.GetSceneByName(LOBBY_SCENE);
-            if (lobbyScene.isLoaded)
+            UnityEngine.SceneManagement.Scene bootstrapScene = SceneManager.GetSceneByName("Bootstrap");
+            if (bootstrapScene.isLoaded)
             {
-                SceneManager.SetActiveScene(lobbyScene);
+                SceneManager.SetActiveScene(bootstrapScene);
+            }
+            else
+            {
+                UnityEngine.SceneManagement.Scene lobbyScene = SceneManager.GetSceneByName(LOBBY_SCENE);
+                if (lobbyScene.isLoaded)
+                {
+                    SceneManager.SetActiveScene(lobbyScene);
+                }
             }
 
             if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
@@ -201,7 +241,7 @@ namespace TrollArena.Client.Scene
                             continue;
                         }
 
-                        // Nếu là item, pickup, gift, trap, bomb, floating text
+                        // Nếu là item, pickup, gift, trap, bomb, floating text, player, shield, health, speedup
                         if (nameLower.Contains("pickup") ||
                             nameLower.Contains("gift") ||
                             nameLower.Contains("trap") ||
@@ -211,7 +251,12 @@ namespace TrollArena.Client.Scene
                             nameLower.Contains("banana") ||
                             nameLower.Contains("glove") ||
                             nameLower.Contains("buff") ||
-                            nameLower.Contains("vfx"))
+                            nameLower.Contains("vfx") ||
+                            nameLower.Contains("player") ||
+                            nameLower.Contains("shield") ||
+                            nameLower.Contains("health") ||
+                            nameLower.Contains("speedup") ||
+                            nameLower.Contains("icegun"))
                         {
                             Unity.Netcode.NetworkObject netObj = go.GetComponent<Unity.Netcode.NetworkObject>();
                             if (netObj != null && netObj.IsSpawned)
@@ -226,7 +271,17 @@ namespace TrollArena.Client.Scene
                     }
                 }
 
-                // 2. Tắt tất cả các NetworkWorldItem hoặc NetworkScoringGift còn sót lại trên toàn bộ Hierarchy
+                // 2. Tắt tất cả các NetworkPlayerState còn sót lại trên toàn bộ Hierarchy
+                var allPlayers = FindObjectsByType<TrollArena.Shared.Player.NetworkPlayerState>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+                foreach (var p in allPlayers)
+                {
+                    if (p != null && p.gameObject != null)
+                    {
+                        p.gameObject.SetActive(false);
+                    }
+                }
+
+                // 3. Tắt tất cả các NetworkWorldItem hoặc NetworkScoringGift còn sót lại trên toàn bộ Hierarchy
                 var worldItems = FindObjectsByType<TrollArena.Shared.Item.NetworkWorldItem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 foreach (var item in worldItems)
                 {

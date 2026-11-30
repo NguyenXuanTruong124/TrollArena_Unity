@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -29,30 +29,63 @@ namespace TrollArena.Client.Player
         {
             base.OnNetworkSpawn();
             if(!IsOwner) return; 
-            networkPlayerMovement.ServerMovementStateReceived += HandlePendingInputs;
-            networkPlayerMovement.ForcedMovementStarted += HandleForcedMovementStarted;
-            networkPlayerMovement.ForcedMovementEnded += HandleForcedMovementEnded;
-            networkPlayerMovement.ForcedMovementReleased += HandleForcedMovementReleased;
-            if (playerState != null)
-            {
-                playerState.IsThunderShocked.OnValueChanged += HandleThunderShockChanged;
-            }
+            SubscribeMovementEvents();
+        }
+
+        public override void OnGainedOwnership()
+        {
+            base.OnGainedOwnership();
+            SubscribeMovementEvents();
+        }
+
+        public override void OnLostOwnership()
+        {
+            UnsubscribeMovementEvents();
+            base.OnLostOwnership();
         }
 
         public override void OnNetworkDespawn()
         {
             if(!IsOwner ) return;
-            networkPlayerMovement.ServerMovementStateReceived -= HandlePendingInputs;
-            networkPlayerMovement.ForcedMovementStarted -= HandleForcedMovementStarted;
-            networkPlayerMovement.ForcedMovementEnded -= HandleForcedMovementEnded;
-            networkPlayerMovement.ForcedMovementReleased -= HandleForcedMovementReleased;
+            UnsubscribeMovementEvents();
+            inputPendings.Clear();
+            predictedStates.Clear();
+            base.OnNetworkDespawn();
+        }
+
+        private void SubscribeMovementEvents()
+        {
+            if (networkPlayerMovement != null)
+            {
+                networkPlayerMovement.ServerMovementStateReceived -= HandlePendingInputs;
+                networkPlayerMovement.ServerMovementStateReceived += HandlePendingInputs;
+                networkPlayerMovement.ForcedMovementStarted -= HandleForcedMovementStarted;
+                networkPlayerMovement.ForcedMovementStarted += HandleForcedMovementStarted;
+                networkPlayerMovement.ForcedMovementEnded -= HandleForcedMovementEnded;
+                networkPlayerMovement.ForcedMovementEnded += HandleForcedMovementEnded;
+                networkPlayerMovement.ForcedMovementReleased -= HandleForcedMovementReleased;
+                networkPlayerMovement.ForcedMovementReleased += HandleForcedMovementReleased;
+            }
+            if (playerState != null)
+            {
+                playerState.IsThunderShocked.OnValueChanged -= HandleThunderShockChanged;
+                playerState.IsThunderShocked.OnValueChanged += HandleThunderShockChanged;
+            }
+        }
+
+        private void UnsubscribeMovementEvents()
+        {
+            if (networkPlayerMovement != null)
+            {
+                networkPlayerMovement.ServerMovementStateReceived -= HandlePendingInputs;
+                networkPlayerMovement.ForcedMovementStarted -= HandleForcedMovementStarted;
+                networkPlayerMovement.ForcedMovementEnded -= HandleForcedMovementEnded;
+                networkPlayerMovement.ForcedMovementReleased -= HandleForcedMovementReleased;
+            }
             if (playerState != null)
             {
                 playerState.IsThunderShocked.OnValueChanged -= HandleThunderShockChanged;
             }
-            inputPendings.Clear();
-            predictedStates.Clear();
-            base.OnNetworkDespawn();
         }
 
         public void ReceiveInputCommand(MovementInputCommand inputCommand)

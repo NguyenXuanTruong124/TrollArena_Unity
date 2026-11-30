@@ -51,9 +51,16 @@ namespace TrollArena.Client.UI
 
         private void OnEnable()
         {
+            if (clientScoreState == null)
+            {
+                clientScoreState = FindFirstObjectByType<ClientScoreState>();
+            }
+
             if (clientScoreState != null)
             {
+                clientScoreState.ScoreChanged -= MapPlayerScore;
                 clientScoreState.ScoreChanged += MapPlayerScore;
+                clientScoreState.TeamScoreChanged -= MapTeamScore;
                 clientScoreState.TeamScoreChanged += MapTeamScore;
             }
 
@@ -61,8 +68,38 @@ namespace TrollArena.Client.UI
 
             if (roomClientController != null)
             {
+                roomClientController.RoomStateChanged -= MapPlayerSlot;
                 roomClientController.RoomStateChanged += MapPlayerSlot;
                 MapPlayerSlot(roomClientController.CurrentRoomState);
+            }
+
+            RequestInitialScoreSync();
+        }
+
+        private void Start()
+        {
+            RequestInitialScoreSync();
+        }
+
+        private void RequestInitialScoreSync()
+        {
+            if (clientScoreState == null)
+            {
+                clientScoreState = FindFirstObjectByType<ClientScoreState>();
+                if (clientScoreState != null)
+                {
+                    clientScoreState.ScoreChanged -= MapPlayerScore;
+                    clientScoreState.ScoreChanged += MapPlayerScore;
+                    clientScoreState.TeamScoreChanged -= MapTeamScore;
+                    clientScoreState.TeamScoreChanged += MapTeamScore;
+                }
+            }
+
+            var bridge = FindFirstObjectByType<GiftNetworkBridge>();
+            if (bridge != null && bridge.IsSpawned)
+            {
+                bridge.RequestScoreSyncRpc();
+                Debug.Log("[SCORE UI] Requested initial score sync from server.");
             }
         }
 
@@ -98,36 +135,94 @@ namespace TrollArena.Client.UI
 
         private void MapPlayerSlot(RoomStateSnapshot roomStateSnapshot)
         {
-            if (initMap || roomStateSnapshot == null)
+            if (roomStateSnapshot == null || roomStateSnapshot.Players == null || roomStateSnapshot.Players.Length == 0)
                 return;
 
-            if (roomStateSnapshot.Players == null ||
-                roomStateSnapshot.Players.Length == 0)
-                return;
+            if (!initMap)
+            {
+                if (roomStateSnapshot.GameMode == GameMode.FFA)
+                {
+                    InitializePlayerSlots(roomStateSnapshot);
+                }
+                else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
+                {
+                    InitializeTeamSlots(roomStateSnapshot);
+                }
+                else
+                {
+                    return;
+                }
 
-            if (roomStateSnapshot.GameMode == GameMode.FFA)
-            {
-                InitializePlayerSlots(roomStateSnapshot);
-            }
-            else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
-            {
-                InitializeTeamSlots(roomStateSnapshot);
+                initMap = true;
+
+                if (clientScoreState != null)
+                {
+                    if (roomStateSnapshot.GameMode == GameMode.FFA)
+                    {
+                        MapPlayerScore(clientScoreState.CarriedScore);
+                    }
+                    else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
+                    {
+                        MapTeamScore(clientScoreState.TeamScores);
+                    }
+                }
             }
             else
             {
-                return;
-            }
+                // Khi phòng đã khởi tạo bảng điểm nhưng có người chơi đổi ClientId (ví dụ Rejoin):
+                // Cập nhật lại mapping ClientId theo PlayerId
+                bool mappingChanged = false;
+                if (roomStateSnapshot.GameMode == GameMode.FFA)
+                {
+                    foreach (RoomPlayerSnapshot playerSnapshot in roomStateSnapshot.Players)
+                    {
+                        ulong newClientId = playerSnapshot.ClientId;
+                        string targetPlayerId = playerSnapshot.PlayerId;
 
-            initMap = true;
+                        // Tìm trong matchPlayers xem có slot nào ứng với PlayerId này
+                        ulong oldClientIdKey = ulong.MaxValue;
+                        MatchPlayerScoreSlotUI matchedSlot = null;
 
-            if (clientScoreState != null) return;
-            if(roomStateSnapshot.GameMode == GameMode.FFA)
-            {
-                MapPlayerScore(clientScoreState.CarriedScore);
-            }
-            else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
-            {
-                MapTeamScore(clientScoreState.TeamScores);
+                        foreach (var kvp in matchPlayers)
+                        {
+                            if (kvp.Value != null && kvp.Value.CurrentPlayerId == targetPlayerId)
+                            {
+                                oldClientIdKey = kvp.Key;
+                                matchedSlot = kvp.Value;
+                                break;
+                            }
+                        }
+
+                        if (matchedSlot != null && oldClientIdKey != newClientId)
+                        {
+                            matchPlayers.Remove(oldClientIdKey);
+                            matchPlayers[newClientId] = matchedSlot;
+
+                            if (playerScores.TryGetValue(oldClientIdKey, out int s))
+                            {
+                                playerScores.Remove(oldClientIdKey);
+                                playerScores[newClientId] = s;
+                            }
+                            if (initialOrder.TryGetValue(oldClientIdKey, out int o))
+                            {
+                                initialOrder.Remove(oldClientIdKey);
+                                initialOrder[newClientId] = o;
+                            }
+
+                            matchedSlot.SetClientIdText(newClientId);
+                            ulong localClientId = GetLocalClientId();
+                            matchedSlot.SetGlow(newClientId == localClientId);
+
+                            Debug.Log($"[SCORE UI] Remapped player '{targetPlayerId}': ClientId {oldClientIdKey} -> {newClientId}");
+                            mappingChanged = true;
+                        }
+                    }
+
+                    if (mappingChanged && clientScoreState != null)
+                    {
+                        MapPlayerScore(clientScoreState.CarriedScore);
+                    }
+                }
             }
         }
 
