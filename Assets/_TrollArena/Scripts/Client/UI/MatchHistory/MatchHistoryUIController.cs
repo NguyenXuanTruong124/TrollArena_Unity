@@ -167,6 +167,8 @@ namespace TrollArena.Client.UI.MatchHistory
             AudioManager.Instance?.PlayButtonClick();
 
             if (matchHistoryPanel != null) matchHistoryPanel.SetActive(true);
+            if (matchHistoryPanel != null && matchHistoryPanel.TryGetComponent<RectTransform>(out var panelRect))
+                panelRect.anchoredPosition = Vector2.zero;
             if (detailsController != null) detailsController.Close();
 
             currentPage = 1;

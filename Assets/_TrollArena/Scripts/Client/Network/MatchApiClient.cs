@@ -35,6 +35,16 @@ namespace TrollArena.Client.Network
         public int id;
         public string code;
         public string name;
+
+        public string DisplayName
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(name)) return name.Trim();
+                if (!string.IsNullOrWhiteSpace(code)) return code.Trim();
+                return id switch { 1 => "Winter", 2 => "Fire", _ => "—" };
+            }
+        }
     }
 
     [Serializable]
@@ -46,6 +56,7 @@ namespace TrollArena.Client.Network
         public string startTime;  // ISO: 2026-10-17T...
         public string endTime;
         public MatchMapData map;
+        public string MapDisplayName => map != null ? map.DisplayName : "—";
         public MatchMyResultData myResult;
         public List<MatchPlayerRecordData> players = new List<MatchPlayerRecordData>();
 

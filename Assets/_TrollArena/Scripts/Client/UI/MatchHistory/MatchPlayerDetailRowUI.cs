@@ -20,6 +20,7 @@ namespace TrollArena.Client.UI.MatchHistory
 
         [Tooltip("Text điểm số đạt được (Text_Score)")]
         [SerializeField] private TextMeshProUGUI scoreText;
+        [SerializeField] private TextMeshProUGUI rankText;
 
         [Tooltip("Vùng nền highlight màu vàng sáng (Highlight_BG - chỉ bật khi là bản thân YOU)")]
         [SerializeField] private GameObject highlightBackground;
@@ -79,6 +80,11 @@ namespace TrollArena.Client.UI.MatchHistory
             if (scoreText != null)
             {
                 scoreText.text = player.score.ToString();
+            }
+            if (rankText != null)
+            {
+                rankText.text = "#" + player.rank;
+                if (rankImage != null) rankImage.enabled = false;
             }
 
             // 4. Highlight nền vàng cho người chơi hiện tại (19_Details_Highlight)
