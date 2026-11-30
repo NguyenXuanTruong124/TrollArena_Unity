@@ -118,6 +118,8 @@ namespace TrollArena.Client.Player
             LocalPlayerProvider.Register(this);
             LocalPlayerCameraTarget.Register(cameraTarget);
             GetComponent<ClientCameraLook>()?.EnableLocalControl();
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
             Debug.Log(
                 $"[PLAYER SETUP] Local player ready. " +
                 $"OwnerClientId={OwnerClientId}"
@@ -130,6 +132,26 @@ namespace TrollArena.Client.Player
                 $"[PLAYER SETUP] Remote player ready. " +
                 $"OwnerClientId={OwnerClientId}"
             );
+        }
+
+        public override void OnGainedOwnership()
+        {
+            base.OnGainedOwnership();
+            Debug.Log($"[PLAYER SETUP] OnGainedOwnership ClientId={OwnerClientId}");
+            SetupLocalPlayer();
+            ApplyEquippedSkin();
+
+            // Đảm bảo khóa chuột khi nhận quyền điều khiển nhân vật trong game
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        public override void OnLostOwnership()
+        {
+            LocalPlayerProvider.Unregister(this);
+            LocalPlayerCameraTarget.Unregister(cameraTarget);
+            SetupRemotePlayer();
+            base.OnLostOwnership();
         }
 
         public override void OnNetworkDespawn()

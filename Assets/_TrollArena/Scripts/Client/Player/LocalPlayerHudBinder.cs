@@ -30,6 +30,15 @@ namespace TrollArena.Client.Player
             }
         }
 
+        public override void OnGainedOwnership()
+        {
+            base.OnGainedOwnership();
+            if (!TryBindHud())
+            {
+                StartCoroutine(RetryBindRoutine());
+            }
+        }
+
         private bool TryBindHud()
         {
             if (playerStatusView != null)

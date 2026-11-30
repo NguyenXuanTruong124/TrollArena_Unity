@@ -184,6 +184,21 @@ namespace TrollArena.Shared.Player
             return true;
         }
 
+        public void ServerResetInputSequence()
+        {
+            if (!IsServer) return;
+            serverInputQueue.Clear();
+            lastReceivedInputSequence = 0;
+            lastProcessedInputSequence = 0;
+            minimumAcceptedSequence = 0;
+            nextRejectionLogTime = 0f;
+            suppressedRejectionCount = 0;
+            waitingForRespawnAck = false;
+            forcedMovementLocked = false;
+            forcedMovementEndSent = false;
+            Debug.Log($"[MOVEMENT] ServerResetInputSequence for ClientId={OwnerClientId}");
+        }
+
         public override void OnNetworkDespawn()
         {
             if (IsServer)

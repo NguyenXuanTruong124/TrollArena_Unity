@@ -24,6 +24,35 @@ namespace TrollArena.Client.Audio
 
         private Coroutine musicFadeCoroutine;
 
+        private const string PREF_MUSIC_VOLUME = "TrollArena_MusicVolume";
+        private const string PREF_SFX_VOLUME = "TrollArena_SFXVolume";
+
+        public float MusicVolume
+        {
+            get => musicVolume;
+            set
+            {
+                musicVolume = Mathf.Clamp01(value);
+                if (musicSource != null)
+                {
+                    musicSource.volume = musicVolume;
+                }
+                PlayerPrefs.SetFloat(PREF_MUSIC_VOLUME, musicVolume);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public float SFXVolume
+        {
+            get => sfxVolume;
+            set
+            {
+                sfxVolume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(PREF_SFX_VOLUME, sfxVolume);
+                PlayerPrefs.Save();
+            }
+        }
+
         public AudioLibrary Library => audioLibrary;
 
         private void Awake()
@@ -36,6 +65,9 @@ namespace TrollArena.Client.Audio
 
             Instance = this;
             DontDestroyOnLoad(gameObject);
+
+            musicVolume = PlayerPrefs.GetFloat(PREF_MUSIC_VOLUME, musicVolume);
+            sfxVolume = PlayerPrefs.GetFloat(PREF_SFX_VOLUME, sfxVolume);
 
             if (musicSource != null)
             {

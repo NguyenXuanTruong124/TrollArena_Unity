@@ -35,6 +35,9 @@ namespace TrollArena.Client.UI
         private Color defaultNameColor = Color.white;
         private bool nameColorCached;
 
+        public string CurrentPlayerId { get; private set; }
+        public ulong CurrentClientId { get; private set; }
+
         private static readonly Color TeamAColor = new Color32(207, 29, 38, 255);
 
         private static readonly Color TeamBColor = new Color32(0, 88, 239, 255);
@@ -122,6 +125,7 @@ namespace TrollArena.Client.UI
 
         public void SetPlayerInfo(string playerName, string avatarId)
         {
+            CurrentPlayerId = playerName;
             AutoFindComponents();
             CacheDefaultNameColor();
             if (nameText != null)
@@ -158,6 +162,7 @@ namespace TrollArena.Client.UI
 
         public void SetClientIdText(ulong clientId)
         {
+            CurrentClientId = clientId;
             if (clientIdText != null && clientIdText != nameText)
                 clientIdText.text = clientId.ToString();
         }
