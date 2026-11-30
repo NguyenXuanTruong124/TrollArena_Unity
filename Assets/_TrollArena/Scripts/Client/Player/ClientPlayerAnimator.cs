@@ -56,6 +56,22 @@ namespace TrollArena.Client.Player
         private static readonly int ThrowBombHash = Animator.StringToHash("ThrowBomb");
         private static readonly int PlaceItemHash = Animator.StringToHash("PlaceItem");
         private static readonly int PickupHash = Animator.StringToHash("Pickup");
+        private static readonly int IsDeadHash = Animator.StringToHash("IsDead");
+
+        private static readonly int DeathStateHash = Animator.StringToHash("Base Layer.Reiny_Death");
+
+        private static readonly int LocomotionStateHash = Animator.StringToHash("Base Layer.Locomotion");
+
+        private NetworkPlayerHealth playerHealth;
+
+        private bool deathPresentationInitialized;
+        private bool isDeathPresented;
+
+        private int magnetLayerIndex = -1;
+        private float aliveMagnetLayerWeight;
+
+        private bool GameplayAnimationBlocked =>
+            playerState != null && !playerState.IsAlive.Value;
 
         public event Action PickupReached;
         public event Action PickupFinished;
@@ -87,6 +103,7 @@ namespace TrollArena.Client.Player
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
             combatAnimation = GetComponent<NetworkPlayerCombatAnimation>();
             networkPickup = GetComponent<NetworkPlayerPickupController>();
+            playerHealth = GetComponent<NetworkPlayerHealth>();
         }
 
         public override void OnNetworkSpawn()
@@ -102,7 +119,8 @@ namespace TrollArena.Client.Player
                 playerState.MovementPhase.OnValueChanged += HandleMovementPhaseChanged;
                 playerState.IsStunned.OnValueChanged += HandleStunnedChanged;
                 ApplyMovementPhase(playerState.MovementPhase.Value);
-                animator.SetBool(IsStunnedHash, playerState.IsStunned.Value);
+                //animator.SetBool(IsStunnedHash, playerState.IsStunned.Value);
+                HandleStunnedChanged(false, playerState.IsStunned.Value);
                 playerState.IsThunderShocked.OnValueChanged += HandleThunderShockChanged;
                 HandleThunderShockChanged(false, playerState.IsThunderShocked.Value);
                 playerState.IsUsingMagnet.OnValueChanged += HandleMagnetChanged;
@@ -119,10 +137,48 @@ namespace TrollArena.Client.Player
             }
 
             PickupReached += HandlePickupReached;
+            if (IsClient && animator != null && playerState != null && playerHealth != null)
+            {
+                deathPresentationInitialized = false;
+                isDeathPresented = false;
+
+                magnetLayerIndex = animator.GetLayerIndex("MagnetArms");
+
+                if (magnetLayerIndex >= 0)
+                {
+                    aliveMagnetLayerWeight =
+                        animator.GetLayerWeight(magnetLayerIndex);
+                }
+
+                playerState.IsAlive.OnValueChanged += HandleAliveChanged;
+
+                playerHealth.Health.OnValueChanged += HandleHealthChanged;
+
+                RefreshDeathPresentation(true);
+            }
         }
 
         public override void OnNetworkDespawn()
         {
+            if (playerState != null)
+            {
+                playerState.IsAlive.OnValueChanged -= HandleAliveChanged;
+            }
+
+            if (playerHealth != null)
+            {
+                playerHealth.Health.OnValueChanged -= HandleHealthChanged;
+            }
+
+            if (animator != null && magnetLayerIndex >= 0)
+            {
+                animator.SetLayerWeight(
+                    magnetLayerIndex,
+                    aliveMagnetLayerWeight);
+            }
+
+            deathPresentationInitialized = false;
+            isDeathPresented = false;
             if (!IsOwner && networkPlayerMovement != null)
             {
                 networkPlayerMovement.RemoteMovementStateReceived -= HandleRemoteMovementSnapshot;
@@ -149,11 +205,111 @@ namespace TrollArena.Client.Player
             ResetRemoteState();
             base.OnNetworkDespawn();
         }
+        private void HandleAliveChanged(bool previous, bool current)
+        {
+            RefreshDeathPresentation(false);
+        }
+        private void HandleHealthChanged(int previous, int current)
+        {
+            RefreshDeathPresentation(false);
+        }
+        private void RefreshDeathPresentation(
+    bool initialSnapshot)
+        {
+            if (!IsClient || animator == null ||
+                playerState == null || playerHealth == null)
+                return;
 
+            bool dead = !playerState.IsAlive.Value &&
+                        (isDeathPresented ||
+                         playerHealth.Health.Value <= 0);
+
+            if (deathPresentationInitialized &&
+                dead == isDeathPresented)
+                return;
+
+            bool wasDead = isDeathPresented;
+
+            deathPresentationInitialized = true;
+            isDeathPresented = dead;
+
+            animator.SetBool(IsDeadHash, dead);
+
+            if (!dead && !wasDead)
+                return;
+
+            // Hủy các animation đang thực hiện.
+            CancelPickup();
+            CancelBombThrow();
+            OnPlaceFinished();
+
+            // Xóa các Trigger còn tồn tại.
+            foreach (AnimatorControllerParameter parameter
+                     in animator.parameters)
+            {
+                if (parameter.type ==
+                    AnimatorControllerParameterType.Trigger)
+                {
+                    animator.ResetTrigger(parameter.nameHash);
+                }
+            }
+
+            // Reset các thông số Animator.
+            animator.SetFloat(SpeedHash, 0f);
+            animator.SetFloat(VerticalVelocityHash, 0f);
+            animator.SetBool(IsGroundedHash, true);
+
+            animator.SetInteger(MovementPhaseHash, 0);
+            animator.SetBool(IsStunnedHash, false);
+            animator.SetBool(ThunderShockHash, false);
+            animator.SetBool(MagnetHash, false);
+
+            ResetRemoteState();
+
+            // Không cho MagnetArms ghi đè Death pose.
+            if (magnetLayerIndex >= 0)
+            {
+                animator.SetLayerWeight(
+                    magnetLayerIndex,
+                    dead ? 0f : aliveMagnetLayerWeight);
+
+                animator.Play(
+                    Animator.StringToHash("MagnetArms.New State"),
+                    magnetLayerIndex,
+                    0f);
+            }
+
+            if (dead)
+            {
+                animator.Play(
+                    DeathStateHash,
+                    0,
+                    initialSnapshot ? 1f : 0f);
+
+                Debug.Log(
+                    $"[DEATH ANIM] Player={OwnerClientId}");
+            }
+            else
+            {
+                ApplyMovementPhase(playerState.MovementPhase.Value);
+
+                HandleStunnedChanged(false, playerState.IsStunned.Value);
+
+                HandleThunderShockChanged(false, playerState.IsThunderShocked.Value);
+
+                HandleMagnetChanged(false, playerState.IsUsingMagnet.Value);
+
+                animator.Play(LocomotionStateHash, 0, 0f);
+            }
+        }
         private void Update()
         {
-            if (!IsSpawned || animator == null)
+            if (!IsSpawned || animator == null) return;
+            if (GameplayAnimationBlocked)
+            {
+                animator.SetFloat(SpeedHash, 0f);
                 return;
+            }
             if (playerState != null && playerState.IsInForcedMovement)
             {
                 animator.SetFloat(SpeedHash, 0f);
@@ -251,9 +407,12 @@ namespace TrollArena.Client.Player
         }
         private void ApplyMovementPhase(ForcedMovementPhase phase)
         {
-            if (animator == null)
+            if (animator == null) return;
+            if (GameplayAnimationBlocked)
+            {
+                animator.SetInteger(MovementPhaseHash, 0);
                 return;
-
+            }
             int animationPhase = phase switch
             {
                 ForcedMovementPhase.Slipping => 1,
@@ -291,12 +450,13 @@ namespace TrollArena.Client.Player
         private void HandleStunnedChanged(bool previous, bool current)
         {
             if (animator == null) return;
-
-            animator.SetBool(IsStunnedHash, current);
+            animator.SetBool(IsStunnedHash, current && !GameplayAnimationBlocked);
+            //animator.SetBool(IsStunnedHash, current);
         }
 
         public void PlayHit()
         {
+            if (GameplayAnimationBlocked) return;
             if (animator == null)
             {
                 Debug.LogWarning("[PLAYER ANIM] PlayHit | Animator is null");
@@ -310,8 +470,8 @@ namespace TrollArena.Client.Player
         private void HandleThunderShockChanged(bool previous, bool current)
         {
             if (animator == null) return;
-
-            animator.SetBool(ThunderShockHash, current);
+            animator.SetBool(ThunderShockHash, current && !GameplayAnimationBlocked);
+            //animator.SetBool(ThunderShockHash, current);
 
             Debug.Log(
                 $"[THUNDER ANIM] Player={OwnerClientId} | Shock={current}"
@@ -321,8 +481,8 @@ namespace TrollArena.Client.Player
         private void HandleMagnetChanged(bool previous, bool current)
         {
             if (animator == null) return;
-
-            animator.SetBool(MagnetHash, current);
+            animator.SetBool(MagnetHash, current && !GameplayAnimationBlocked);
+            //animator.SetBool(MagnetHash, current);
 
             Debug.Log(
                 $"[MAGNET ANIM] Player={OwnerClientId} | Active={current}"
@@ -331,6 +491,7 @@ namespace TrollArena.Client.Player
 
         public void PlayThrowBomb()
         {
+            if (GameplayAnimationBlocked) return;
             if (animator == null || isThrowingBomb)
                 return;
 
@@ -349,6 +510,7 @@ namespace TrollArena.Client.Player
 
         public void OnBombRelease()
         {
+            if (GameplayAnimationBlocked) return;
             if (!isThrowingBomb || bombReleaseTriggered)
                 return;
 
@@ -362,8 +524,8 @@ namespace TrollArena.Client.Player
         }
         public bool PlayPlaceItem()
         {
-            if (animator == null || isPlacingItem)
-                return false;
+            if (GameplayAnimationBlocked) return false;
+            if (animator == null || isPlacingItem) return false;
 
             isPlacingItem = true;
             placeItemTriggered = false;
@@ -376,8 +538,8 @@ namespace TrollArena.Client.Player
 
         public void OnPlaceItem()
         {
-            if (!isPlacingItem || placeItemTriggered)
-                return;
+            if (GameplayAnimationBlocked) return;
+            if (!isPlacingItem || placeItemTriggered) return;
 
             placeItemTriggered = true;
             PlaceItemReached?.Invoke();
@@ -390,8 +552,8 @@ namespace TrollArena.Client.Player
         }
         public bool PlayPickup()
         {
-            if (animator == null || isPickingUp)
-                return false;
+            if (GameplayAnimationBlocked) return false;
+            if (animator == null || isPickingUp) return false;
 
             isPickingUp = true;
             pickupTriggered = false;
@@ -404,8 +566,8 @@ namespace TrollArena.Client.Player
 
         public void OnPickup()
         {
-            if (!isPickingUp || pickupTriggered)
-                return;
+            if (GameplayAnimationBlocked) return;
+            if (!isPickingUp || pickupTriggered) return;
 
             pickupTriggered = true;
             Debug.Log(

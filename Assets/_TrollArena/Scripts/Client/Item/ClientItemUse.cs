@@ -58,16 +58,37 @@ namespace TrollArena.Client.Item
             isCookingBomb = false;
 
             inputActions.Player.Enable();
-        }
+            if (playerState != null)
+            {
+                playerState.IsAlive.OnValueChanged += HandleAliveChanged;
 
+                HandleAliveChanged(true, playerState.IsAlive.Value);
+            }
+        }
+        private void HandleAliveChanged(bool previous, bool current)
+        {
+            if (current) return;
+
+            isCookingBomb = false;
+            isWaitingBombRelease = false;
+            isWaitingPlaceItem = false;
+
+            pendingBombAimPoint = default;
+            pendingPlaceAimPoint = default;
+            pendingPlaceItem = default;
+
+            placementPreview?.Hide();
+
+            playerAnimator?.CancelBombThrow();
+            playerAnimator?.OnPlaceFinished();
+        }
 
         private void Update()
         {
             if (!IsOwner || !IsSpawned)
                 return;
 
-            if (playerState != null &&
-                playerState.IsStunned.Value)
+            if (playerState != null && (!playerState.IsAlive.Value || playerState.IsStunned.Value))
             {
                 return;
             }
@@ -81,10 +102,19 @@ namespace TrollArena.Client.Item
         {
             if (!inputActions.Player.UseItem.WasPressedThisFrame()) return;
 
-            if (aimController == null || itemUse == null || inventory == null) return;
-
+            if (itemUse == null || inventory == null) return;
+            if (isWaitingPlaceItem || isWaitingBombRelease) return;
             ItemType equippedItem = inventory.GetEquippedItem();
+            if (equippedItem == ItemType.BoxingGlove)
+            {
+                Debug.Log("[GLOVE CLIENT] Sending use item RPC.");
 
+                itemUse.UseEquippedItemRpc(transform.position);
+                return;
+            }
+
+            // Các item khác vẫn cần hướng ngắm.
+            if (aimController == null) return;
             Vector3 aimPoint = aimController.GetAimPoint();
             if (isWaitingPlaceItem || isWaitingBombRelease)
                 return;
@@ -168,6 +198,10 @@ namespace TrollArena.Client.Item
 
         public override void OnNetworkDespawn()
         {
+            if (playerState != null)
+            {
+                playerState.IsAlive.OnValueChanged -= HandleAliveChanged;
+            }
             if (placementPreview != null)
                 placementPreview.Hide();
             if (IsOwner)
@@ -194,7 +228,7 @@ namespace TrollArena.Client.Item
                 return;
 
             isWaitingBombRelease = false;
-
+            if (playerState != null && !playerState.IsAlive.Value) return;
             if (itemUse == null)
                 return;
 
@@ -206,12 +240,10 @@ namespace TrollArena.Client.Item
                 return;
 
             isWaitingPlaceItem = false;
+            if (playerState != null && !playerState.IsAlive.Value) return;
+            if (itemUse == null || inventory == null) return;
 
-            if (itemUse == null || inventory == null)
-                return;
-
-            if (inventory.GetEquippedItem() != pendingPlaceItem)
-                return;
+            if (inventory.GetEquippedItem() != pendingPlaceItem) return;
 
             itemUse.UseEquippedItemRpc(pendingPlaceAimPoint);
         }

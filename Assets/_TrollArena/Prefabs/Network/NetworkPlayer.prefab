@@ -249,13 +249,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1780391282953887968}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.723, y: -0.115, z: 0.664}
+  m_LocalRotation: {x: -0, y: 0.00000006308873, z: 0.00000003963494, w: 1}
+  m_LocalPosition: {x: -0.6589999, y: -0.18699986, z: 0.83400023}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4804770651279212381}
-  m_Father: {fileID: 3892619969707852335}
+  m_Father: {fileID: 392391261765784952}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1844050443119598373
 GameObject:
@@ -928,7 +928,7 @@ MonoBehaviour:
   bananaTrapPrefab: {fileID: 9117319619168631663, guid: 05f7eeee114888741b91bf39992682d9, type: 3}
   bananaPlacementDistance: 2
   gloveRange: 2
-  gloveRadius: 0.8
+  gloveRadius: 10
   gloveOriginHeight: 1
   gloveHitMask:
     serializedVersion: 2
@@ -1873,7 +1873,6 @@ Transform:
   m_LocalScale: {x: 0.010000002, y: 0.010000002, z: 0.01}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5349474566529261882}
   - {fileID: 5652561312658827699}
   - {fileID: 2770462184734403253}
   - {fileID: 3737533443934099082}
@@ -2723,6 +2722,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5010504081179827057, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2071865191640371308}
+    - targetCorrespondingSourceObject: {fileID: 5010504081179827057, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5349474566529261882}
     - targetCorrespondingSourceObject: {fileID: 966622260458323346, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3892619969707852335}
