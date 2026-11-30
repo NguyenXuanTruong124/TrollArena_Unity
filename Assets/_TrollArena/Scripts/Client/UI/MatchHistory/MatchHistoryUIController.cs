@@ -202,6 +202,23 @@ namespace TrollArena.Client.UI.MatchHistory
         {
             if (historyRowsContainer == null || historyRowPrefab == null) return;
 
+            // Đảm bảo luôn sắp xếp trận mới nhất lên đầu theo endTime / startTime
+            if (matches != null && matches.Count > 1)
+            {
+                matches.Sort((a, b) =>
+                {
+                    DateTime timeA = DateTime.MinValue;
+                    DateTime timeB = DateTime.MinValue;
+                    if (!string.IsNullOrEmpty(a.endTime)) DateTime.TryParse(a.endTime, out timeA);
+                    else if (!string.IsNullOrEmpty(a.startTime)) DateTime.TryParse(a.startTime, out timeA);
+
+                    if (!string.IsNullOrEmpty(b.endTime)) DateTime.TryParse(b.endTime, out timeB);
+                    else if (!string.IsNullOrEmpty(b.startTime)) DateTime.TryParse(b.startTime, out timeB);
+
+                    return timeB.CompareTo(timeA); // Giảm dần: Trận mới nhất luôn đứng đầu
+                });
+            }
+
             int count = matches?.Count ?? 0;
 
             for (int i = 0; i < count; i++)
@@ -218,6 +235,8 @@ namespace TrollArena.Client.UI.MatchHistory
                     spawnedHistoryRows.Add(row);
                 }
 
+                // Cố định thứ tự hiển thị trong VerticalLayoutGroup đúng theo index i
+                row.transform.SetSiblingIndex(i);
                 row.Setup(matches[i], OnMatchRowClicked);
             }
 
