@@ -134,6 +134,10 @@ namespace TrollArena.Client.Scene
             {
                 yield return SceneManager.UnloadSceneAsync(LOBBY_SCENE);
             }
+            else if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+            {
+                yield return SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
+            }
         }
 
         public void ShowTestScene()

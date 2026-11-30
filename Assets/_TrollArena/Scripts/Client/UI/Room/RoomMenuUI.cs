@@ -702,8 +702,19 @@ namespace TrollArena.Client.UI.Room
                 $"[ROOM MENU UI] Entered room successfully. RoomId={roomId}"
             );
             FinishRoomRequest();
-            AudioManager.Instance?.PlayLobbyMusic();
-            ClientSceneManager.Instance.ShowLobby();
+
+            var currentRoom = roomClientController != null ? roomClientController.CurrentRoomState : null;
+            if (currentRoom != null && (currentRoom.RoomState == RoomState.IN_MATCH || currentRoom.RoomState == RoomState.STARTING))
+            {
+                Debug.Log("[ROOM MENU UI] 🔄 Room is currently IN_MATCH. Rejoining gameplay directly!");
+                AudioManager.Instance?.PlayGameplayMusic();
+                ClientSceneManager.Instance.ShowGameplay();
+            }
+            else
+            {
+                AudioManager.Instance?.PlayLobbyMusic();
+                ClientSceneManager.Instance.ShowLobby();
+            }
         }
 
         private void HandleOpenCreateRoomClicked()
