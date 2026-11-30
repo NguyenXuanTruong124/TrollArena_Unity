@@ -30,6 +30,14 @@ namespace TrollArena.Client.Network
     }
 
     [Serializable]
+    public class MatchMapData
+    {
+        public int id;
+        public string code;
+        public string name;
+    }
+
+    [Serializable]
     public class MatchRecordData
     {
         public string matchId;
@@ -37,6 +45,7 @@ namespace TrollArena.Client.Network
         public string status;     // "completed"
         public string startTime;  // ISO: 2026-10-17T...
         public string endTime;
+        public MatchMapData map;
         public MatchMyResultData myResult;
         public List<MatchPlayerRecordData> players = new List<MatchPlayerRecordData>();
 
@@ -101,6 +110,7 @@ namespace TrollArena.Client.Network
     {
         public string roomId;
         public string gameMode;
+        public int mapId;
         public List<RecordPlayerResultDto> playerResults = new();
     }
 
