@@ -12,24 +12,20 @@ namespace TrollArena.Client.UI
         [Header("6 Carry Slots")]
         [SerializeField] private CarrySlotUI[] slots;
 
-        // Mỗi GiftId tương ứng một slot riêng.
-        private readonly Dictionary<int, int> slotByGiftId = new();
+        //private readonly Dictionary<int, int> slotByGiftId = new();
 
-        private readonly Dictionary<int, ScoringGiftType>
-            previousGifts = new();
+        private readonly Dictionary<int, ScoringGiftType> previousGifts = new();
 
         private bool hasReceivedSnapshot;
 
         private void OnEnable()
         {
-            GiftNetworkBridge.CarrySnapshotReceived +=
-                OnCarrySnapshotReceived;
+            GiftNetworkBridge.CarrySnapshotReceived += OnCarrySnapshotReceived;
         }
 
         private void OnDisable()
         {
-            GiftNetworkBridge.CarrySnapshotReceived -=
-                OnCarrySnapshotReceived;
+            GiftNetworkBridge.CarrySnapshotReceived -= OnCarrySnapshotReceived;
         }
 
         private void OnCarrySnapshotReceived(
@@ -46,57 +42,54 @@ namespace TrollArena.Client.UI
             if (slots == null || slots.Length == 0)
                 return;
 
-            Dictionary<int, ScoringGiftType> currentGifts =
-                new();
+            Dictionary<int, ScoringGiftType> currentGifts = new();
 
             for (int i = 0; i < snapshot.Count; i++)
             {
-                CarriedGiftSnapshot gift =
-                    snapshot.CarriedGiftSnapshots[i];
+                CarriedGiftSnapshot gift = snapshot.CarriedGiftSnapshots[i];
 
                 currentGifts[gift.GiftId] = gift.GiftType;
             }
 
             // Xóa mapping của những Gift đã Deposit/Drop.
-            List<int> removedGiftIds = new();
+            //List<int> removedGiftIds = new();
 
-            foreach (var pair in slotByGiftId)
-            {
-                if (!currentGifts.ContainsKey(pair.Key))
-                    removedGiftIds.Add(pair.Key);
-            }
+            //foreach (var pair in slotByGiftId)
+            //{
+            //    if (!currentGifts.ContainsKey(pair.Key))
+            //        removedGiftIds.Add(pair.Key);
+            //}
 
-            foreach (int giftId in removedGiftIds)
-                slotByGiftId.Remove(giftId);
+            //foreach (int giftId in removedGiftIds)
+            //    slotByGiftId.Remove(giftId);
 
-            // Giữ nguyên vị trí các Gift còn lại.
-            HashSet<int> occupiedSlots = new(
-                slotByGiftId.Values
-            );
+            //// Giữ nguyên vị trí các Gift còn lại.
+            //HashSet<int> occupiedSlots = new(
+            //    slotByGiftId.Values
+            //);
 
-            foreach (var pair in currentGifts)
-            {
-                int giftId = pair.Key;
+            //foreach (var pair in currentGifts)
+            //{
+            //    int giftId = pair.Key;
 
-                if (slotByGiftId.ContainsKey(giftId))
-                    continue;
+            //    if (slotByGiftId.ContainsKey(giftId))
+            //        continue;
 
-                int emptySlot = FindEmptySlot(occupiedSlots);
+            //    int emptySlot = FindEmptySlot(occupiedSlots);
 
-                if (emptySlot < 0)
-                {
-                    Debug.LogWarning(
-                        "[CARRY HUD] No empty slot for GiftId=" +
-                        giftId
-                    );
-                    continue;
-                }
+            //    if (emptySlot < 0)
+            //    {
+            //        Debug.LogWarning(
+            //            "[CARRY HUD] No empty slot for GiftId=" +
+            //            giftId
+            //        );
+            //        continue;
+            //    }
 
-                slotByGiftId[giftId] = emptySlot;
-                occupiedSlots.Add(emptySlot);
-            }
+            //    slotByGiftId[giftId] = emptySlot;
+            //    occupiedSlots.Add(emptySlot);
+            //}
 
-            // Reset 6 ô trước khi cập nhật.
             foreach (CarrySlotUI slot in slots)
             {
                 if (slot != null)
@@ -110,41 +103,35 @@ namespace TrollArena.Client.UI
             }
 
             // Hiển thị mỗi Gift trên một ô.
-            foreach (var pair in currentGifts)
-            {
-                int giftId = pair.Key;
-                ScoringGiftType giftType = pair.Value;
+            //foreach (var pair in currentGifts)
+            //{
+            //    int giftId = pair.Key;
+            //    ScoringGiftType giftType = pair.Value;
 
-                if (!slotByGiftId.TryGetValue(
-                        giftId, out int slotIndex))
-                    continue;
+            //    if (!slotByGiftId.TryGetValue(
+            //            giftId, out int slotIndex))
+            //        continue;
+            int giftCount = Mathf.Min(snapshot.Count, Mathf.Min(slots.Length, 6));
+
+            for (int slotIndex = 0; slotIndex < giftCount; slotIndex++)
+            {
+                CarriedGiftSnapshot gift =
+                    snapshot.CarriedGiftSnapshots[slotIndex];
+
+                int giftId = gift.GiftId;
+                ScoringGiftType giftType = gift.GiftType;
 
                 if (slots[slotIndex] == null)
                     continue;
 
-                Sprite sprite =
-                    PickupIconDatabase.Instance != null
-                    ? PickupIconDatabase.Instance.GetGiftIcon(
-                        giftType)
-                    : null;
+                Sprite sprite = PickupIconDatabase.Instance != null ? PickupIconDatabase.Instance.GetGiftIcon(giftType) : null;
 
-                // Quantity = 1 cho mỗi Gift.
-                slots[slotIndex].SetData(
-                    giftType,
-                    1,
-                    sprite
-                );
-
-                // Animation chỉ chạy khi vừa nhặt Gift mới.
-                if (hasReceivedSnapshot &&
-                    !previousGifts.ContainsKey(giftId))
+                slots[slotIndex].SetData(giftType, 1, sprite);
+                if (hasReceivedSnapshot && !previousGifts.ContainsKey(giftId))
                 {
                     if (sprite != null)
                     {
-                        PickupFlyAnimationUI.Instance?.Play(
-                            sprite,
-                            slots[slotIndex].IconTarget
-                        );
+                        PickupFlyAnimationUI.Instance?.Play(sprite, slots[slotIndex].IconTarget);
                     }
 
                     AudioManager.Instance?.PlayGiftPickup();
@@ -159,20 +146,20 @@ namespace TrollArena.Client.UI
             hasReceivedSnapshot = true;
         }
 
-        private int FindEmptySlot(HashSet<int> occupiedSlots)
-        {
-            int maxSlots = Mathf.Min(slots.Length, 6);
+        //private int FindEmptySlot(HashSet<int> occupiedSlots)
+        //{
+        //    int maxSlots = Mathf.Min(slots.Length, 6);
 
-            for (int i = 0; i < maxSlots; i++)
-            {
-                if (slots[i] == null)
-                    continue;
+        //    for (int i = 0; i < maxSlots; i++)
+        //    {
+        //        if (slots[i] == null)
+        //            continue;
 
-                if (!occupiedSlots.Contains(i))
-                    return i;
-            }
+        //        if (!occupiedSlots.Contains(i))
+        //            return i;
+        //    }
 
-            return -1;
-        }
+        //    return -1;
+        //}
     }
 }

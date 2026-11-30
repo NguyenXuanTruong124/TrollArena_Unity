@@ -249,13 +249,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1780391282953887968}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.723, y: -0.115, z: 0.664}
+  m_LocalRotation: {x: -0, y: 0.00000006308873, z: 0.00000003963494, w: 1}
+  m_LocalPosition: {x: -0.6589999, y: -0.18699986, z: 0.83400023}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4804770651279212381}
-  m_Father: {fileID: 3892619969707852335}
+  m_Father: {fileID: 392391261765784952}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1844050443119598373
 GameObject:
@@ -646,7 +646,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1338852137
+  GlobalObjectIdHash: 259486498
   InScenePlacedSourceGlobalObjectIdHash: 1338852137
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -1873,7 +1873,6 @@ Transform:
   m_LocalScale: {x: 0.010000002, y: 0.010000002, z: 0.01}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5349474566529261882}
   - {fileID: 5652561312658827699}
   - {fileID: 2770462184734403253}
   - {fileID: 3737533443934099082}
@@ -1957,7 +1956,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -7882731641743908883, guid: b6a4a834a23b01c41832775ccd82dff6, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 4002226491
+      value: 2151262870
       objectReference: {fileID: 0}
     - target: {fileID: 3153880426007135172, guid: b6a4a834a23b01c41832775ccd82dff6, type: 3}
       propertyPath: m_Name
@@ -2196,7 +2195,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 923126084845822898, guid: 0967e5d7c55eff0479bbb36a2e7194e2, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 3124721775
+      value: 2566170774
       objectReference: {fileID: 0}
     - target: {fileID: 2231308756670912332, guid: 0967e5d7c55eff0479bbb36a2e7194e2, type: 3}
       propertyPath: m_Name
@@ -2530,7 +2529,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -2704215326511443346, guid: 70be3f0fe719fd543bd43438a344454f, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 4151499692
+      value: 4095729467
       objectReference: {fileID: 0}
     - target: {fileID: 424204651136883003, guid: 70be3f0fe719fd543bd43438a344454f, type: 3}
       propertyPath: m_LocalPosition.x
@@ -2723,6 +2722,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5010504081179827057, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2071865191640371308}
+    - targetCorrespondingSourceObject: {fileID: 5010504081179827057, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5349474566529261882}
     - targetCorrespondingSourceObject: {fileID: 966622260458323346, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3892619969707852335}
@@ -3216,7 +3218,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 9117319619168631663, guid: 05f7eeee114888741b91bf39992682d9, type: 3}
       propertyPath: GlobalObjectIdHash
-      value: 2330239720
+      value: 3552770486
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
