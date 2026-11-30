@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Gameplay;
 using TrollArena.Client.Network;
@@ -31,6 +32,13 @@ namespace TrollArena.Client.UI
         [SerializeField] private Button lobbyButton;
         [SerializeField] private Button playAgainButton;
         [SerializeField] private Button mainMenuButton;
+
+        [Header("Coin Reward")]
+        [SerializeField] private GameObject coinRewardBanner;
+        [SerializeField] private TextMeshProUGUI coinRewardText;
+        [SerializeField] private MatchApiClient matchApiClient;
+
+        private MatchApiClient ApiClient => matchApiClient != null ? matchApiClient : (matchApiClient = FindFirstObjectByType<MatchApiClient>());
 
         private RoomClientController roomClientController;
         [Header("Map Controller")]
@@ -67,6 +75,12 @@ namespace TrollArena.Client.UI
             if (mainMenuButton != null) mainMenuButton.onClick.AddListener(HandleMainMenuClicked);
             if (lobbyButton != null) lobbyButton.onClick.AddListener(HandleReturnToLobbyClicked);
             if (playAgainButton != null) playAgainButton.onClick.AddListener(HandleReturnToLobbyClicked);
+
+            EnsureCoinRewardReferences();
+            if (ApiClient != null)
+            {
+                StartCoroutine(ApiClient.FetchRewardsConfig());
+            }
         }
 
         private void OnDisable()
@@ -192,6 +206,15 @@ namespace TrollArena.Client.UI
             catch (System.Exception ex)
             {
                 Debug.LogError($"[RESULT UI] RenderWinner error: {ex}");
+            }
+
+            try
+            {
+                RenderCoinReward(snapshot);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogError($"[RESULT UI] RenderCoinReward error: {ex}");
             }
         }
 
@@ -402,6 +425,76 @@ namespace TrollArena.Client.UI
             Debug.Log("[PLAY AGAIN] Server accepted. Opening lobby.");
             hasReturnedToLobby = true;
             ClientSceneManager.Instance.ShowLobby();
+        }
+
+        private void EnsureCoinRewardReferences()
+        {
+            if (coinRewardBanner == null && endGamePanel != null)
+            {
+                Transform bannerTrans = endGamePanel.transform.Find("reward-coin")
+                    ?? transform.Find("Canvas_EndGame/Panel/reward-coin")
+                    ?? transform.Find("Panel/reward-coin");
+                if (bannerTrans != null)
+                {
+                    coinRewardBanner = bannerTrans.gameObject;
+                }
+            }
+
+            if (coinRewardBanner != null && coinRewardText == null)
+            {
+                coinRewardText = coinRewardBanner.GetComponentInChildren<TextMeshProUGUI>(true);
+            }
+        }
+
+        private void RenderCoinReward(MatchResultSnapshot snapshot)
+        {
+            EnsureCoinRewardReferences();
+
+            if (coinRewardBanner == null || coinRewardText == null)
+            {
+                Debug.LogWarning("[RESULT UI] coinRewardBanner hoặc coinRewardText chưa được gán.");
+                return;
+            }
+
+            ulong localClientId = 0;
+            if (roomClientController != null && roomClientController.TryGetLocalClientId(out ulong cid))
+            {
+                localClientId = cid;
+            }
+            else if (NetworkManager.Singleton != null)
+            {
+                localClientId = NetworkManager.Singleton.LocalClientId;
+            }
+
+            int myRank = 4;
+            if (snapshot.PlayerMatchResultSnapshots != null)
+            {
+                foreach (var p in snapshot.PlayerMatchResultSnapshots)
+                {
+                    if (p.ClientId == localClientId)
+                    {
+                        myRank = p.Rank;
+                        break;
+                    }
+                }
+            }
+
+            var config = ApiClient != null && ApiClient.CachedRewardsConfig != null
+                ? ApiClient.CachedRewardsConfig
+                : new MatchRewardsConfigDto();
+
+            int rewardCoins = myRank switch
+            {
+                1 => config.rank1,
+                2 => config.rank2,
+                3 => config.rank3,
+                _ => config.rankDefault
+            };
+
+            coinRewardText.text = $"+{rewardCoins}";
+            coinRewardBanner.SetActive(true);
+
+            Debug.Log($"[RESULT UI] Đã hiển thị thưởng coin cho LocalClientId={localClientId} (Rank #{myRank}): +{rewardCoins} coin (Nguồn .env Backend)");
         }
     }
 }
