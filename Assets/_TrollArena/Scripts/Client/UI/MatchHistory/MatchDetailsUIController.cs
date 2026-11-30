@@ -230,6 +230,7 @@ namespace TrollArena.Client.UI.MatchHistory
                 bool isSelf = string.Equals(p.userId, currentUserId, StringComparison.OrdinalIgnoreCase) ||
                               string.Equals(p.displayName, "YOU", StringComparison.OrdinalIgnoreCase);
 
+                row.transform.SetSiblingIndex(i);
                 row.Setup(p, isSelf);
             }
 
