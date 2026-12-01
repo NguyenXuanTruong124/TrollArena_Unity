@@ -10643,6 +10643,7 @@ MonoBehaviour:
   speedUpIcon: {fileID: 21300000, guid: 0bafe19aabaad2b48ab852bd271e346f, type: 3}
   shieldIcon: {fileID: 21300000, guid: b9019ceeaef6ef64bbc52f2f68b7cde9, type: 3}
   healIcon: {fileID: 21300000, guid: 0105badabaa5ea54fabdb6f8eb9740a5, type: 3}
+  magnetIcon: {fileID: 21300000, guid: 475e86fd40f23e6408f160eedcd4b1cf, type: 3}
   healIconDuration: 1
   debuffPrefab: {fileID: 4242996324843056327, guid: 19dcb2ac9f19e3245a6a22e1db96dd0f, type: 3}
   debuffContainer: {fileID: 257819777}
