@@ -33,15 +33,28 @@ namespace TrollArena.Client.UI.Settings
         [Tooltip("Kéo Image BarFill của BGM vào đây (Image Type: Filled)")]
         [SerializeField] private Image bgmBarFill;
 
-        [Tooltip("Kéo Boder_BG của BGM vào đây (khu vực bấm/kéo để chỉnh âm thanh)")]
+        [Tooltip("Kéo Boder_BG hoặc Touch Area của BGM vào đây (khu vực bấm/kéo để chỉnh âm thanh)")]
         [SerializeField] private RectTransform bgmTouchArea;
+
+        [Tooltip("Kéo đầu nút tròn (Handle) của BGM vào đây")]
+        [SerializeField] private RectTransform bgmHandle;
 
         [Header("SFX Volume Controls")]
         [Tooltip("Kéo Image BarFill của SFX vào đây (Image Type: Filled)")]
         [SerializeField] private Image sfxBarFill;
 
-        [Tooltip("Kéo Boder_BG của SFX vào đây (khu vực bấm/kéo để chỉnh âm thanh)")]
+        [Tooltip("Kéo Boder_BG hoặc Touch Area của SFX vào đây (khu vực bấm/kéo để chỉnh âm thanh)")]
         [SerializeField] private RectTransform sfxTouchArea;
+
+        [Tooltip("Kéo đầu nút tròn (Handle) của SFX vào đây")]
+        [SerializeField] private RectTransform sfxHandle;
+
+        [Header("Handle Visual Settings")]
+        [Tooltip("Khoảng đệm 2 đầu (px) để đầu nút không nhô quá mép thanh ở mốc 0% và 100%")]
+        [SerializeField] private float handleHorizontalPadding = 0f;
+
+        [Tooltip("Tỉ lệ phóng to nhẹ của đầu nút khi đang nhấn giữ kéo (1 = không phóng to)")]
+        [SerializeField] private float handleDragScale = 1.15f;
 
         [Header("InGame Only Controls")]
         [Tooltip("Kéo Button_LeaveMatch vào đây (ở Scene Menu để trống)")]
@@ -50,8 +63,20 @@ namespace TrollArena.Client.UI.Settings
         [Tooltip("Kéo InGameUI (có chứa GameCursorController) vào đây (ở Scene Menu để trống)")]
         [SerializeField] private GameCursorController cursorController;
 
+        private Vector3 bgmHandleBaseScale = Vector3.one;
+        private Vector3 sfxHandleBaseScale = Vector3.one;
+
         private void Awake()
         {
+            if (bgmHandle != null && bgmHandle.localScale != Vector3.zero)
+            {
+                bgmHandleBaseScale = bgmHandle.localScale;
+            }
+            if (sfxHandle != null && sfxHandle.localScale != Vector3.zero)
+            {
+                sfxHandleBaseScale = sfxHandle.localScale;
+            }
+
             if (isInGame)
             {
                 if (cursorController == null)
@@ -90,6 +115,11 @@ namespace TrollArena.Client.UI.Settings
             UpdateVisuals();
         }
 
+        private void OnDisable()
+        {
+            ResetHandleScales();
+        }
+
         private void Update()
         {
             // Khi bảng Setting đang mở, bấm ESC sẽ đóng bảng lại
@@ -122,26 +152,36 @@ namespace TrollArena.Client.UI.Settings
 
         private void SetupTouchAreas()
         {
+            RectTransform bgmRef = bgmBarFill != null ? bgmBarFill.rectTransform : bgmTouchArea;
             if (bgmTouchArea != null)
             {
-                AttachDragger(bgmTouchArea.gameObject, OnBGMChanged);
+                AttachDragger(bgmTouchArea.gameObject, OnBGMChanged, bgmRef, OnBGMDragStateChanged);
             }
             if (bgmBarFill != null && bgmBarFill.rectTransform != bgmTouchArea)
             {
-                AttachDragger(bgmBarFill.gameObject, OnBGMChanged);
+                AttachDragger(bgmBarFill.gameObject, OnBGMChanged, bgmRef, OnBGMDragStateChanged);
+            }
+            if (bgmHandle != null && bgmHandle != bgmTouchArea && (bgmBarFill == null || bgmHandle != bgmBarFill.rectTransform))
+            {
+                AttachDragger(bgmHandle.gameObject, OnBGMChanged, bgmRef, OnBGMDragStateChanged);
             }
 
+            RectTransform sfxRef = sfxBarFill != null ? sfxBarFill.rectTransform : sfxTouchArea;
             if (sfxTouchArea != null)
             {
-                AttachDragger(sfxTouchArea.gameObject, OnSFXChanged);
+                AttachDragger(sfxTouchArea.gameObject, OnSFXChanged, sfxRef, OnSFXDragStateChanged);
             }
             if (sfxBarFill != null && sfxBarFill.rectTransform != sfxTouchArea)
             {
-                AttachDragger(sfxBarFill.gameObject, OnSFXChanged);
+                AttachDragger(sfxBarFill.gameObject, OnSFXChanged, sfxRef, OnSFXDragStateChanged);
+            }
+            if (sfxHandle != null && sfxHandle != sfxTouchArea && (sfxBarFill == null || sfxHandle != sfxBarFill.rectTransform))
+            {
+                AttachDragger(sfxHandle.gameObject, OnSFXChanged, sfxRef, OnSFXDragStateChanged);
             }
         }
 
-        private void AttachDragger(GameObject target, Action<float> callback)
+        private void AttachDragger(GameObject target, Action<float> callback, RectTransform referenceRect, Action<bool> dragStateCallback)
         {
             if (target == null) return;
             var dragger = target.GetComponent<UIFilledBarDragger>();
@@ -149,7 +189,7 @@ namespace TrollArena.Client.UI.Settings
             {
                 dragger = target.AddComponent<UIFilledBarDragger>();
             }
-            dragger.Init(callback);
+            dragger.Init(callback, referenceRect, dragStateCallback);
         }
 
         public void OpenSetting()
@@ -170,6 +210,8 @@ namespace TrollArena.Client.UI.Settings
 
         public void CloseSetting()
         {
+            ResetHandleScales();
+
             if (settingPanel != null)
             {
                 settingPanel.SetActive(false);
@@ -202,6 +244,7 @@ namespace TrollArena.Client.UI.Settings
             {
                 bgmBarFill.fillAmount = normalizedValue;
             }
+            UpdateHandlePosition(bgmHandle, bgmBarFill, bgmTouchArea, normalizedValue);
 
             if (AudioManager.Instance != null)
             {
@@ -221,6 +264,7 @@ namespace TrollArena.Client.UI.Settings
             {
                 sfxBarFill.fillAmount = normalizedValue;
             }
+            UpdateHandlePosition(sfxHandle, sfxBarFill, sfxTouchArea, normalizedValue);
 
             if (AudioManager.Instance != null)
             {
@@ -233,8 +277,64 @@ namespace TrollArena.Client.UI.Settings
             }
         }
 
+        private void OnBGMDragStateChanged(bool isDragging)
+        {
+            SetHandleDragVisual(bgmHandle, bgmHandleBaseScale, isDragging);
+        }
+
+        private void OnSFXDragStateChanged(bool isDragging)
+        {
+            SetHandleDragVisual(sfxHandle, sfxHandleBaseScale, isDragging);
+        }
+
+        private void SetHandleDragVisual(RectTransform handle, Vector3 baseScale, bool isDragging)
+        {
+            if (handle == null) return;
+            float scaleMultiplier = isDragging ? Mathf.Max(0.1f, handleDragScale) : 1f;
+            handle.localScale = baseScale * scaleMultiplier;
+        }
+
+        private void ResetHandleScales()
+        {
+            if (bgmHandle != null) bgmHandle.localScale = bgmHandleBaseScale;
+            if (sfxHandle != null) sfxHandle.localScale = sfxHandleBaseScale;
+        }
+
+        private void UpdateHandlePosition(RectTransform handle, Image barFill, RectTransform fallbackArea, float normalizedValue)
+        {
+            if (handle == null) return;
+
+            RectTransform referenceRect = barFill != null ? barFill.rectTransform : fallbackArea;
+            if (referenceRect == null) return;
+
+            Rect rect = referenceRect.rect;
+            float maxPadding = Mathf.Max(0f, rect.width * 0.5f);
+            float padding = Mathf.Clamp(handleHorizontalPadding, 0f, maxPadding);
+
+            float localX = Mathf.Lerp(rect.xMin + padding, rect.xMax - padding, Mathf.Clamp01(normalizedValue));
+            Vector3 worldPos = referenceRect.TransformPoint(new Vector3(localX, rect.center.y, 0f));
+
+            // Chỉ cập nhật trục X theo thanh trượt, giữ nguyên độ cao Y mà bạn đã căn sẵn trong Scene
+            if (handle.parent != null)
+            {
+                Vector3 targetLocalPos = handle.parent.InverseTransformPoint(worldPos);
+                Vector3 currentLocalPos = handle.localPosition;
+                handle.localPosition = new Vector3(targetLocalPos.x, currentLocalPos.y, currentLocalPos.z);
+            }
+            else
+            {
+                Vector3 currentPos = handle.position;
+                handle.position = new Vector3(worldPos.x, currentPos.y, currentPos.z);
+            }
+        }
+
         public void UpdateVisuals()
         {
+            if (gameObject.activeInHierarchy)
+            {
+                Canvas.ForceUpdateCanvases();
+            }
+
             float musicVol = AudioManager.Instance != null
                 ? AudioManager.Instance.MusicVolume
                 : PlayerPrefs.GetFloat("TrollArena_MusicVolume", 0.5f);
@@ -247,11 +347,13 @@ namespace TrollArena.Client.UI.Settings
             {
                 bgmBarFill.fillAmount = musicVol;
             }
+            UpdateHandlePosition(bgmHandle, bgmBarFill, bgmTouchArea, musicVol);
 
             if (sfxBarFill != null)
             {
                 sfxBarFill.fillAmount = sfxVol;
             }
+            UpdateHandlePosition(sfxHandle, sfxBarFill, sfxTouchArea, sfxVol);
         }
 
         private void HandleLeaveMatch()
@@ -320,19 +422,22 @@ namespace TrollArena.Client.UI.Settings
     /// <summary>
     /// Component phụ tự động bắt sự kiện Click và Kéo rê chuột trên thanh âm lượng
     /// </summary>
-    public class UIFilledBarDragger : MonoBehaviour, IPointerDownHandler, IDragHandler
+    public class UIFilledBarDragger : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         private Action<float> onValueChanged;
-        private RectTransform rectTransform;
+        private Action<bool> onDragStateChanged;
+        private RectTransform referenceRect;
 
-        public void Init(Action<float> callback)
+        public void Init(Action<float> callback, RectTransform reference = null, Action<bool> dragStateCallback = null)
         {
-            rectTransform = GetComponent<RectTransform>();
+            referenceRect = reference != null ? reference : GetComponent<RectTransform>();
             onValueChanged = callback;
+            onDragStateChanged = dragStateCallback;
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
+            onDragStateChanged?.Invoke(true);
             CalculateAndTrigger(eventData);
         }
 
@@ -341,17 +446,27 @@ namespace TrollArena.Client.UI.Settings
             CalculateAndTrigger(eventData);
         }
 
+        public void OnPointerUp(PointerEventData eventData)
+        {
+            onDragStateChanged?.Invoke(false);
+        }
+
+        private void OnDisable()
+        {
+            onDragStateChanged?.Invoke(false);
+        }
+
         private void CalculateAndTrigger(PointerEventData eventData)
         {
-            if (rectTransform == null)
+            if (referenceRect == null)
             {
-                rectTransform = GetComponent<RectTransform>();
+                referenceRect = GetComponent<RectTransform>();
             }
 
-            if (rectTransform != null && RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                rectTransform, eventData.position, eventData.pressEventCamera, out Vector2 localPoint))
+            if (referenceRect != null && referenceRect.rect.width > 0f && RectTransformUtility.ScreenPointToLocalPointInRectangle(
+                referenceRect, eventData.position, eventData.pressEventCamera, out Vector2 localPoint))
             {
-                float normalized = Mathf.Clamp01((localPoint.x - rectTransform.rect.xMin) / rectTransform.rect.width);
+                float normalized = Mathf.Clamp01((localPoint.x - referenceRect.rect.xMin) / referenceRect.rect.width);
                 onValueChanged?.Invoke(normalized);
             }
         }
