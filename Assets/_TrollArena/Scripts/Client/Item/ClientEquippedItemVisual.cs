@@ -28,11 +28,13 @@ namespace TrollArena.Client.Item
         private static readonly int PunchHash = Animator.StringToHash("Punch");
 
         private NetworkPlayerInventory inventory;
+        private NetworkPlayerState playerState;
 
         private void Awake()
         {
             inventory = GetComponent<NetworkPlayerInventory>();
             combatAnimation = GetComponent<NetworkPlayerCombatAnimation>();
+            playerState = GetComponent<NetworkPlayerState>();
             if (inventory == null)
             {
                 Debug.LogError(
@@ -47,14 +49,6 @@ namespace TrollArena.Client.Item
                     this
                 );
             }
-            Debug.Log(
-        $"[ITEM VISUAL] Awake | " +
-        $"Player={gameObject.name} | " +
-        $"Bomb={bombVisual != null} | " +
-        $"IceGun={iceGunVisual != null} | " +
-        $"Glove={gloveVisual != null}",
-        this
-    );
             HideAllVisuals();
         }
 
@@ -79,7 +73,11 @@ namespace TrollArena.Client.Item
             inventory.EquippedSlot.OnValueChanged += HandleEquippedSlotChanged;
             inventory.SlotQItem.OnValueChanged += HandleItemChanged;
             inventory.SlotEItem.OnValueChanged += HandleItemChanged;
-
+            if (playerState != null)
+            {
+                playerState.IsUsingMagnet.OnValueChanged += HandleMagnetChanged;
+                playerState.IsAlive.OnValueChanged += HandleAliveChanged;
+            }
             HideAllVisuals();
             RefreshVisual();
 
@@ -154,10 +152,18 @@ namespace TrollArena.Client.Item
             SetVisualActive(
                 thunderVisual,
                 equipped == ItemType.Thunder
-            ); 
+            );
+            //SetVisualActive(
+            //    magnetVisual,
+            //    equipped == ItemType.Magnet
+            //);
+            bool isAlive = playerState == null || playerState.IsAlive.Value;
+            bool isUsingMagnet = playerState != null && playerState.IsUsingMagnet.Value;
+
             SetVisualActive(
                 magnetVisual,
-                equipped == ItemType.Magnet
+                isAlive &&
+                (equipped == ItemType.Magnet || isUsingMagnet)
             );
         }
 
@@ -213,6 +219,13 @@ namespace TrollArena.Client.Item
 
         public override void OnNetworkDespawn()
         {
+            if (playerState != null)
+            {
+                playerState.IsUsingMagnet.OnValueChanged -= HandleMagnetChanged;
+                playerState.IsAlive.OnValueChanged -= HandleAliveChanged;
+            }
+
+            SetVisualActive(magnetVisual, false);
             if (inventory != null)
             {
                 inventory.EquippedSlot.OnValueChanged -= HandleEquippedSlotChanged;
@@ -243,6 +256,15 @@ namespace TrollArena.Client.Item
             SetVisualActive(gloveVisual, false);
             SetVisualActive(thunderVisual, false);
             SetVisualActive(magnetVisual, false);
+        }
+        private void HandleMagnetChanged(bool previous, bool current)
+        {
+            RefreshVisual();
+        }
+
+        private void HandleAliveChanged(bool previous, bool current)
+        {
+            RefreshVisual();
         }
     }
 }
