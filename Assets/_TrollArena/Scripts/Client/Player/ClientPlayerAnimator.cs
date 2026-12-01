@@ -26,7 +26,10 @@ namespace TrollArena.Client.Player
         [SerializeField] private float walkThreshold = 0.5f;
         [SerializeField] private float runSpeedThreshold = 6f;
         [SerializeField] private float speedSmoothTime = 0.1f;
+        [Header("Magnet VFX")]
+        [SerializeField] private GameObject magnetActiveVfx;
 
+        private ParticleSystem[] magnetParticles;
         private float remoteHorizontalSpeed;
         private float remoteVerticalVelocity;
 
@@ -104,6 +107,12 @@ namespace TrollArena.Client.Player
             combatAnimation = GetComponent<NetworkPlayerCombatAnimation>();
             networkPickup = GetComponent<NetworkPlayerPickupController>();
             playerHealth = GetComponent<NetworkPlayerHealth>();
+            if (magnetActiveVfx != null)
+            {
+                magnetParticles = magnetActiveVfx.GetComponentsInChildren<ParticleSystem>(true);
+
+                ClearMagnetVfx();
+            }
         }
 
         public override void OnNetworkSpawn()
@@ -156,10 +165,12 @@ namespace TrollArena.Client.Player
 
                 RefreshDeathPresentation(true);
             }
+            RefreshMagnetVfx();
         }
 
         public override void OnNetworkDespawn()
         {
+            ClearMagnetVfx();
             if (playerState != null)
             {
                 playerState.IsAlive.OnValueChanged -= HandleAliveChanged;
@@ -208,6 +219,7 @@ namespace TrollArena.Client.Player
         private void HandleAliveChanged(bool previous, bool current)
         {
             RefreshDeathPresentation(false);
+            RefreshMagnetVfx();
         }
         private void HandleHealthChanged(int previous, int current)
         {
@@ -302,9 +314,25 @@ namespace TrollArena.Client.Player
                 animator.Play(LocomotionStateHash, 0, 0f);
             }
         }
+        private void OnEnable()
+        {
+            if (IsSpawned)
+            {
+                RefreshMagnetVfx();
+            }
+        }
+
+        private void OnDisable()
+        {
+            ClearMagnetVfx();
+        }
         private void Update()
         {
-            if (!IsSpawned || animator == null) return;
+            if (!IsSpawned) return;
+
+            RefreshMagnetVfx();
+
+            if (animator == null) return;
             if (GameplayAnimationBlocked)
             {
                 animator.SetFloat(SpeedHash, 0f);
@@ -477,16 +505,79 @@ namespace TrollArena.Client.Player
                 $"[THUNDER ANIM] Player={OwnerClientId} | Shock={current}"
             );
         }
+        private void RefreshMagnetVfx()
+        {
+            if (magnetActiveVfx == null) return;
 
+            bool shouldShow =
+                IsClient &&
+                IsSpawned &&
+                isActiveAndEnabled &&
+                playerState != null &&
+                playerState.IsAlive.Value &&
+                playerState.IsUsingMagnet.Value;
+
+            if (!shouldShow)
+            {
+                if (magnetActiveVfx.activeSelf)
+                    ClearMagnetVfx();
+
+                return;
+            }
+
+            Transform parent = magnetActiveVfx.transform.parent;
+
+            if (parent != null &&
+                !parent.gameObject.activeInHierarchy)
+            {
+                if (magnetActiveVfx.activeSelf)
+                    ClearMagnetVfx();
+
+                return;
+            }
+
+            if (magnetActiveVfx.activeSelf)
+                return;
+
+            magnetActiveVfx.SetActive(true);
+
+            if (magnetParticles == null) return;
+
+            foreach (ParticleSystem ps in magnetParticles)
+            {
+                if (ps == null) continue;
+
+                ps.Stop(
+                    false,
+                    ParticleSystemStopBehavior.StopEmittingAndClear);
+
+                ps.Play(false);
+            }
+        }
+
+        private void ClearMagnetVfx()
+        {
+            if (magnetActiveVfx == null) return;
+
+            if (magnetParticles != null)
+            {
+                foreach (ParticleSystem ps in magnetParticles)
+                {
+                    if (ps == null) continue;
+
+                    ps.Stop(
+                        false,
+                        ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+            }
+
+            magnetActiveVfx.SetActive(false);
+        }
         private void HandleMagnetChanged(bool previous, bool current)
         {
+            RefreshMagnetVfx();
             if (animator == null) return;
             animator.SetBool(MagnetHash, current && !GameplayAnimationBlocked);
-            //animator.SetBool(MagnetHash, current);
-
-            Debug.Log(
-                $"[MAGNET ANIM] Player={OwnerClientId} | Active={current}"
-            );
         }
 
         public void PlayThrowBomb()
