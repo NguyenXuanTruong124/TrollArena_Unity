@@ -259,7 +259,30 @@ namespace TrollArena.Client.Audio
 
             Destroy(audioObject, clip.length + 0.1f);
         }
+        public void PlayFootstep(
+            Vector3 position,
+            bool isRunning,
+            float volume = 0.35f)
+        {
+            if (audioLibrary == null || sfxVolume <= 0f)
+                return;
 
+            AudioClip[] clips = isRunning
+                ? audioLibrary.footstepRun
+                : audioLibrary.footstepWalk;
+
+            if (clips == null || clips.Length == 0)
+                return;
+
+            AudioClip clip = clips[
+                Random.Range(0, clips.Length)
+            ];
+
+            if (clip == null)
+                return;
+
+            PlaySFX3D(clip, position, volume, 1.5f, 18f);
+        }
         public void PlayBombExplosion(Vector3 position)
         {
             if (audioLibrary == null) return;

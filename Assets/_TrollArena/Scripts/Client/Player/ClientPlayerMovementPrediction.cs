@@ -15,12 +15,14 @@ namespace TrollArena.Client.Player
         private NetworkPlayerState playerState;
         private NetworkPlayerStamina playerStamina;
         private bool forcedMovementActive;
+        private ClientPlayerAnimator playerAnimator;
 
         private void Awake()
         {
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
             playerState = GetComponent<NetworkPlayerState>();
             playerStamina = GetComponent<NetworkPlayerStamina>();
+            playerAnimator = GetComponent<ClientPlayerAnimator>();
             inputPendings = new();
             predictedStates = new();
         }
@@ -136,7 +138,10 @@ namespace TrollArena.Client.Player
             predictedStates.RemoveAll(state => state.sequence <= ack);
 
             if (error <= ReconciliationThreshold) return;
-
+            if (error >= 1f)
+            {
+                playerAnimator?.SuppressFootsteps();
+            }
             Debug.Log(
                 $"[RECONCILE] ACK={ack}, Error={error:F4}"
             );
@@ -164,6 +169,7 @@ namespace TrollArena.Client.Player
 
         private void HandleForcedMovementStarted(uint epoch)
         {
+            playerAnimator?.SuppressFootsteps();
             forcedMovementActive = true;
 
             inputPendings.Clear();
@@ -183,7 +189,7 @@ namespace TrollArena.Client.Player
             float verticalVelocity)
         {
             if (!forcedMovementActive) return;
-
+            playerAnimator?.SuppressFootsteps();
             inputPendings.Clear();
             predictedStates.Clear();
 
@@ -200,6 +206,7 @@ namespace TrollArena.Client.Player
 
         private void HandleForcedMovementReleased()
         {
+            playerAnimator?.SuppressFootsteps();
             forcedMovementActive = false;
 
             inputPendings.Clear();
@@ -210,6 +217,7 @@ namespace TrollArena.Client.Player
 
         public void ResetForRespawn(Vector3 position, Quaternion rotation)
         {
+            playerAnimator?.SuppressFootsteps();
             inputPendings.Clear();
             predictedStates.Clear();
             simulation.ApplyState(position, rotation, 0f);
