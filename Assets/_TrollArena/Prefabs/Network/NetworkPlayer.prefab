@@ -32,6 +32,38 @@ Transform:
   - {fileID: 3607597351991384146}
   m_Father: {fileID: 3892619969707852335}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &233205487788093589
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 9220011539242154105}
+  m_Layer: 0
+  m_Name: GloveUseVFX
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &9220011539242154105
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 233205487788093589}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 6070426616263621694}
+  m_Father: {fileID: 392391261765784952}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &373645717047557199
 GameObject:
   m_ObjectHideFlags: 0
@@ -680,7 +712,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 1338852137
+  GlobalObjectIdHash: 259486498
   InScenePlacedSourceGlobalObjectIdHash: 1338852137
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -1326,6 +1358,12 @@ MonoBehaviour:
   runSpeedThreshold: 6
   speedSmoothTime: 0.1
   magnetActiveVfx: {fileID: 981558238722224715}
+  footstepSource: {fileID: 0}
+  footstepVolume: 0.35
+  footstepCooldown: 0.12
+  footstepMinSpeed: 0.15
+  footstepTeleportDistance: 8
+  footstepMaxRemoteSpeed: 25
   remoteMovementGraceTime: 0.15
 --- !u!114 &4177191869590374280
 MonoBehaviour:
@@ -1483,6 +1521,7 @@ MonoBehaviour:
   playerNetworkObject: {fileID: 3983737646114657144}
   magicPoofEffect: {fileID: 3555981237982168092}
   whamEffect: {fileID: 7039299678507802153}
+  gloveUseEffect: {fileID: 233205487788093589}
   effectDuration: 1.5
 --- !u!1 &5350347115238045967
 GameObject:
@@ -2045,6 +2084,108 @@ PrefabInstance:
 Transform:
   m_CorrespondingSourceObject: {fileID: 7024942230193326891, guid: b6a4a834a23b01c41832775ccd82dff6, type: 3}
   m_PrefabInstance: {fileID: 545232781317023073}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &582372927852119359
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 9220011539242154105}
+    m_Modifications:
+    - target: {fileID: 680663781348421119, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1790824385413229778, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2301493856774766427, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2343236353265916717, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3111049013524512663, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4015376176691687001, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6385469806640850998, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.08339
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -1.07
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7207363689804167742, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: looping
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7207363689804167742, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: playOnAwake
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7207363689804167742, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: autoRandomSeed
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8002669231037675054, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+      propertyPath: m_Name
+      value: FX_Weapon_Ice Effect (1)
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+--- !u!4 &6070426616263621694 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6641540407561173249, guid: 2948e271dc153fb4a86869fd3e8f1f36, type: 3}
+  m_PrefabInstance: {fileID: 582372927852119359}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1452140225919709621
 PrefabInstance:
@@ -2844,6 +2985,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 5010504081179827057, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8788191810534099794}
+    - targetCorrespondingSourceObject: {fileID: 5010504081179827057, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 9220011539242154105}
     - targetCorrespondingSourceObject: {fileID: 966622260458323346, guid: 1328716119a4ea148ab74b743501ce6b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3892619969707852335}
