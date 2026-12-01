@@ -75,6 +75,14 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
             localPlayer.ThunderDuration.Value,
             serverTime
         );
+        UpdateBuff(
+            BuffType.Magnet,
+            localPlayer.IsAlive.Value &&
+            localPlayer.IsUsingMagnet.Value,
+            localPlayer.MagnetEndTime.Value,
+            localPlayer.MagnetDuration.Value,
+            serverTime
+        );
         UpdateForcedMovementDebuffs(serverTime);
     }
 
