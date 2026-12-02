@@ -12042,6 +12042,7 @@ GameObject:
   - component: {fileID: 463705119}
   - component: {fileID: 463705118}
   - component: {fileID: 463705117}
+  - component: {fileID: 463705120}
   m_Layer: 0
   m_Name: Authentication
   m_TagString: Untagged
@@ -12090,6 +12091,24 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &463705120
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 463705116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 34fbdc7f0dd468f4ca62c5a8af518dc6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.Login.ClientVersionChecker
+  enableVersionCheck: 1
+  checkInUnityEditor: 1
+  authApiClient: {fileID: 0}
+  componentName: client
+  platformName: windows
+  requestTimeoutSeconds: 10
 --- !u!1 &467713957
 GameObject:
   m_ObjectHideFlags: 0
@@ -49876,7 +49895,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &8773196903274291685
 MonoBehaviour:
   m_ObjectHideFlags: 0
