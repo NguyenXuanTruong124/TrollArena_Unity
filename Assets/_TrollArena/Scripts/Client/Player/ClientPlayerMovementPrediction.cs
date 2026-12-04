@@ -99,7 +99,7 @@ namespace TrollArena.Client.Player
             bool hasStamina = false;
             if(playerState != null)
             {
-                isStunned = playerState.IsStunned.Value;
+                isStunned = playerState.IsActionDisabled;
                 stateSpeedMultiplier = isStunned ? 0f : playerState.MovementSpeedMultiplier.Value;
             }
             if(playerStamina != null)
@@ -152,18 +152,23 @@ namespace TrollArena.Client.Player
             bool hasStamina = false;
             if (playerState != null)
             {
-                isStunned = playerState.IsStunned.Value;
+                isStunned = playerState.IsActionDisabled;
                 stateSpeedMultiplier = isStunned ? 0f : playerState.MovementSpeedMultiplier.Value;
             }
             if(playerStamina != null)
             {
                 hasStamina = playerStamina.HasStamina;
             }
+            // Replayed inputs now have a different starting position. Keeping
+            // their old snapshots makes the next acknowledgement correct an
+            // error that was already fixed, repeatedly pulling the player back.
+            predictedStates.Clear();
             foreach (MovementInputCommand input in inputPendings)
             {
                 bool jumPressed = !isStunned && input.JumpPressed;
                 MovementSpeedRule.ApplyMovementSpeedRule(input.Input, input.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
                 simulation.Simulate(input.Input, input.DeltaTime, finalSpeedMultiplier, jumPressed);
+                predictedStates.Add(new PredictedMovementState(input.Sequence, transform.position));
             }
         }
 
