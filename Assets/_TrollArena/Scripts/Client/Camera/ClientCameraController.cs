@@ -90,6 +90,16 @@ namespace TrollArena.Client.Camera
             }
         }
 
+        public bool ReconcileReconnectOwner(ClientPlayerSetup player)
+        {
+            if (!isActiveAndEnabled || player == null || !player.IsOwner || !player.IsSpawned ||
+                LocalPlayerProvider.LocalPlayer != player || player.VisualTarget == null ||
+                cameraTarget == null || cinemachineCamera == null) return false;
+            cameraTarget.position = player.VisualTarget.position + Vector3.up * targetHeight;
+            cinemachineCamera.Target.TrackingTarget = cameraTarget;
+            return cinemachineCamera.Target.TrackingTarget == cameraTarget &&
+                cameraTarget.position == player.VisualTarget.position + Vector3.up * targetHeight;
+        }
         private void LateUpdate()
         {
             ClientPlayerSetup localPlayer =

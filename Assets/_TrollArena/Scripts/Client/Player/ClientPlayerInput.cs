@@ -125,6 +125,8 @@ namespace TrollArena.Client.Player
 
         private void Update()
         {
+            if (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended == true)
+            { movementAccumulator = 0f; jumpBuffered = sprintHeld = false; return; }
             if (!IsOwner || !IsSpawned) return;
 
             if (NetworkManager.Singleton == null) return;
@@ -157,6 +159,13 @@ namespace TrollArena.Client.Player
                 bool sprintPressed = sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed());
                 SimulateMovementTick(movementInput, jumpPressed, sprintPressed);
             }
+        }
+        public void ClearReconnectBufferedInput()
+        {
+            nextInputSequence = 0;
+            movementAccumulator = 0f;
+            jumpBuffered = false;
+            sprintHeld = false;
         }
 
         private void RefreshMainCamera()

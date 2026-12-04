@@ -13,6 +13,76 @@ namespace TrollArena.Client.Player
     public class ClientPlayerSetup : NetworkBehaviour
     {
         private NetworkPlayerState playerState;
+        private readonly System.Collections.Generic.Dictionary<MonoBehaviour, bool> suspendedActions = new();
+        private ulong preparedReconnectRevision;
+        private bool finalizingReconnect;
+        public bool IsReconnectLocalReady { get; private set; }
+        public bool PrepareReconnectReplica(ReconnectResult snapshot)
+        {
+            if (!IsSpawned || NetworkManager == null || snapshot == null || !snapshot.HasCharacter || NetworkObjectId != snapshot.CharacterObjectId ||
+                snapshot.TransportClientId != NetworkManager.LocalClientId) return false;
+            SuspendReconnectActions();
+            if (playerState == null) playerState = GetComponent<NetworkPlayerState>();
+            var movement = GetComponent<NetworkPlayerMovement>();
+            if (playerState == null || movement == null || playerState.GetReconnectFingerprint() != snapshot.StateFingerprint) return false;
+            if (preparedReconnectRevision != snapshot.SynchronizationRevision)
+            {
+                Vector3 position = movement.LastRemoteSnapshotTime > snapshot.CapturedServerTime ? movement.LastRemoteSnapshot.Position : snapshot.Position;
+                Quaternion rotation = movement.LastRemoteSnapshotTime > snapshot.CapturedServerTime ? movement.LastRemoteSnapshot.Rotation : snapshot.Rotation;
+                GetComponent<ClientPlayerMovementPrediction>()?.ResetForRespawn(position, rotation);
+                GetComponent<PlayerMovementSimulation>()?.ApplyState(position, rotation, snapshot.VerticalVelocity);
+                movement.ClientPrepareReconnect(snapshot.RespawnEpoch, snapshot.MovementEpoch, snapshot.ForcedMovementLocked);
+                preparedReconnectRevision = snapshot.SynchronizationRevision;
+            }
+            return true;
+        }
+        public void SuspendReconnectActions()
+        {
+            IsReconnectLocalReady = false;
+            GetComponent<ClientPlayerInput>()?.ClearReconnectBufferedInput();
+            foreach (MonoBehaviour component in GetComponents<MonoBehaviour>())
+            {
+                string name = component.GetType().Name;
+                if (name != "ClientPlayerInput" && name != "ClientInventoryInput" && name != "ClientItemUse" &&
+                    name != "ClientItemInteraction" && name != "ClientItemPlacementPreview" && name != "ClientAimController") continue;
+                if (!suspendedActions.ContainsKey(component)) suspendedActions.Add(component, component.enabled);
+                component.enabled = false;
+            }
+        }
+        public bool FinalizeReconnectLocalPlayer(ReconnectResult confirmation)
+        {
+            if (!IsOwner || !IsSpawned || (confirmation.Stage != ReconnectStage.Completed && confirmation.Stage != ReconnectStage.ReceiptConfirmed) ||
+                confirmation.CharacterObjectId != NetworkObjectId || cameraTarget == null) return false;
+            var animation = GetComponent<ClientPlayerAnimator>();
+            if (animation == null || !animation.ReconcileReconnectActions()) return false;
+            if (IsReconnectLocalReady) return true;
+            finalizingReconnect = true;
+            try
+            {
+                SetupLocalPlayer(); ApplyEquippedSkin();
+                var camera = FindFirstObjectByType<ClientCameraController>();
+                if (camera == null || !camera.ReconcileReconnectOwner(this)) return false;
+                var statuses = FindObjectsByType<TrollArena.Client.UI.GamePlay.PlayerStatusView>(FindObjectsSortMode.None);
+                if (statuses.Length == 0) return false;
+                foreach (var status in statuses)
+                    if (!status.ReconcileReconnect(GetComponent<NetworkPlayerHealth>(), GetComponent<NetworkPlayerStamina>())) return false;
+                var buffs = FindFirstObjectByType<LocalPlayerBuffPresenter>();
+                var crosshair = FindFirstObjectByType<TrollArena.Client.UI.ClientCrosshairController>();
+                var equipped = GetComponent<TrollArena.Client.Item.ClientEquippedItemVisual>();
+                if (buffs == null || !buffs.ReconcileReconnectOwner(playerState) || crosshair == null ||
+                    !crosshair.ReconcileReconnectOwner(this) || equipped == null || !equipped.ReconcileReconnectVisual()) return false;
+            }
+            finally { finalizingReconnect = false; }
+            IsReconnectLocalReady = LocalPlayerProvider.LocalPlayer == this && LocalPlayerCameraTarget.Current == cameraTarget;
+            return IsReconnectLocalReady;
+        }
+        public void ResumeReconnectActions()
+        {
+            if (!IsReconnectLocalReady || !IsOwner) return;
+            GetComponent<ClientPlayerInput>()?.ClearReconnectBufferedInput();
+            foreach (var entry in suspendedActions) if (entry.Key != null) entry.Key.enabled = entry.Value;
+            suspendedActions.Clear();
+        }
 
         [SerializeField] private Transform cameraTarget;
 
@@ -115,6 +185,8 @@ namespace TrollArena.Client.Player
 
         private void SetupLocalPlayer()
         {
+            if (!finalizingReconnect && TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended == true)
+            { SuspendReconnectActions(); return; }
             LocalPlayerProvider.Register(this);
             LocalPlayerCameraTarget.Register(cameraTarget);
             GetComponent<ClientCameraLook>()?.EnableLocalControl();

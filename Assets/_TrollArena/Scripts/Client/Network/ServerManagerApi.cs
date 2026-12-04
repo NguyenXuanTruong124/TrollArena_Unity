@@ -67,7 +67,9 @@ namespace TrollArena.Client.Network
         public IEnumerator GetRoom(
             string roomId,
             Action<ManagedRoomInfo> onSuccess,
-            Action<string> onError)
+            Action<string> onError,
+            Func<bool> cancelled = null,
+            float maxDuration = 45f)
         {
             string safeId = UnityWebRequest.EscapeURL(
                 roomId.Trim().ToUpperInvariant()
@@ -77,7 +79,7 @@ namespace TrollArena.Client.Network
                 UnityWebRequest.kHttpVerbGET,
                 "/api/rooms/" + safeId,
                 onSuccess,
-                onError
+                onError, cancelled, maxDuration
             );
         }
 
@@ -85,7 +87,9 @@ namespace TrollArena.Client.Network
             string method,
             string path,
             Action<ManagedRoomInfo> onSuccess,
-            Action<string> onError)
+            Action<string> onError,
+            Func<bool> cancelled = null,
+            float maxDuration = 45f)
         {
             string effectiveBaseUrl = GetEffectiveBaseUrl();
             string url = effectiveBaseUrl.TrimEnd('/') + path;
@@ -100,7 +104,7 @@ namespace TrollArena.Client.Network
                     request.SetRequestHeader("Authorization", "Bearer " + AuthManager.Instance.AccessToken);
                 request.timeout = Mathf.Max(
                     1,
-                    Mathf.CeilToInt(requestTimeout)
+                    Mathf.CeilToInt(Mathf.Min(requestTimeout, maxDuration))
                 );
 
                 if (method == UnityWebRequest.kHttpVerbPOST)
@@ -114,7 +118,13 @@ namespace TrollArena.Client.Network
                     );
                 }
 
-                yield return request.SendWebRequest();
+                var operation = request.SendWebRequest();
+                while (!operation.isDone)
+                {
+                    if (cancelled?.Invoke() == true) { request.Abort(); yield break; }
+                    yield return null;
+                }
+                if (cancelled?.Invoke() == true) yield break;
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {

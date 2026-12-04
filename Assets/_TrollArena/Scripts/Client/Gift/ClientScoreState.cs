@@ -17,6 +17,52 @@ namespace TrollArena.Client.Gift
         public event Action<Dictionary<ulong, int>> ScoreChanged;
         public event Action<Dictionary<PlayerTeam, int>> TeamScoreChanged;
 
+        private string replayOperation;
+        private ulong replayRevision;
+        public bool ReconnectReady { get; private set; }
+        public bool ApplyReconnectSnapshot(TrollArena.Shared.Room.ReconnectResult result)
+        {
+            string key = result.MatchSessionId + ":" + result.RequestId + ":" + result.ConnectionGeneration;
+            if (key == replayOperation && result.SynchronizationRevision < replayRevision) return false;
+            if (key == replayOperation && result.SynchronizationRevision == replayRevision) return true;
+            if (result.ScoreClientIds == null || result.Scores == null || result.ScoreClientIds.Length != result.Scores.Length) return false;
+            var replacement = new Dictionary<ulong, int>();
+            for (int i = 0; i < result.Scores.Length; i++)
+                if (!replacement.TryAdd(result.ScoreClientIds[i], result.Scores[i])) return false;
+            // Live reliable updates received after the room-channel baseline supersede that baseline.
+            foreach (var id in result.ScoreClientIds)
+                if (GiftNetworkBridge.TryGetScoreAfter(id, result.SynchronizationRevision, out int current))
+                    replacement[id] = current;
+            int teamA = GiftNetworkBridge.TryGetTeamScoreAfter(PlayerTeam.TEAM_A, result.SynchronizationRevision, out int a) ? a : result.TeamAScore;
+            int teamB = GiftNetworkBridge.TryGetTeamScoreAfter(PlayerTeam.TEAM_B, result.SynchronizationRevision, out int b) ? b : result.TeamBScore;
+            carriedScore.Clear();
+            foreach (var pair in replacement) carriedScore.Add(pair.Key, pair.Value);
+            teamScores.Clear();
+            if (result.GameMode == TrollArena.Shared.Room.GameMode.TEAM_2V2)
+            {
+                teamScores[PlayerTeam.TEAM_A] = teamA;
+                teamScores[PlayerTeam.TEAM_B] = teamB;
+            }
+            replayOperation = key; replayRevision = result.SynchronizationRevision;
+            ReconnectReady = false;
+            return true;
+        }
+        public void RebindScoreIdentity(ulong oldClientId, ulong newClientId)
+        {
+            if (oldClientId == newClientId) return;
+            if (GiftNetworkBridge.TryGetScoreAfter(newClientId, 0, out int current)) carriedScore[newClientId] = current;
+            else if (!carriedScore.ContainsKey(newClientId) && carriedScore.TryGetValue(oldClientId, out int previous))
+                carriedScore[newClientId] = previous;
+            carriedScore.Remove(oldClientId);
+        }
+        public bool RefreshReconnectPresentation()
+        {
+            ReconnectReady = false;
+            var room = TrollArena.Shared.Room.RoomClientController.Instance?.CurrentRoomState;
+            var hud = FindFirstObjectByType<TrollArena.Client.UI.MatchScoreUI>();
+            if (room == null || hud == null) return false;
+            return ReconnectReady = hud.RefreshReconnectScores(room, carriedScore, teamScores);
+        }
         private void OnEnable()
         {
             GiftNetworkBridge.ScoreUpdated += UpdateScore;
@@ -33,11 +79,14 @@ namespace TrollArena.Client.Gift
         {
             if (playerScoreSnapshot == null) return;
             ulong clientId = playerScoreSnapshot.ClientId;
+            var roster = TrollArena.Shared.Room.RoomClientController.Instance?.CurrentRoomState?.Players;
+            if (roster != null && !System.Array.Exists(roster, player => player != null && player.ClientId == clientId)) return;
             int newScore = playerScoreSnapshot.TotalScore;
             bool hasPreviousScore = carriedScore.TryGetValue(clientId, out int previousScore);
             carriedScore[clientId] = newScore;
             if (NetworkManager.Singleton != null &&
         clientId == NetworkManager.Singleton.LocalClientId &&
+        !(TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false) &&
         hasPreviousScore &&
         newScore > previousScore)
             {

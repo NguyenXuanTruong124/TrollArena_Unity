@@ -13,6 +13,9 @@ namespace TrollArena.Client.UI
         [Tooltip("GameObject Glow phát sáng khi người chơi thuộc team này")]
         [SerializeField] private GameObject teamGlow;
 
+        public bool HasReconnectPresentation => teamText != null && scoreText != null;
+        public bool IsReconnectScoreReady(PlayerTeam team, int score) => HasReconnectPresentation &&
+            scoreText.text == score.ToString() && teamText.text == (team == PlayerTeam.TEAM_A ? "Team A" : "Team B");
         private void Awake()
         {
             AutoFindGlow();
