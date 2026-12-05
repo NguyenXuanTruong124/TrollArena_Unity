@@ -114,6 +114,9 @@ namespace TrollArena.Client.Network
         public int rank2 = 50;
         public int rank3 = 30;
         public int rankDefault = 10;
+        public int twoVsTwoWin = 100;
+        public int twoVsTwoDraw = 50;
+        public int twoVsTwoLose = 50;
     }
 
     [Serializable]
