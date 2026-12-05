@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Gameplay;
 using TrollArena.Client.Network;
@@ -84,9 +85,11 @@ namespace TrollArena.Client.UI
         private readonly Dictionary<string, int> playerColorIndexById = new();
         private bool hasSubmittedMatch = false;
         private bool hasReturnedToLobby;
+        private bool hasPlayedResultAudio;
 
         private void OnEnable()
         {
+            hasPlayedResultAudio = false;
             if (clientMatchResultState != null)
             {
                 clientMatchResultState.MatchResultChanged += HandleMatchResult;
@@ -225,6 +228,9 @@ namespace TrollArena.Client.UI
 
             // 5. Bật con trỏ chuột để thao tác với nút bấm
             gameCursorController?.SetResultShowing(true);
+
+            // 6. Phát nhạc kết quả trận đấu (Win + Firework hoặc Lose)
+            PlayResultAudio(snapshot);
 
             try
             {
@@ -592,6 +598,7 @@ namespace TrollArena.Client.UI
 
         private void HandleMainMenuClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (roomClientController == null)
                 return;
             if (mainMenuButton != null) mainMenuButton.interactable = false;
@@ -605,12 +612,61 @@ namespace TrollArena.Client.UI
 
         private void HandleReturnToLobbyClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (roomClientController == null) return;
 
             if (lobbyButton != null) lobbyButton.interactable = false;
             if (playAgainButton != null) playAgainButton.interactable = false;
 
             roomClientController.ReturnToLobby();
+        }
+
+        private void PlayResultAudio(MatchResultSnapshot snapshot)
+        {
+            if (hasPlayedResultAudio)
+                return;
+
+            hasPlayedResultAudio = true;
+
+            ulong localClientId = 0;
+            if (roomClientController != null && roomClientController.TryGetLocalClientId(out ulong cid))
+            {
+                localClientId = cid;
+            }
+            else if (NetworkManager.Singleton != null)
+            {
+                localClientId = NetworkManager.Singleton.LocalClientId;
+            }
+
+            bool isWinner = false;
+            if (snapshot.PlayerMatchResultSnapshots != null)
+            {
+                foreach (var p in snapshot.PlayerMatchResultSnapshots)
+                {
+                    if (p.ClientId == localClientId)
+                    {
+                        if (snapshot.CurrentGameMode == GameMode.TEAM_2V2)
+                        {
+                            isWinner = snapshot.WinningTeam != PlayerTeam.NONE && p.PlayerTeam == snapshot.WinningTeam;
+                        }
+                        else
+                        {
+                            isWinner = p.Rank == 1;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if (isWinner)
+            {
+                AudioManager.Instance?.PlayWinMusic();
+                AudioManager.Instance?.PlayFirework();
+            }
+            else
+            {
+                AudioManager.Instance?.PlayLoseMusic();
+            }
         }
 
         private void HandleReturnToLobbyAccepted()

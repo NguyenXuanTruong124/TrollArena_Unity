@@ -1,4 +1,5 @@
 using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Network;
 using TrollArena.Shared.Network;
 using TrollArena.Shared.Room;
@@ -13,10 +14,12 @@ namespace TrollArena.Client.UI
         private NetworkTimeProvider networkTimeProvider;
         private double matchEndTime;
         private bool hasMatchEndTime;
+        private int lastTickSecond = -1;
 
         private void OnEnable()
         {
             Debug.Log($"[MATCH TIMER] ENABLE | Object={gameObject.name}");
+            lastTickSecond = -1;
             if (RoomClientController.Instance == null) return;
             roomClientController = RoomClientController.Instance;
             if(NetworkTimeProvider.Instance == null) return;
@@ -37,6 +40,7 @@ namespace TrollArena.Client.UI
         private void OnDisable()
         {
             Debug.Log($"[MATCH TIMER] DISABLE | Object={gameObject.name}");
+            lastTickSecond = -1;
             if (roomClientController != null)
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
@@ -90,6 +94,12 @@ namespace TrollArena.Client.UI
                 if (matchTimerText != null)
                 {
                     matchTimerText.text = $"{minutes:00}:{secondsLeft:00}";
+                }
+
+                if (seconds <= 10 && seconds != lastTickSecond)
+                {
+                    lastTickSecond = seconds;
+                    AudioManager.Instance?.PlayTimerTick();
                 }
             }
             else

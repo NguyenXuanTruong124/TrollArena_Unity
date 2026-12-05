@@ -7683,6 +7683,9 @@ MonoBehaviour:
   winterMapButton: {fileID: 8365000504634811678}
   arenaMapButton: {fileID: 4323008997715781889}
   cancelMapButton: {fileID: 456734866}
+  lobbyBackgroundImage: {fileID: 1993989213}
+  winterBgSprite: {fileID: 21300000, guid: 804fb0a27628d934eae25b98e86cdbed, type: 3}
+  arenaBgSprite: {fileID: 21300000, guid: fbcadfec2cad4d847bb8fc9b0502612e, type: 3}
   lobbyCanvasGroup: {fileID: 398360388}
 --- !u!4 &693825995
 Transform:
@@ -20663,7 +20666,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -2033.9999, y: -6}
+  m_AnchoredPosition: {x: -2034, y: -6}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!225 &1536134872
@@ -26639,6 +26642,17 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1953430792}
   m_CullTransparentMesh: 1
+--- !u!114 &1993989213 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 13217459089808867, guid: 409f0177829a568479112ce86b1c32e1, type: 3}
+  m_PrefabInstance: {fileID: 1040653052}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
 --- !u!1001 &2013305738
 PrefabInstance:
   m_ObjectHideFlags: 0

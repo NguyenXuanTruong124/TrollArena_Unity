@@ -441,6 +441,7 @@ namespace TrollArena.Client.UI.Shop
         /// </summary>
         public void SwitchCategory(ShopItemCategory category)
         {
+            AudioManager.Instance?.PlayButtonClick();
             currentCategory = category;
             UpdateCategoryTabVisuals();
             RefreshShopView();
@@ -629,6 +630,7 @@ namespace TrollArena.Client.UI.Shop
         private void OnSlotClicked(ShopItemSlotUI clickedSlot)
         {
             if (clickedSlot == null) return;
+            AudioManager.Instance?.PlayButtonClick();
 
             // Bỏ chọn ô cũ
             if (currentlySelectedSlot != null)
@@ -705,6 +707,7 @@ namespace TrollArena.Client.UI.Shop
             }
 
             // Mua (Purchase)
+            AudioManager.Instance?.PlayButtonClick();
             actionButton.interactable = false;
             if (actionButtonText != null) actionButtonText.text = "BUYING...";
 
@@ -713,6 +716,7 @@ namespace TrollArena.Client.UI.Shop
                 res =>
                 {
                     Debug.Log($"[SHOP] Mua thành công món: {item.DisplayName}!");
+                    AudioManager.Instance?.PlayShopPurchaseSuccess();
                     ownedItemIds.Add(item.ItemId);
                     currentlySelectedSlot.UpdateOwnershipState(true);
                     UpdateUserCurrencies();
@@ -738,6 +742,7 @@ namespace TrollArena.Client.UI.Shop
 
         public void CloseShop()
         {
+            AudioManager.Instance?.PlayButtonClick();
             gameObject.SetActive(false);
         }
     }

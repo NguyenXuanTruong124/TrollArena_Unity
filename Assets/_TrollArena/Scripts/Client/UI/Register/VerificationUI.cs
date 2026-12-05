@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Login;
 using TrollArena.Client.UI.Common;
@@ -298,6 +299,7 @@ namespace TrollArena.Client.UI.Register
 
         private void HandleVerifyClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
                 ShowError("AuthManager chưa được khởi tạo.");
@@ -384,6 +386,7 @@ namespace TrollArena.Client.UI.Register
 
         private void HandleResendClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (resendCooldown > 0f)
                 return;
 
@@ -426,6 +429,7 @@ namespace TrollArena.Client.UI.Register
 
         private void HandleBackClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (verificationPanel != null)
                 verificationPanel.SetActive(false);
 
