@@ -173,6 +173,40 @@ namespace TrollArena.Client.UI
             scoreText.text = score.ToString();
         }
 
+        public void ApplyEndGameResultStyle(int score, bool is2v2)
+        {
+            AutoFindComponents();
+
+            if (nameText != null)
+            {
+                nameText.fontStyle = FontStyles.Bold;
+                nameText.enableAutoSizing = true;
+                nameText.fontSizeMin = 18f;
+                nameText.fontSizeMax = 26f;
+                nameText.textWrappingMode = TextWrappingModes.NoWrap;
+                nameText.overflowMode = TextOverflowModes.Ellipsis;
+                nameText.alignment = TextAlignmentOptions.Center;
+                nameText.color = is2v2
+                    ? Color.white
+                    : new Color32(75, 40, 16, 255); // Nâu đậm rõ nét trên nền kem FFA
+            }
+
+            if (scoreText != null)
+            {
+                scoreText.text = $"{score:N0} pts";
+                scoreText.fontStyle = FontStyles.Bold;
+                scoreText.enableAutoSizing = true;
+                scoreText.fontSizeMin = 16f;
+                scoreText.fontSizeMax = 22f;
+                scoreText.textWrappingMode = TextWrappingModes.NoWrap;
+                scoreText.overflowMode = TextOverflowModes.Ellipsis;
+                scoreText.alignment = TextAlignmentOptions.Center;
+                scoreText.color = is2v2
+                    ? new Color32(255, 244, 196, 255) // Vàng kem sáng nổi bật trên nền Đỏ/Xanh 2vs2
+                    : new Color32(138, 66, 12, 255);  // Nâu cam đậm phân tách rõ với tên trên nền kem FFA
+            }
+        }
+
         public void SetResult(
             ulong clientId,
             int score,
@@ -188,14 +222,23 @@ namespace TrollArena.Client.UI
                 SetPlayerInfo(playerName, avatarId);
             }
         }
-        public void SetTeamWinner(PlayerTeam team)
+        public void SetTeamWinner(PlayerTeam team, Sprite teamAvatarSprite = null)
         {
             AutoFindComponents();
             CacheDefaultNameColor();
-            if (avatarImage != null &&
-                avatarImage.gameObject != gameObject)
+
+            if (avatarImage != null)
             {
-                avatarImage.gameObject.SetActive(false);
+                if (teamAvatarSprite != null)
+                {
+                    avatarImage.sprite = teamAvatarSprite;
+                    avatarImage.preserveAspect = true;
+                    avatarImage.gameObject.SetActive(true);
+                }
+                else if (avatarImage.gameObject != gameObject)
+                {
+                    avatarImage.gameObject.SetActive(false);
+                }
             }
 
             if (nameText == null)

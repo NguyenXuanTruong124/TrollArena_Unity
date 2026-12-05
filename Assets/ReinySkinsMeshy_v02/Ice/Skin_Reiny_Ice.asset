@@ -16,4 +16,5 @@ MonoBehaviour:
   displayName: Ice Reiny
   material: {fileID: 2100000, guid: cf642988ec9ec7f42a216426ea9f8635, type: 2}
   thumbnail: {fileID: 21300000, guid: 3f0fcc1fccacbc94baa0b703a5e7398b, type: 3}
+  shopThumbnail: {fileID: 21300000, guid: 67a57170082c66047850e773f1287b8f, type: 3}
   previewPrefab: {fileID: 5573413277839420867, guid: 10f09d552910f2c4c8a7afe1fe61b8ad, type: 3}

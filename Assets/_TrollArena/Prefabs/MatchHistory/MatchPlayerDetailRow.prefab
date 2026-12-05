@@ -950,8 +950,8 @@ MonoBehaviour:
   rankText: {fileID: 9176282539084730792}
   rewardCoinText: {fileID: 2719006259618188529}
   highlightBackground: {fileID: 1280575123195564881}
-  redTeamHighlightSprite: {fileID: 0}
-  blueTeamHighlightSprite: {fileID: 0}
+  redTeamHighlightSprite: {fileID: 21300000, guid: 0a26f786aae3bba48b30571bbfc6245a, type: 3}
+  blueTeamHighlightSprite: {fileID: 21300000, guid: eb3de5089fe35a044b5ff5fd4f726d53, type: 3}
   redFallbackTint: {r: 1, g: 0.45, b: 0.45, a: 1}
   blueFallbackTint: {r: 0.45, g: 0.72, b: 1, a: 1}
   rank1Sprite: {fileID: 21300000, guid: 4a8be55794468e9449a80de87299e2ee, type: 3}
