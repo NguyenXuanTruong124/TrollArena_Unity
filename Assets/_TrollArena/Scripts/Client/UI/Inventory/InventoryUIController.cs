@@ -9,6 +9,7 @@ using TrollArena.Client.Auth;
 using TrollArena.Cosmetics.ReinyV1;
 using TrollArena.Client.Network;
 using TrollArena.Client.Audio;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Inventory
 {
@@ -510,10 +511,15 @@ namespace TrollArena.Client.UI.Inventory
                 () =>
                 {
                     Debug.Log($"[INVENTORY] ✅ Server đã xác nhận trang bị thành công: {item.DisplayName}");
+                    NotificationPopupUI.ShowSuccess($"Equipped {item.DisplayName} successfully!");
                 },
                 err =>
                 {
                     Debug.LogError($"[INVENTORY] ❌ Lỗi trang bị từ server: {err}");
+                    string displayErr = !string.IsNullOrWhiteSpace(err)
+                        ? err
+                        : $"Failed to equip {item.DisplayName}. Please try again.";
+                    NotificationPopupUI.ShowError(displayErr);
                     // Rollback lại trạng thái cũ nếu server từ chối
                     if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
                     {
