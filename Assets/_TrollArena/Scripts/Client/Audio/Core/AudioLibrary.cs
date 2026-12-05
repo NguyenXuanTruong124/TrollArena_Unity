@@ -35,6 +35,9 @@ namespace TrollArena.Client.Audio
         public AudioClip gunFire;
         public AudioClip bulletHit;
         public AudioClip playerDeath;
+        public AudioClip gloveMiss;       
+        public AudioClip gloveHitScream;  
+        public AudioClip gloveMissLaugh;  
 
         [Header("Item Effects")]
         public AudioClip magnetActivate;
@@ -44,6 +47,22 @@ namespace TrollArena.Client.Audio
         public AudioClip glovePunch;
         public AudioClip bananaSlip;
         public AudioClip playerFall;
+        public AudioClip iceGunFreeze;
+        public AudioClip iceGunBreak;
+        public AudioClip trapTriggered;
+
+        [Header("Power Up")]
+        public AudioClip speedUpPickup;
+        public AudioClip healPickup;
+        public AudioClip shieldActivate;
+        public AudioClip shieldImpact62;
+        public AudioClip shieldImpact64;
+
+        [Header("Player Voice")]
+        public AudioClip playerScream;
+        [Header("Footstep")]
+        public AudioClip[] footstepWalk;
+        public AudioClip[] footstepRun;
 
     }
 }

@@ -5,6 +5,7 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Login;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Register
 {
@@ -12,6 +13,8 @@ namespace TrollArena.Client.UI.Register
     {
         [Header("Header Info")]
         [SerializeField] private TMP_Text descriptionText; // "We've sent a 6-digit code to example@gmail.com"
+        [Tooltip("Màu chữ hiển thị email (chọn trực tiếp bằng bảng màu trên Inspector)")]
+        [SerializeField] private Color emailTextColor = new Color(0.08f, 0.45f, 0.95f, 1f);
 
         [Header("OTP Inputs & Display")]
         [Tooltip("Gán 6 TextMeshProUGUI của Text_01 đến Text_06 để hiển thị 6 số")]
@@ -226,11 +229,12 @@ namespace TrollArena.Client.UI.Register
 
             if (descriptionText != null)
             {
-                descriptionText.text = $"We've sent a 6-digit code to\n<color=#FFD700>{currentEmail}</color>";
+                string hexColor = ColorUtility.ToHtmlStringRGB(emailTextColor);
+                descriptionText.text = $"We've sent a 6-digit code to\n<color=#{hexColor}>{currentEmail}</color>";
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
 
             ClearOtpDisplay();
 
@@ -273,7 +277,7 @@ namespace TrollArena.Client.UI.Register
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
         }
 
         private void ClearOtpDisplay()
@@ -316,7 +320,7 @@ namespace TrollArena.Client.UI.Register
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
 
             Debug.Log($"[VERIFICATION UI] Xác thực OTP cho {currentEmail}: {currentOtp}");
             AuthManager.Instance.VerifyOtp(currentEmail, currentOtp);
@@ -340,8 +344,7 @@ namespace TrollArena.Client.UI.Register
         {
             if (errorText != null)
             {
-                errorText.color = Color.green;
-                errorText.text = "Đăng ký thành công! Đang chuyển về màn hình đăng nhập...";
+                errorText.ShowAnimatedError("Đăng ký thành công! Đang chuyển về màn hình đăng nhập...", Color.green);
             }
 
             yield return new WaitForSeconds(1.2f);
@@ -370,8 +373,7 @@ namespace TrollArena.Client.UI.Register
             ClearOtpDisplay();
             if (errorText != null)
             {
-                errorText.color = Color.red;
-                errorText.text = "";
+                errorText.ClearAnimatedError();
             }
         }
 
@@ -407,8 +409,7 @@ namespace TrollArena.Client.UI.Register
 
             if (errorText != null)
             {
-                errorText.color = Color.cyan;
-                errorText.text = "Mã OTP mới đã được gửi tới email của bạn!";
+                errorText.ShowAnimatedError("Mã OTP mới đã được gửi tới email của bạn!", Color.cyan);
             }
 
             // Đặt lại thời gian đếm ngược 60 giây
@@ -438,8 +439,7 @@ namespace TrollArena.Client.UI.Register
         {
             if (errorText != null)
             {
-                errorText.color = Color.red;
-                errorText.text = message;
+                errorText.ShowAnimatedError(message, Color.red);
             }
             Debug.LogWarning($"[VERIFICATION UI] {message}");
         }

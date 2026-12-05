@@ -1,10 +1,17 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class GameCursorController : MonoBehaviour
 {
     private bool isLocked;
     private bool isResultShowing;
+    private bool isSettingsShowing;
+    private TrollArena.Client.UI.Settings.SettingsUIController settingsController;
+
+    public void RegisterSettings(TrollArena.Client.UI.Settings.SettingsUIController controller)
+    {
+        settingsController = controller;
+    }
 
     private void OnEnable()
     {
@@ -13,7 +20,7 @@ public class GameCursorController : MonoBehaviour
 
     private void Update()
     {
-        if (isResultShowing)
+        if (isResultShowing || isSettingsShowing)
         {
             if (Cursor.lockState != CursorLockMode.None || !Cursor.visible)
             {
@@ -24,17 +31,31 @@ public class GameCursorController : MonoBehaviour
 
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            UnlockCursor();
+            if (settingsController != null)
+            {
+                settingsController.ToggleSetting();
+            }
+            else
+            {
+                UnlockCursor();
+            }
+            return;
         }
         else if (!isLocked && Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
         {
+            if (UnityEngine.EventSystems.EventSystem.current != null &&
+                UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+            {
+                return;
+            }
+
             LockCursor();
         }
     }
 
     public void LockCursor()
     {
-        if (isResultShowing) return;
+        if (isResultShowing || isSettingsShowing) return;
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
@@ -60,7 +81,21 @@ public class GameCursorController : MonoBehaviour
         {
             UnlockCursor();
         }
-        else
+        else if (!isSettingsShowing)
+        { 
+            LockCursor(); 
+        } 
+    }
+
+    public void SetSettingsShowing(bool showing)
+    {
+        isSettingsShowing = showing;
+
+        if (showing)
+        {
+            UnlockCursor();
+        }
+        else if (!isResultShowing)
         { 
             LockCursor(); 
         } 

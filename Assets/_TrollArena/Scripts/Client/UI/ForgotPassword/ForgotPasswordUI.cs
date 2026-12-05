@@ -2,6 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using TrollArena.Client.Auth;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.ForgotPassword
 {
@@ -79,7 +80,7 @@ namespace TrollArena.Client.UI.ForgotPassword
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
         }
 
         private void OnDestroy()
@@ -104,14 +105,14 @@ namespace TrollArena.Client.UI.ForgotPassword
         public void ClearInputs()
         {
             if (emailInput != null) emailInput.text = "";
-            if (errorText != null) errorText.text = "";
+            if (errorText != null) errorText.ClearAnimatedError();
         }
 
         private void HandleSendOtpClicked()
         {
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
@@ -122,12 +123,12 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@") || !email.Contains("."))
             {
-                ShowError("Vui lòng nhập địa chỉ Email hợp lệ.");
+                ShowError("Please enter a valid email address.");
                 return;
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
 
             Debug.Log($"[FORGOT PASSWORD UI] Gửi yêu cầu OTP đặt lại mật khẩu cho: {email}");
             AuthManager.Instance.RequestPasswordReset(email);
@@ -173,15 +174,14 @@ namespace TrollArena.Client.UI.ForgotPassword
             }
 
             if (errorText != null)
-                errorText.text = "";
+                errorText.ClearAnimatedError();
         }
 
         private void ShowError(string message)
         {
             if (errorText != null)
             {
-                errorText.color = Color.red;
-                errorText.text = message;
+                errorText.ShowAnimatedError(message, Color.red);
             }
             Debug.LogWarning($"[FORGOT PASSWORD UI] {message}");
         }
