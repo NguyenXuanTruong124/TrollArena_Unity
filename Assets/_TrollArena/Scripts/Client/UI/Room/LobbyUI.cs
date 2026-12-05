@@ -51,6 +51,11 @@ namespace TrollArena.Client.UI.Room
         [SerializeField] private Button arenaMapButton;
         [SerializeField] private Button cancelMapButton;
 
+        [Header("Lobby Background")]
+        [SerializeField] private Image lobbyBackgroundImage;
+        [SerializeField] private Sprite winterBgSprite;
+        [SerializeField] private Sprite arenaBgSprite;
+
 
         [SerializeField] private CanvasGroup lobbyCanvasGroup;
 
@@ -133,6 +138,19 @@ namespace TrollArena.Client.UI.Room
                 MapId.Arena => arenaMapSprite,
                 _ => winterMapSprite
             };
+            if (lobbyBackgroundImage != null)
+            {
+                Sprite targetBg = snapshot.SelectedMapId switch
+                {
+                    MapId.Winter => winterBgSprite,
+                    MapId.Arena => arenaBgSprite,
+                    _ => winterBgSprite
+                };
+                if (targetBg != null)
+                {
+                    lobbyBackgroundImage.sprite = targetBg;
+                }
+            }
             currentMapButton.interactable = isHost && roomIsLobby;
             changeMode.gameObject.SetActive(isHost);
             startButton.gameObject.SetActive(isHost);
@@ -222,7 +240,7 @@ namespace TrollArena.Client.UI.Room
         {
             if (roomClientController == null)
                 return;
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPlayerReady();
             roomClientController.ToggleReady();
         }
 

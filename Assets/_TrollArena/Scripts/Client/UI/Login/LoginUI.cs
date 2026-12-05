@@ -2,6 +2,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Network;
 using TrollArena.Client.UI.Common;
@@ -176,6 +177,7 @@ namespace TrollArena.Client.UI.Login
 
         private void HandleOpenRegisterClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (registerPanel != null)
             {
                 RectTransform rt = registerPanel.GetComponent<RectTransform>();
@@ -196,6 +198,7 @@ namespace TrollArena.Client.UI.Login
 
         private void HandleOpenForgotPasswordClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (forgotPasswordPanel != null)
             {
                 RectTransform rt = forgotPasswordPanel.GetComponent<RectTransform>();
@@ -314,6 +317,7 @@ namespace TrollArena.Client.UI.Login
 
         public void TogglePasswordVisibility()
         {
+            AudioManager.Instance?.PlayButtonClick();
             isPasswordVisible = !isPasswordVisible;
 
             if (passwordInput != null)
@@ -399,6 +403,7 @@ namespace TrollArena.Client.UI.Login
 
         private void HandleLoginClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             Debug.Log("[LOGIN UI] Login button clicked");
 
             if (AuthManager.Instance == null)

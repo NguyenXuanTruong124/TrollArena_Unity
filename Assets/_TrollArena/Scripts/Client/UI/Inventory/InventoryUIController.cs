@@ -281,6 +281,7 @@ namespace TrollArena.Client.UI.Inventory
         /// </summary>
         public void SwitchCategory(ShopItemCategory category)
         {
+            AudioManager.Instance?.PlayButtonClick();
             currentCategory = category;
             UpdateCategoryTabVisuals();
             RefreshInventoryView();
@@ -422,6 +423,7 @@ namespace TrollArena.Client.UI.Inventory
         private void OnSlotClicked(InventoryItemSlotUI clickedSlot)
         {
             if (clickedSlot == null || clickedSlot.ItemData == null) return;
+            AudioManager.Instance?.PlayButtonClick();
 
             // Bỏ chọn ô cũ
             if (currentlySelectedSlot != null)
@@ -485,6 +487,8 @@ namespace TrollArena.Client.UI.Inventory
         {
             if (slot == null || slot.ItemData == null) return;
             if (slot.IsEquipped) return;
+
+            AudioManager.Instance?.PlayEquipItem();
 
             var item = slot.ItemData;
             string previousSkin = AuthManager.Instance?.CurrentUser?.equippedSkin;
@@ -582,6 +586,7 @@ namespace TrollArena.Client.UI.Inventory
 
         public void CloseInventory()
         {
+            AudioManager.Instance?.PlayButtonClick();
             gameObject.SetActive(false);
         }
     }
