@@ -714,15 +714,20 @@ namespace TrollArena.Client.UI.Room
             }
 
             // Nếu người chơi nhập mã vào phòng (Join / Rejoin trận đang diễn ra)
-            StartCoroutine(RouteEnteredRoomRoutine());
+            StartCoroutine(RouteEnteredRoomRoutine(roomId));
         }
 
-        private IEnumerator RouteEnteredRoomRoutine()
+        private IEnumerator RouteEnteredRoomRoutine(string enteredRoomId)
         {
-            // Chờ một chút nếu snapshot trạng thái phòng từ Server đang trên đường gửi tới
+            // Chờ snapshot trạng thái đúng của phòng vừa vào từ Server gửi tới (tối đa 2 giây)
             float waitTimer = 0f;
-            while (roomClientController != null && roomClientController.CurrentRoomState == null && waitTimer < 0.5f)
+            while (roomClientController != null && waitTimer < 2.0f)
             {
+                var snap = roomClientController.CurrentRoomState;
+                if (snap != null && (string.IsNullOrEmpty(enteredRoomId) || string.Equals(snap.RoomId, enteredRoomId, System.StringComparison.OrdinalIgnoreCase)))
+                {
+                    break;
+                }
                 waitTimer += Time.unscaledDeltaTime;
                 yield return null;
             }

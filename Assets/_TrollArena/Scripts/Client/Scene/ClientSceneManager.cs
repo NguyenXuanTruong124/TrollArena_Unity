@@ -138,46 +138,61 @@ namespace TrollArena.Client.Scene
             isLoadingLobby = false;
         }
 
+        private bool isLoadingGameplay;
+
         public void ShowGameplay()
         {
-            if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
+            if (isLoadingGameplay)
             {
-                Debug.LogWarning(
-                    $"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded."
-                );
                 return;
             }
-
-            Debug.Log(
-                $"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}."
-            );
 
             StartCoroutine(ShowGameplayRoutine());
         }
 
         private IEnumerator ShowGameplayRoutine()
         {
-            AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
-                GAMEPLAY_SCENE,
-                LoadSceneMode.Additive
-            );
-
-            yield return loadOperation;
+            isLoadingGameplay = true;
 
             UnityEngine.SceneManagement.Scene gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+            if (!gameplayScene.isLoaded)
+            {
+                Debug.Log($"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}.");
+
+                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+                    GAMEPLAY_SCENE,
+                    LoadSceneMode.Additive
+                );
+
+                if (loadOperation != null)
+                {
+                    yield return loadOperation;
+                }
+
+                gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+            }
+            else
+            {
+                Debug.LogWarning($"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded. Ensuring Menu/Lobby scenes are unloaded.");
+            }
+
             if (gameplayScene.isLoaded)
             {
                 SceneManager.SetActiveScene(gameplayScene);
             }
 
+            // Luôn dỡ sạch cả Lobby và RoomMenu (không dùng else if để tránh kẹt UI RoomMenu đè lên Gameplay)
             if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
             {
                 yield return SceneManager.UnloadSceneAsync(LOBBY_SCENE);
             }
-            else if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+
+            if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
                 yield return SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
             }
+
+            isLoadingGameplay = false;
         }
 
         public void ShowTestScene()
