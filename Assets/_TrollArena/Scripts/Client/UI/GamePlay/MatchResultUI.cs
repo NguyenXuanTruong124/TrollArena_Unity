@@ -5,6 +5,7 @@ using TrollArena.Client.Gameplay;
 using TrollArena.Client.Network;
 using TrollArena.Client.Result;
 using TrollArena.Client.Scene;
+using TrollArena.Shared.Player;
 using TrollArena.Shared.Result;
 using TrollArena.Shared.Room;
 using Unity.Netcode;
@@ -483,13 +484,28 @@ namespace TrollArena.Client.UI
                 ? ApiClient.CachedRewardsConfig
                 : new MatchRewardsConfigDto();
 
-            int rewardCoins = myRank switch
+            int rewardCoins;
+            if (snapshot.CurrentGameMode == GameMode.TEAM_2V2)
             {
-                1 => config.rank1,
-                2 => config.rank2,
-                3 => config.rank3,
-                _ => config.rankDefault
-            };
+                if (snapshot.WinningTeam == PlayerTeam.NONE)
+                {
+                    rewardCoins = config.twoVsTwoDraw;
+                }
+                else
+                {
+                    rewardCoins = myRank == 1 ? config.twoVsTwoWin : config.twoVsTwoLose;
+                }
+            }
+            else
+            {
+                rewardCoins = myRank switch
+                {
+                    1 => config.rank1,
+                    2 => config.rank2,
+                    3 => config.rank3,
+                    _ => config.rankDefault
+                };
+            }
 
             coinRewardText.text = $"+{rewardCoins}";
             coinRewardBanner.SetActive(true);
