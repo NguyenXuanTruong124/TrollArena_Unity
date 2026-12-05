@@ -427,7 +427,7 @@ namespace TrollArena.Client.UI.Room
                 Debug.LogWarning(
                     "[ROOM MENU UI] Room ID is empty."
                 );
-                ShowRoomError("Vui lòng nhập mã phòng!", false);
+                ShowRoomError("Enter a room code.", false);
                 return;
             }
 
@@ -655,16 +655,23 @@ namespace TrollArena.Client.UI.Room
         }
         private void ShowRoomError(string error, bool isCreate)
         {
-            string actionName = isCreate ? "Tạo phòng" : "Vào phòng";
-            Debug.LogError($"[ROOM MENU UI] {actionName} thất bại: {error}");
+            string actionName = isCreate ? "Create room" : "Join room";
+            Debug.LogError($"[ROOM MENU UI] {actionName} failed: {error}");
+
+            string displayError = !string.IsNullOrWhiteSpace(error)
+                ? error
+                : (isCreate ? "Create room failed." : "Failed to join room.");
+
+            NotificationPopupUI.ShowError(displayError);
+
             TMP_Text target = isCreate
                 ? createRoomErrorText
                 : joinRoomErrorText;
 
-            if (target != null)
+            if (target != null && NotificationPopupUI.Instance == null)
             {
                 target.gameObject.SetActive(true);
-                target.ShowAnimatedError(error);
+                target.ShowAnimatedError(displayError);
             }
         }
 

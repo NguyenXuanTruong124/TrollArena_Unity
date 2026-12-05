@@ -9,6 +9,7 @@ using TrollArena.Client.Auth;
 using TrollArena.Cosmetics.ReinyV1;
 using TrollArena.Client.Network;
 using TrollArena.Client.Audio;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Shop
 {
@@ -717,6 +718,7 @@ namespace TrollArena.Client.UI.Shop
                 {
                     Debug.Log($"[SHOP] Mua thành công món: {item.DisplayName}!");
                     AudioManager.Instance?.PlayShopPurchaseSuccess();
+                    NotificationPopupUI.ShowSuccess($"Purchased {item.DisplayName} successfully!");
                     ownedItemIds.Add(item.ItemId);
                     currentlySelectedSlot.UpdateOwnershipState(true);
                     UpdateUserCurrencies();
@@ -733,6 +735,10 @@ namespace TrollArena.Client.UI.Shop
                 err =>
                 {
                     Debug.LogError($"[SHOP] Mua thất bại: {err}");
+                    string displayErr = !string.IsNullOrWhiteSpace(err)
+                        ? err
+                        : "Could not complete the purchase. Check your inventory and balance.";
+                    NotificationPopupUI.ShowError(displayErr);
                     actionButton.interactable = true;
                     string currency = item.CurrencyType == ShopCurrencyType.Coins ? "COINS" : "GEMS";
                     if (actionButtonText != null) actionButtonText.text = item.Price == 0 ? "FREE" : $"{item.Price:N0} {currency}";
