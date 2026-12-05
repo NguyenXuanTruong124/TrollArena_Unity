@@ -30,7 +30,7 @@ namespace TrollArena.Client.UI.MatchHistory
         [Tooltip("Nút chuyển trang sau (>)")]
         [SerializeField] private Button nextPageButton;
 
-        [Tooltip("Các ảnh chấm tròn phân trang")]
+        [Tooltip("Ba chấm chỉ báo: trang đầu, các trang giữa, trang cuối. Các ảnh dư sẽ được ẩn.")]
         [SerializeField] private Image[] pageDotImages;
 
         [Header("Page Dot Sprites")]
@@ -53,6 +53,7 @@ namespace TrollArena.Client.UI.MatchHistory
         // Runtime states
         private int currentPage = 1;
         private int totalPages = 1;
+        private float? pageDotCenterX;
         private const int itemsPerPage = 6;
         private readonly List<MatchHistoryRowUI> spawnedHistoryRows = new();
 
@@ -132,12 +133,12 @@ namespace TrollArena.Client.UI.MatchHistory
                 nextPageButton.onClick.AddListener(HandleNextPage);
             }
 
-            // Gán sự kiện click trực tiếp vào từng chấm trang để chuyển nhanh
+            // Resolve the target at click time because the last page can change.
             if (pageDotImages != null)
             {
                 for (int i = 0; i < pageDotImages.Length; i++)
                 {
-                    int targetPage = i + 1;
+                    int dotIndex = i;
                     if (pageDotImages[i] != null)
                     {
                         var btn = pageDotImages[i].GetComponent<Button>();
@@ -148,6 +149,7 @@ namespace TrollArena.Client.UI.MatchHistory
                         btn.onClick.RemoveAllListeners();
                         btn.onClick.AddListener(() =>
                         {
+                            int targetPage = GetPageForDot(dotIndex);
                             if (currentPage != targetPage && targetPage <= totalPages)
                             {
                                 AudioManager.Instance?.PlayButtonClick();
@@ -167,6 +169,8 @@ namespace TrollArena.Client.UI.MatchHistory
             AudioManager.Instance?.PlayButtonClick();
 
             if (matchHistoryPanel != null) matchHistoryPanel.SetActive(true);
+            if (matchHistoryPanel != null && matchHistoryPanel.TryGetComponent<RectTransform>(out var panelRect))
+                panelRect.anchoredPosition = Vector2.zero;
             if (detailsController != null) detailsController.Close();
 
             currentPage = 1;
@@ -202,6 +206,23 @@ namespace TrollArena.Client.UI.MatchHistory
         {
             if (historyRowsContainer == null || historyRowPrefab == null) return;
 
+            // Đảm bảo luôn sắp xếp trận mới nhất lên đầu theo endTime / startTime
+            if (matches != null && matches.Count > 1)
+            {
+                matches.Sort((a, b) =>
+                {
+                    DateTime timeA = DateTime.MinValue;
+                    DateTime timeB = DateTime.MinValue;
+                    if (!string.IsNullOrEmpty(a.endTime)) DateTime.TryParse(a.endTime, out timeA);
+                    else if (!string.IsNullOrEmpty(a.startTime)) DateTime.TryParse(a.startTime, out timeA);
+
+                    if (!string.IsNullOrEmpty(b.endTime)) DateTime.TryParse(b.endTime, out timeB);
+                    else if (!string.IsNullOrEmpty(b.startTime)) DateTime.TryParse(b.startTime, out timeB);
+
+                    return timeB.CompareTo(timeA); // Giảm dần: Trận mới nhất luôn đứng đầu
+                });
+            }
+
             int count = matches?.Count ?? 0;
 
             for (int i = 0; i < count; i++)
@@ -218,6 +239,8 @@ namespace TrollArena.Client.UI.MatchHistory
                     spawnedHistoryRows.Add(row);
                 }
 
+                // Cố định thứ tự hiển thị trong VerticalLayoutGroup đúng theo index i
+                row.transform.SetSiblingIndex(i);
                 row.Setup(matches[i], OnMatchRowClicked);
             }
 
@@ -274,16 +297,37 @@ namespace TrollArena.Client.UI.MatchHistory
 
         private void UpdatePaginationVisuals()
         {
+            totalPages = Mathf.Max(1, totalPages);
+            currentPage = Mathf.Clamp(currentPage, 1, totalPages);
             if (prevPageButton != null) prevPageButton.interactable = currentPage > 1;
             if (nextPageButton != null) nextPageButton.interactable = currentPage < totalPages;
 
             if (pageDotImages != null && pageDotImages.Length > 0)
             {
+                // Three indicators: first page, interior pages, last page.
+                int selectedDot = currentPage == 1 ? 0 : currentPage == totalPages ? 2 : 1;
+                float center = 0f;
+                int count = 0;
+                foreach (var dot in pageDotImages)
+                {
+                    if (dot == null) continue;
+                    center += dot.rectTransform.anchoredPosition.x;
+                    count++;
+                }
+                if (!pageDotCenterX.HasValue) pageDotCenterX = count > 0 ? center / count : 0f;
+                center = pageDotCenterX.Value;
                 for (int i = 0; i < pageDotImages.Length; i++)
                 {
                     if (pageDotImages[i] != null)
                     {
-                        bool isCurrent = (i == currentPage - 1);
+                        pageDotImages[i].gameObject.SetActive(i < 3);
+                        if (i >= 3) continue;
+                        var position = pageDotImages[i].rectTransform.anchoredPosition;
+                        pageDotImages[i].rectTransform.anchoredPosition = new Vector2(center + (i - 1) * 46f, position.y);
+                        var button = pageDotImages[i].GetComponent<Button>();
+                        if (button != null)
+                            button.interactable = i == 0 ? currentPage != 1 : i == 1 ? totalPages > 2 && (currentPage == 1 || currentPage == totalPages) : totalPages > 1 && currentPage != totalPages;
+                        bool isCurrent = i == selectedDot;
 
                         // 1. Nếu chấm có các object con (như hightligt_1), bật/tắt đúng theo trang đang chọn
                         for (int c = 0; c < pageDotImages[i].transform.childCount; c++)
@@ -303,6 +347,15 @@ namespace TrollArena.Client.UI.MatchHistory
                     }
                 }
             }
+        }
+
+        private int GetPageForDot(int index)
+        {
+            if (index == 0) return 1;
+            if (index == 2) return Mathf.Max(1, totalPages);
+            if (index == 1 && totalPages > 2)
+                return currentPage > 1 && currentPage < totalPages ? currentPage : 2;
+            return currentPage;
         }
 
         public void Close()

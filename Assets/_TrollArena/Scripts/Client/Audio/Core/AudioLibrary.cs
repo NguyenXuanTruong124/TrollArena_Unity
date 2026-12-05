@@ -60,6 +60,9 @@ namespace TrollArena.Client.Audio
 
         [Header("Player Voice")]
         public AudioClip playerScream;
+        [Header("Footstep")]
+        public AudioClip[] footstepWalk;
+        public AudioClip[] footstepRun;
 
     }
 }

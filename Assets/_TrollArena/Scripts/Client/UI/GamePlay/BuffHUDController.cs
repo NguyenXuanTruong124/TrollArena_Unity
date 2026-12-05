@@ -10,7 +10,8 @@ public class BuffHUDController : MonoBehaviour
     [SerializeField] private Sprite speedUpIcon;
     [SerializeField] private Sprite shieldIcon;
     [SerializeField] private Sprite healIcon;
-
+    [SerializeField] private Sprite magnetIcon;
+     
     private Coroutine healIconCoroutine;
     private BuffIconUI healIconInstance;
     [SerializeField] private float healIconDuration = 1f;
@@ -47,6 +48,7 @@ public class BuffHUDController : MonoBehaviour
                 BuffType.Trapped => trappedIcon,
                 BuffType.BananaSlip => bananaIcon,
                 BuffType.BoxingGlove => boxingGloveIcon,
+                BuffType.Magnet => magnetIcon,
                 _ => null
             };
 

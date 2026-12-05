@@ -30,6 +30,24 @@ namespace TrollArena.Client.Network
     }
 
     [Serializable]
+    public class MatchMapData
+    {
+        public int id;
+        public string code;
+        public string name;
+
+        public string DisplayName
+        {
+            get
+            {
+                if (!string.IsNullOrWhiteSpace(name)) return name.Trim();
+                if (!string.IsNullOrWhiteSpace(code)) return code.Trim();
+                return id switch { 1 => "Winter", 2 => "Fire", _ => "—" };
+            }
+        }
+    }
+
+    [Serializable]
     public class MatchRecordData
     {
         public string matchId;
@@ -37,6 +55,8 @@ namespace TrollArena.Client.Network
         public string status;     // "completed"
         public string startTime;  // ISO: 2026-10-17T...
         public string endTime;
+        public MatchMapData map;
+        public string MapDisplayName => map != null ? map.DisplayName : "—";
         public MatchMyResultData myResult;
         public List<MatchPlayerRecordData> players = new List<MatchPlayerRecordData>();
 
@@ -88,6 +108,15 @@ namespace TrollArena.Client.Network
     }
 
     [Serializable]
+    public class MatchRewardsConfigDto
+    {
+        public int rank1 = 100;
+        public int rank2 = 50;
+        public int rank3 = 30;
+        public int rankDefault = 10;
+    }
+
+    [Serializable]
     public class RecordPlayerResultDto
     {
         public string userId;
@@ -101,6 +130,7 @@ namespace TrollArena.Client.Network
     {
         public string roomId;
         public string gameMode;
+        public int mapId;
         public List<RecordPlayerResultDto> playerResults = new();
     }
 
@@ -138,6 +168,48 @@ namespace TrollArena.Client.Network
         private string GetAccessToken()
         {
             return AuthManager.Instance != null ? AuthManager.Instance.AccessToken : "";
+        }
+
+        private static MatchRewardsConfigDto cachedRewardsConfig;
+        public MatchRewardsConfigDto CachedRewardsConfig => cachedRewardsConfig ??= new MatchRewardsConfigDto();
+
+        /// <summary>
+        /// Lấy cấu hình phần thưởng coin theo thứ hạng từ Backend (đọc trực tiếp từ .env)
+        /// </summary>
+        public IEnumerator FetchRewardsConfig(Action<MatchRewardsConfigDto> onSuccess = null, Action<string> onError = null)
+        {
+            string url = $"{GetEffectiveBaseUrl().TrimEnd('/')}/api/matches/rewards-config";
+
+            using var request = UnityWebRequest.Get(url);
+            request.timeout = 5;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogWarning($"[MATCH-API] Không thể tải cấu hình thưởng coin, dùng mặc định: {request.error}");
+                cachedRewardsConfig ??= new MatchRewardsConfigDto();
+                onError?.Invoke(request.error);
+                yield break;
+            }
+
+            try
+            {
+                string json = request.downloadHandler.text;
+                var config = JsonUtility.FromJson<MatchRewardsConfigDto>(json);
+                if (config != null)
+                {
+                    cachedRewardsConfig = config;
+                    Debug.Log($"[MATCH-API] ✅ Đã tải cấu hình thưởng coin từ Backend (.env): #1={config.rank1}, #2={config.rank2}, #3={config.rank3}, #Other={config.rankDefault}");
+                    onSuccess?.Invoke(config);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning($"[MATCH-API] Lỗi parse rewards config: {ex.Message}");
+                cachedRewardsConfig ??= new MatchRewardsConfigDto();
+                onError?.Invoke(ex.Message);
+            }
         }
 
         /// <summary>

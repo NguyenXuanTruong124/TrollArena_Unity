@@ -33,40 +33,76 @@ namespace TrollArena.Client.Player
         {
             base.OnNetworkSpawn();
 
-            if (!IsOwner)
-                return;
+            if (IsOwner)
+            {
+                EnableInput();
+            }
+        }
 
+        public override void OnNetworkDespawn()
+        {
+            if (IsOwner)
+            {
+                DisableInput();
+            }
+            base.OnNetworkDespawn();
+        }
+
+        public override void OnGainedOwnership()
+        {
+            base.OnGainedOwnership();
+            Debug.Log($"[PLAYER INPUT] OnGainedOwnership ClientId={OwnerClientId}");
+            EnableInput();
+        }
+
+        public override void OnLostOwnership()
+        {
+            DisableInput();
+            base.OnLostOwnership();
+        }
+
+        private void EnableInput()
+        {
             RefreshMainCamera();
+            if (inputActions == null) inputActions = new TrollArenaInputActions();
 
             inputActions.Player.Enable();
-            networkPlayerMovement.RespawnTeleportReceived += HandleRespawnTeleport;
+            if (networkPlayerMovement != null)
+            {
+                networkPlayerMovement.RespawnTeleportReceived -= HandleRespawnTeleport;
+                networkPlayerMovement.RespawnTeleportReceived += HandleRespawnTeleport;
+            }
+            inputActions.Player.Jump.performed -= HandleJumpPerformed;
             inputActions.Player.Jump.performed += HandleJumpPerformed;
+            inputActions.Player.Sprint.performed -= HandleSprintPerformed;
             inputActions.Player.Sprint.performed += HandleSprintPerformed;
+            inputActions.Player.Sprint.canceled -= HandleSprintCanceled;
             inputActions.Player.Sprint.canceled += HandleSprintCanceled;
+
             nextInputSequence = 0;
             movementAccumulator = 0f;
             jumpBuffered = false;
             sprintHeld = false;
         }
 
-        public override void OnNetworkDespawn()
+        private void DisableInput()
         {
-            if (!IsOwner)
+            if (networkPlayerMovement != null)
             {
-                base.OnNetworkDespawn();
-                return;
+                networkPlayerMovement.RespawnTeleportReceived -= HandleRespawnTeleport;
             }
-            networkPlayerMovement.RespawnTeleportReceived -= HandleRespawnTeleport;
-            inputActions.Player.Jump.performed -= HandleJumpPerformed;
-            inputActions.Player.Sprint.performed -= HandleSprintPerformed;
-            inputActions.Player.Sprint.canceled -= HandleSprintCanceled;
-            inputActions.Player.Disable();
+            if (inputActions != null)
+            {
+                inputActions.Player.Jump.performed -= HandleJumpPerformed;
+                inputActions.Player.Sprint.performed -= HandleSprintPerformed;
+                inputActions.Player.Sprint.canceled -= HandleSprintCanceled;
+                inputActions.Player.Disable();
+            }
             nextInputSequence = 0;
             movementAccumulator = 0f;
             jumpBuffered = false;
             sprintHeld = false;
             mainCamera = null;
-            base.OnNetworkDespawn();
         }
 
         private void HandleJumpPerformed(

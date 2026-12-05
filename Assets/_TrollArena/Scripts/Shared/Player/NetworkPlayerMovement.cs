@@ -52,7 +52,9 @@ namespace TrollArena.Shared.Player
             );
         }
 
-        [Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Unreliable)]
+        // Each command represents one simulation tick. Losing or reordering
+        // commands would advance prediction farther than the server.
+        [Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Reliable)]
         public void SubmitMovementInputRpc(
             Vector2 input,
             bool jumpPressed,
@@ -182,6 +184,21 @@ namespace TrollArena.Shared.Player
 
             command = serverInputQueue.Dequeue();
             return true;
+        }
+
+        public void ServerResetInputSequence()
+        {
+            if (!IsServer) return;
+            serverInputQueue.Clear();
+            lastReceivedInputSequence = 0;
+            lastProcessedInputSequence = 0;
+            minimumAcceptedSequence = 0;
+            nextRejectionLogTime = 0f;
+            suppressedRejectionCount = 0;
+            waitingForRespawnAck = false;
+            forcedMovementLocked = false;
+            forcedMovementEndSent = false;
+            Debug.Log($"[MOVEMENT] ServerResetInputSequence for ClientId={OwnerClientId}");
         }
 
         public override void OnNetworkDespawn()

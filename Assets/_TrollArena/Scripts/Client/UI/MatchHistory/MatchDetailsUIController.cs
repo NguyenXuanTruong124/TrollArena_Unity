@@ -32,6 +32,10 @@ namespace TrollArena.Client.UI.MatchHistory
         [Tooltip("Text ngày thi đấu (Kéo Text_Date/Text (TMP) vào đây)")]
         [SerializeField] private TextMeshProUGUI dateText;
 
+        [Tooltip("Tên map từ bản ghi trận đấu")]
+        [SerializeField] private TextMeshProUGUI mapText;
+        [SerializeField] private TextMeshProUGUI rankText;
+
         [Header("Grid & Rows Container")]
         [Tooltip("Vùng chứa các dòng người chơi (Kéo GridContainer vào đây)")]
         [SerializeField] private Transform gridContainer;
@@ -175,6 +179,9 @@ namespace TrollArena.Client.UI.MatchHistory
             onBackCallback = onBack;
             gameObject.SetActive(true);
 
+            if (TryGetComponent<RectTransform>(out var panelRect))
+                panelRect.anchoredPosition = Vector2.zero;
+
             EnsureButtonsAndRaycasts();
 
             if (match == null) return;
@@ -204,6 +211,12 @@ namespace TrollArena.Client.UI.MatchHistory
 
             if (scoreText != null) scoreText.text = match.MyScore.ToString();
             if (dateText != null) dateText.text = match.FormattedDate;
+            if (mapText != null) mapText.text = "MAP: " + match.MapDisplayName;
+            if (rankText != null)
+            {
+                rankText.text = "#" + match.MyRank;
+                if (rankImage != null) rankImage.enabled = false;
+            }
 
             // 2. Cập nhật danh sách người chơi (GridContainer)
             string currentUserId = AuthManager.Instance?.CurrentUser?.id ?? "";
@@ -230,6 +243,7 @@ namespace TrollArena.Client.UI.MatchHistory
                 bool isSelf = string.Equals(p.userId, currentUserId, StringComparison.OrdinalIgnoreCase) ||
                               string.Equals(p.displayName, "YOU", StringComparison.OrdinalIgnoreCase);
 
+                row.transform.SetSiblingIndex(i);
                 row.Setup(p, isSelf);
             }
 

@@ -1,11 +1,15 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Text;
 using TMPro;
 using TrollArena.Client.Audio;
 using TrollArena.Client.Scene;
+using TrollArena.Client.UI.Common;
 using TrollArena.Shared.Room;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 
 namespace TrollArena.Client.UI.Room
@@ -57,6 +61,7 @@ namespace TrollArena.Client.UI.Room
         {
             changeGameModeCanvas.SetActive(false);
             changeMapCanvas.SetActive(false);
+            StartCoroutine(FetchActiveMapsRoutine());
             if (RoomClientController.Instance == null) return;
             roomClientController = RoomClientController.Instance;
             AudioManager.Instance?.PlayLobbyMusic();
@@ -225,6 +230,18 @@ namespace TrollArena.Client.UI.Room
         {
             if (roomClientController == null)
                 return;
+
+            RoomStateSnapshot snapshot = roomClientController.CurrentRoomState;
+            if (snapshot != null && snapshot.GameMode == GameMode.TEAM_2V2)
+            {
+                int playerCount = snapshot.Players != null ? snapshot.Players.Length : 0;
+                if (playerCount < 4)
+                {
+                    NotificationPopupUI.ShowError("2vs2 mode requires 4 players to start!");
+                    return;
+                }
+            }
+
             AudioManager.Instance?.PlayButtonClick();
             roomClientController.StartGame();
         }
@@ -269,8 +286,16 @@ namespace TrollArena.Client.UI.Room
         {
             AudioManager.Instance?.PlayButtonClick();
             changeGameModeCanvas.SetActive(true);
-            ffaSelectedVisual.SetActive(true);
-            team2V2SelectedVisual.SetActive(false);
+
+            GameMode currentMode = roomClientController != null && roomClientController.CurrentRoomState != null
+                ? roomClientController.CurrentRoomState.GameMode
+                : GameMode.FFA;
+
+            selectedGameMode = currentMode;
+            bool isFFA = currentMode == GameMode.FFA;
+            ffaSelectedVisual.SetActive(isFFA);
+            team2V2SelectedVisual.SetActive(!isFFA);
+
             lobbyCanvasGroup.interactable = false;
             lobbyCanvasGroup.blocksRaycasts = false;
             lobbyCanvasGroup.alpha = 0.5f;
@@ -325,6 +350,7 @@ namespace TrollArena.Client.UI.Room
 
             changeMapCanvas.SetActive(true);
             SetLobbyInteraction(false);
+            StartCoroutine(FetchActiveMapsRoutine());
         }
 
         private void SelectWinterMap()
@@ -367,6 +393,84 @@ namespace TrollArena.Client.UI.Room
             lobbyCanvasGroup.interactable = enabled;
             lobbyCanvasGroup.blocksRaycasts = enabled;
             lobbyCanvasGroup.alpha = enabled ? 1f : 0.5f;
+        }
+
+        [Serializable]
+        private class ActiveMapItemDto
+        {
+            public int id;
+            public string code;
+            public string name;
+        }
+
+        [Serializable]
+        private class ActiveMapsResponseWrapper
+        {
+            public ActiveMapItemDto[] items;
+        }
+
+        private IEnumerator FetchActiveMapsRoutine()
+        {
+            string baseUrl = "http://localhost:3000";
+            if (TrollArena.Client.Auth.AuthManager.Instance != null &&
+                TrollArena.Client.Auth.AuthManager.Instance.ApiClient != null &&
+                !string.IsNullOrEmpty(TrollArena.Client.Auth.AuthManager.Instance.ApiClient.BaseUrl))
+            {
+                baseUrl = TrollArena.Client.Auth.AuthManager.Instance.ApiClient.BaseUrl;
+            }
+
+            string url = $"{baseUrl.TrimEnd('/')}/api/maps";
+
+            using UnityWebRequest request = UnityWebRequest.Get(url);
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                try
+                {
+                    string rawJson = request.downloadHandler.text;
+                    string wrappedJson = "{\"items\":" + rawJson + "}";
+                    ActiveMapsResponseWrapper wrapper = JsonUtility.FromJson<ActiveMapsResponseWrapper>(wrappedJson);
+
+                    if (wrapper != null && wrapper.items != null)
+                    {
+                        bool hasWinter = false;
+                        bool hasArena = false;
+
+                        foreach (var m in wrapper.items)
+                        {
+                            if (m.id == (int)MapId.Winter || string.Equals(m.code, "WINTER", StringComparison.OrdinalIgnoreCase))
+                            {
+                                hasWinter = true;
+                            }
+                            if (m.id == (int)MapId.Arena || string.Equals(m.code, "ARENA", StringComparison.OrdinalIgnoreCase))
+                            {
+                                hasArena = true;
+                            }
+                        }
+
+                        if (winterMapButton != null)
+                        {
+                            winterMapButton.gameObject.SetActive(hasWinter);
+                        }
+
+                        if (arenaMapButton != null)
+                        {
+                            arenaMapButton.gameObject.SetActive(hasArena);
+                        }
+
+                        Debug.Log($"[LOBBY] Fetched active maps successfully. Winter={hasWinter}, Arena={hasArena}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[LOBBY] Parse active maps failed: {ex.Message}");
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"[LOBBY] Failed to fetch active maps from {url}: {request.error}");
+            }
         }
 
     }

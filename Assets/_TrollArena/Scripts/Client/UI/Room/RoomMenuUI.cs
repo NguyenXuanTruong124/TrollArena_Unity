@@ -20,6 +20,7 @@ namespace TrollArena.Client.UI.Room
         private bool isRequestingTopUp = false;
         private Coroutine topUpPollingCoroutine;
         private string currentRoomCode = "";
+        private bool isCreateRoomRequest = false;
         [Header("Create Room")]
         [SerializeField] private GameObject mainPanel;
         [SerializeField] private GameObject createRoomPanel;
@@ -449,6 +450,7 @@ namespace TrollArena.Client.UI.Room
         {
             Debug.LogError("[ROOM TEST 1] ProcessRoomRequest START");
             isProcessingRequest = true;
+            isCreateRoomRequest = createRoom;
             createRoomButton.interactable = false;
             joinRoomButton.interactable = false;
             ClearRoomErrors();
@@ -702,8 +704,41 @@ namespace TrollArena.Client.UI.Room
                 $"[ROOM MENU UI] Entered room successfully. RoomId={roomId}"
             );
             FinishRoomRequest();
-            AudioManager.Instance?.PlayLobbyMusic();
-            ClientSceneManager.Instance.ShowLobby();
+
+            // Nếu người chơi chủ động bấm Tạo phòng mới thì luôn vào Lobby ngay lập tức
+            if (isCreateRoomRequest)
+            {
+                AudioManager.Instance?.PlayLobbyMusic();
+                ClientSceneManager.Instance.ShowLobby();
+                return;
+            }
+
+            // Nếu người chơi nhập mã vào phòng (Join / Rejoin trận đang diễn ra)
+            StartCoroutine(RouteEnteredRoomRoutine());
+        }
+
+        private IEnumerator RouteEnteredRoomRoutine()
+        {
+            // Chờ một chút nếu snapshot trạng thái phòng từ Server đang trên đường gửi tới
+            float waitTimer = 0f;
+            while (roomClientController != null && roomClientController.CurrentRoomState == null && waitTimer < 0.5f)
+            {
+                waitTimer += Time.unscaledDeltaTime;
+                yield return null;
+            }
+
+            var currentRoom = roomClientController != null ? roomClientController.CurrentRoomState : null;
+            if (currentRoom != null && (currentRoom.RoomState == RoomState.IN_MATCH || currentRoom.RoomState == RoomState.STARTING))
+            {
+                Debug.Log("[ROOM MENU UI] 🔄 Room is currently IN_MATCH. Rejoining gameplay directly!");
+                AudioManager.Instance?.PlayGameplayMusic();
+                ClientSceneManager.Instance.ShowGameplay();
+            }
+            else
+            {
+                AudioManager.Instance?.PlayLobbyMusic();
+                ClientSceneManager.Instance.ShowLobby();
+            }
         }
 
         private void HandleOpenCreateRoomClicked()
