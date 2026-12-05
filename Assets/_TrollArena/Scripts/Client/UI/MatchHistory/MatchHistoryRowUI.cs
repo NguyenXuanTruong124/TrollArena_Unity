@@ -31,6 +31,10 @@ namespace TrollArena.Client.UI.MatchHistory
         [Tooltip("Text thời lượng trận đấu (MM:SS)")]
         [SerializeField] private TextMeshProUGUI durationText;
 
+        [Tooltip("Tên map từ dữ liệu trận đấu; trận cũ thiếu dữ liệu hiển thị dấu gạch ngang")]
+        [SerializeField] private TextMeshProUGUI mapText;
+        [SerializeField] private TextMeshProUGUI rankText;
+
         [Tooltip("Nút click vào dòng để xem chi tiết trận")]
         [SerializeField] private Button rowButton;
 
@@ -69,7 +73,28 @@ namespace TrollArena.Client.UI.MatchHistory
             if (rowButton == null) rowButton = GetComponent<Button>();
             if (rowButton != null)
             {
+                rowButton.onClick.RemoveListener(HandleClick);
                 rowButton.onClick.AddListener(HandleClick);
+            }
+
+            // 1. Tắt raycastTarget trên ảnh phân cách Img_Line (cao 207px) để không tràn sang đè lên các dòng lân cận
+            Transform lineTransform = transform.Find("Img_Line");
+            if (lineTransform != null && lineTransform.TryGetComponent<Image>(out var lineImg))
+            {
+                lineImg.raycastTarget = false;
+            }
+
+            // 2. Bật Image nền trong suốt của chính MatchHistoryRow (đúng chuẩn 80px) để nhận click chính xác cho riêng dòng này
+            if (TryGetComponent<Image>(out var rootImg))
+            {
+                rootImg.color = new Color(0f, 0f, 0f, 0f);
+                rootImg.raycastTarget = true;
+                rootImg.enabled = true;
+
+                if (rowButton != null && rowButton.targetGraphic == null)
+                {
+                    rowButton.targetGraphic = rootImg;
+                }
             }
         }
 
@@ -162,6 +187,12 @@ namespace TrollArena.Client.UI.MatchHistory
 
             // 6. Thời lượng trận
             if (durationText != null) durationText.text = matchData.FormattedDuration;
+            if (mapText != null) mapText.text = matchData.MapDisplayName;
+            if (rankText != null)
+            {
+                rankText.text = "#" + matchData.MyRank;
+                if (rankImage != null) rankImage.enabled = false;
+            }
         }
 
         private void HandleClick()

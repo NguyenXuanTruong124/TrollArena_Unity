@@ -2,6 +2,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Network;
 using TrollArena.Client.UI.Common;
@@ -16,6 +17,7 @@ namespace TrollArena.Client.UI.Login
 
         [Header("UI")]
         [SerializeField] private Button loginButton;
+        [SerializeField] private TMP_Text loginButtonText;
         [SerializeField] private TMP_Text errorText;
 
         [Header("Panels")]
@@ -44,19 +46,23 @@ namespace TrollArena.Client.UI.Login
         private GameObject mainEyeGo;
         private AuthManager subscribedAuthManager;
         private bool isPasswordVisible = false;
+        private Coroutine loginLoadingCoroutine;
+        private string originalLoginButtonText = "LOG IN";
 
         private void Awake()
         {
-            // Luôn đảm bảo khi mở game màn hình Login hiện lên đầu tiên
+            bool alreadyLoggedIn = AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn;
+
+            // Nếu đã đăng nhập trước đó (ví dụ từ Lobby hoặc Gameplay trở về), hiển thị thẳng RoomMenuPanel
             if (loginPanel != null)
             {
                 RectTransform rt = loginPanel.GetComponent<RectTransform>();
                 if (rt != null) rt.anchoredPosition = Vector2.zero;
-                loginPanel.SetActive(true);
+                loginPanel.SetActive(!alreadyLoggedIn);
             }
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
-            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(alreadyLoggedIn);
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
@@ -85,7 +91,11 @@ namespace TrollArena.Client.UI.Login
             ClearInputs();
             SetupPasswordToggle();
 
-            if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
+            subscribedAuthManager = AuthManager.Instance;
+            bool alreadyLoggedIn = subscribedAuthManager != null && subscribedAuthManager.IsLoggedIn;
+
+            if (loginPanel != null) loginPanel.SetActive(!alreadyLoggedIn);
+            if (roomMenuPanel != null) roomMenuPanel.SetActive(alreadyLoggedIn);
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
@@ -104,6 +114,14 @@ namespace TrollArena.Client.UI.Login
             if (loginButton != null)
             {
                 loginButton.onClick.AddListener(HandleLoginClicked);
+                if (loginButtonText == null)
+                {
+                    loginButtonText = loginButton.GetComponentInChildren<TMP_Text>();
+                }
+                if (loginButtonText != null)
+                {
+                    originalLoginButtonText = loginButtonText.text;
+                }
             }
             else
             {
@@ -132,17 +150,20 @@ namespace TrollArena.Client.UI.Login
                 forgotPasswordButton.onClick.AddListener(HandleOpenForgotPasswordClicked);
             }
 
-            subscribedAuthManager = AuthManager.Instance;
-
             if (subscribedAuthManager != null)
             {
                 subscribedAuthManager.OnLoginSuccess += HandleLoginSuccess;
                 subscribedAuthManager.OnLoginFailed += HandleLoginFailed;
+                subscribedAuthManager.OnLogout += HandleLogout;
 
-                // Nếu đã đăng nhập trước đó
-                if (subscribedAuthManager.IsLoggedIn)
+                // Nếu đã đăng nhập trước đó (từ Lobby hoặc Gameplay quay về),
+                // chỉ tải trước cache dữ liệu ngầm nếu cần, không kích hoạt popup và delay 1.2s
+                if (alreadyLoggedIn)
                 {
-                    HandleLoginSuccess(subscribedAuthManager.CurrentUser);
+                    if (ShopApiClient.Instance != null)
+                    {
+                        ShopApiClient.Instance.PreloadAll();
+                    }
                 }
             }
             else
@@ -156,6 +177,7 @@ namespace TrollArena.Client.UI.Login
 
         private void HandleOpenRegisterClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (registerPanel != null)
             {
                 RectTransform rt = registerPanel.GetComponent<RectTransform>();
@@ -176,6 +198,7 @@ namespace TrollArena.Client.UI.Login
 
         private void HandleOpenForgotPasswordClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (forgotPasswordPanel != null)
             {
                 RectTransform rt = forgotPasswordPanel.GetComponent<RectTransform>();
@@ -196,17 +219,30 @@ namespace TrollArena.Client.UI.Login
 
         public void ShowLoginPanel(string prefillUsername = null)
         {
+            StopLoginAnimation();
+
             if (loginPanel != null)
             {
                 RectTransform rt = loginPanel.GetComponent<RectTransform>();
                 if (rt != null) rt.anchoredPosition = Vector2.zero;
                 loginPanel.SetActive(true);
+                loginPanel.transform.SetAsLastSibling();
             }
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
             if (roomMenuPanel != null) roomMenuPanel.SetActive(false);
             if (forgotPasswordPanel != null) forgotPasswordPanel.SetActive(false);
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
+
+            if (profilePanel != null) profilePanel.SetActive(false);
+            if (transform.parent != null)
+            {
+                Transform foundShop = transform.parent.Find("ShopPanel");
+                if (foundShop != null) foundShop.gameObject.SetActive(false);
+
+                Transform foundInven = transform.parent.Find("InventoryPanel");
+                if (foundInven != null) foundInven.gameObject.SetActive(false);
+            }
 
             if (errorText != null) errorText.ClearAnimatedError();
             if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
@@ -281,6 +317,7 @@ namespace TrollArena.Client.UI.Login
 
         public void TogglePasswordVisibility()
         {
+            AudioManager.Instance?.PlayButtonClick();
             isPasswordVisible = !isPasswordVisible;
 
             if (passwordInput != null)
@@ -323,6 +360,8 @@ namespace TrollArena.Client.UI.Login
 
         private void OnDestroy()
         {
+            StopLoginAnimation();
+
             if (loginButton != null)
             {
                 loginButton.onClick.RemoveListener(HandleLoginClicked);
@@ -353,22 +392,29 @@ namespace TrollArena.Client.UI.Login
             {
                 subscribedAuthManager.OnLoginSuccess -= HandleLoginSuccess;
                 subscribedAuthManager.OnLoginFailed -= HandleLoginFailed;
+                subscribedAuthManager.OnLogout -= HandleLogout;
             }
+        }
+
+        private void HandleLogout()
+        {
+            ShowLoginPanel();
         }
 
         private void HandleLoginClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             Debug.Log("[LOGIN UI] Login button clicked");
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
             if (usernameInput == null || passwordInput == null)
             {
-                ShowError("Username hoặc Password Input chưa được gán.");
+                ShowError("Username or password field is missing.");
                 return;
             }
 
@@ -377,6 +423,8 @@ namespace TrollArena.Client.UI.Login
 
             if (errorText != null)
                 errorText.ClearAnimatedError();
+
+            StartLoginAnimation();
 
             AuthManager.Instance.Login(
                 usernameInput.text,
@@ -390,6 +438,8 @@ namespace TrollArena.Client.UI.Login
                 $"[LOGIN UI] Login successful. Welcome {user.displayName}"
             );
 
+            StopLoginAnimation();
+
             if (passwordInput != null)
                 passwordInput.text = "";
 
@@ -399,7 +449,13 @@ namespace TrollArena.Client.UI.Login
         private System.Collections.IEnumerator ShowSuccessAndTransitionRoutine(UserData user)
         {
             // 1. Hiển thị thông báo thành công trên Popup trước
-            NotificationPopupUI.ShowSuccess($"Đăng nhập thành công! Chào mừng {user.displayName ?? user.username}");
+            NotificationPopupUI.ShowSuccess("Login successful!");
+
+            // ⚡ Kích hoạt tải ngầm toàn bộ dữ liệu Shop & Kho đồ vào RAM ngay trong lúc chờ 1.2s
+            if (ShopApiClient.Instance != null)
+            {
+                ShopApiClient.Instance.PreloadAll();
+            }
 
             if (loginButton != null)
                 loginButton.interactable = false;
@@ -433,11 +489,67 @@ namespace TrollArena.Client.UI.Login
                 $"[LOGIN UI] Login failed: {error}"
             );
 
+            StopLoginAnimation();
+
             ShowError(error);
         }
 
+        #region Login Loading Animation
+        private void StartLoginAnimation()
+        {
+            StopLoginAnimation();
+            loginLoadingCoroutine = StartCoroutine(AnimateLoginDotsRoutine());
+        }
+
+        private void StopLoginAnimation()
+        {
+            if (loginLoadingCoroutine != null)
+            {
+                StopCoroutine(loginLoadingCoroutine);
+                loginLoadingCoroutine = null;
+            }
+
+            if (loginButtonText != null && !string.IsNullOrEmpty(originalLoginButtonText))
+            {
+                loginButtonText.text = originalLoginButtonText;
+            }
+
+            if (loginButton != null)
+            {
+                loginButton.interactable = true;
+            }
+        }
+
+        private System.Collections.IEnumerator AnimateLoginDotsRoutine()
+        {
+            if (loginButton != null)
+            {
+                loginButton.interactable = false;
+            }
+
+            string[] frames = new string[] { "LOGGING IN .", "LOGGING IN . .", "LOGGING IN . . ." };
+            int index = 0;
+
+            while (true)
+            {
+                if (loginButtonText != null)
+                {
+                    loginButtonText.text = frames[index];
+                }
+                index = (index + 1) % frames.Length;
+                yield return new WaitForSeconds(0.35f);
+            }
+        }
+        #endregion
+
         private void ShowError(string message)
         {
+            if (message != null && (message.Contains("currently in a match") || message.Contains("trận đấu")))
+            {
+                message = "This account is currently in a match. Please wait until it ends!";
+                NotificationPopupUI.ShowError(message);
+            }
+
             if (errorText != null)
             {
                 errorText.ShowAnimatedError(message);

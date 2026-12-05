@@ -9,11 +9,13 @@ namespace TrollArena.Cosmetics.ReinyV1
         [SerializeField] private string displayName;
         [SerializeField] private Material material;
         [SerializeField] private Sprite thumbnail;
+        [SerializeField] private Sprite shopThumbnail;
         [SerializeField] private GameObject previewPrefab;
         public string SkinId => skinId;
         public string DisplayName => displayName;
         public Material Material => material;
         public Sprite Thumbnail => thumbnail;
+        public Sprite ShopThumbnail => shopThumbnail != null ? shopThumbnail : thumbnail;
         public GameObject PreviewPrefab => previewPrefab;
 
 #if UNITY_EDITOR

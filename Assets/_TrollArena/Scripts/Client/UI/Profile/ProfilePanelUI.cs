@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Profile;
 using TrollArena.Client.UI.MatchHistory;
@@ -285,6 +286,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleRenameClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (nameInputField != null)
             {
                 string currentEnteredName = nameInputField.text.Trim();
@@ -320,6 +322,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleChangeAvatarClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (changeAvatarPanelUI == null && changeAvatarPanel != null)
             {
                 changeAvatarPanelUI = changeAvatarPanel.GetComponent<ChangeAvatarPanelUI>();
@@ -337,16 +340,31 @@ namespace TrollArena.Client.UI.Profile
             // Mở panel ChangeAvatarPanel riêng biệt
             if (changeAvatarPanelUI != null)
             {
-                changeAvatarPanelUI.Open(currentSelectedAvatarId, onSaved: (newAvatarId) =>
-                {
-                    currentSelectedAvatarId = newAvatarId;
-                    UpdateAvatarDisplay(currentSelectedAvatarId);
-                });
+                // Tạm thời ẩn Profile_Panel để không bị đè lên ChangeAvatarPanel
+                gameObject.SetActive(false);
+
+                changeAvatarPanelUI.Open(
+                    currentSelectedAvatarId,
+                    onSaved: (newAvatarId) =>
+                    {
+                        currentSelectedAvatarId = newAvatarId;
+                    },
+                    onCancelled: () =>
+                    {
+                    },
+                    onClosed: () =>
+                    {
+                        // Khi ChangeAvatarPanel đóng (dù Lưu hay Hủy): Hiện lại Profile_Panel
+                        gameObject.SetActive(true);
+                        UpdateAvatarDisplay(currentSelectedAvatarId);
+                    }
+                );
                 return;
             }
 
             if (changeAvatarPanel != null)
             {
+                gameObject.SetActive(false);
                 changeAvatarPanel.SetActive(true);
             }
         }
@@ -406,6 +424,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleMatchHistoryClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (MatchHistoryUIController.Instance != null)
             {
                 MatchHistoryUIController.Instance.OpenMatchHistory();
@@ -426,6 +445,7 @@ namespace TrollArena.Client.UI.Profile
 
         public void ClosePanel()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (changeAvatarPanelUI != null) changeAvatarPanelUI.Close();
             else if (changeAvatarPanel != null) changeAvatarPanel.SetActive(false);
             gameObject.SetActive(false);

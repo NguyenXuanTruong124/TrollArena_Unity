@@ -1,0 +1,11 @@
+Assets/DeveloperDelivery/ShieldBlueIce/ShieldBlueIce.mat
+Assets/Items/Buffs/Shield/Materials/Item_Shield_Mat.mat
+Packages/com.unity.render-pipelines.universal/Editor/AssetVersion.cs
+Assets/Items/Buffs/Shield/Animation/Frostguard_TripleOrbit.prefab
+Assets/DeveloperDelivery/ShieldBlueIce/ShieldBlueIce.shader
+Assets/Items/Buffs/Shield/Animation/Frostguard_TripleOrbit_Loop.anim
+Assets/Items/Buffs/Shield/Models/Meshy_AI_Frostguard_Shield_20261112_texture.fbx
+Assets/Items/Buffs/Shield/Textures/Meshy_AI_Frostguard_Shield_20261112_texture.png
+Assets/Items/Buffs/Shield/Animation/Frostguard_TripleOrbit.controller
+Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader
+Assets/DeveloperDelivery/ShieldBlueIce/Frostguard_BlueIceShield.prefab

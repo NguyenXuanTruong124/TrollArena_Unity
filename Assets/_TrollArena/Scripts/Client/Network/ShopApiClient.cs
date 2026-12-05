@@ -77,23 +77,113 @@ namespace TrollArena.Client.Network
 
     /// <summary>
     /// API Client kết nối các chức năng Shop và Inventory với NestJS Backend.
+    /// Có tích hợp In-Memory Cache (RAM) để mở Shop và Inventory tức thì 0ms không độ trễ.
     /// </summary>
     public class ShopApiClient : MonoBehaviour
     {
-        public static ShopApiClient Instance { get; private set; }
+        public static ShopApiClient Instance
+        {
+            get
+            {
+                if (instance == null)
+                {
+                    instance = FindFirstObjectByType<ShopApiClient>();
+                    if (instance == null)
+                    {
+                        var go = new GameObject("ShopApiClient");
+                        instance = go.AddComponent<ShopApiClient>();
+                        DontDestroyOnLoad(go);
+                    }
+                }
+                return instance;
+            }
+            private set => instance = value;
+        }
+        private static ShopApiClient instance;
 
         [SerializeField] private string baseUrl = "http://localhost:3000";
 
+        // ==========================================
+        // STATIC CACHE TRONG BỘ NHỚ RAM
+        // ==========================================
+        public static List<ShopBackendItem> CachedShopItems { get; private set; } = new List<ShopBackendItem>();
+        public static Dictionary<string, ShopBackendItem> CachedShopItemsMap { get; private set; } = new Dictionary<string, ShopBackendItem>(StringComparer.OrdinalIgnoreCase);
+        public static HashSet<string> CachedOwnedItemIds { get; private set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public static bool IsShopItemsLoaded { get; private set; } = false;
+        public static bool IsInventoryLoaded { get; private set; } = false;
+        public static bool IsPreloading { get; private set; } = false;
+
+        public static event Action OnShopDataLoaded;
+        public static event Action OnInventoryDataLoaded;
+
         private void Awake()
         {
-            if (Instance == null)
+            if (instance == null)
             {
-                Instance = this;
+                instance = this;
+                DontDestroyOnLoad(gameObject);
             }
-            else if (Instance != this)
+            else if (instance != this)
             {
                 Destroy(gameObject);
             }
+        }
+
+        private void Start()
+        {
+            if (AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnLoginSuccess += HandleLoginPreload;
+                AuthManager.Instance.OnLogout += HandleLogout;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnLoginSuccess -= HandleLoginPreload;
+                AuthManager.Instance.OnLogout -= HandleLogout;
+            }
+        }
+
+        private void HandleLoginPreload(UserData user)
+        {
+            PreloadAll();
+        }
+
+        private void HandleLogout()
+        {
+            CachedOwnedItemIds.Clear();
+            IsInventoryLoaded = false;
+        }
+
+        /// <summary>
+        /// Tải ngầm toàn bộ dữ liệu Shop và Kho đồ vào RAM ngay khi đăng nhập
+        /// </summary>
+        public void PreloadAll(Action onComplete = null)
+        {
+            if (IsPreloading) return;
+            StartCoroutine(PreloadRoutine(onComplete));
+        }
+
+        private IEnumerator PreloadRoutine(Action onComplete)
+        {
+            IsPreloading = true;
+            Debug.Log("[SHOP-CACHE] 🚀 Bắt đầu tải ngầm Shop & Kho đồ vào RAM...");
+
+            // 1. Tải danh mục shop & giá tiền
+            yield return FetchShopItems(null, null);
+
+            // 2. Tải kho đồ người chơi (nếu đã đăng nhập)
+            if (AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
+            {
+                yield return FetchMyInventory(null, null);
+            }
+
+            IsPreloading = false;
+            Debug.Log($"[SHOP-CACHE] ✅ Đã nạp sẵn RAM: {CachedShopItems.Count} item shop, {CachedOwnedItemIds.Count} món sở hữu.");
+            onComplete?.Invoke();
         }
 
         private string ExtractErrorMessage(UnityWebRequest request)
@@ -103,6 +193,11 @@ namespace TrollArena.Client.Network
             if (string.IsNullOrWhiteSpace(body))
             {
                 return $"Lỗi kết nối máy chủ (Mã: {request.responseCode})";
+            }
+
+            if (request.responseCode == 401 && body.Contains("SESSION_TERMINATED"))
+            {
+                Auth.AuthManager.Instance?.NotifySessionTerminated();
             }
 
             try
@@ -209,6 +304,16 @@ namespace TrollArena.Client.Network
                     AuthManager.Instance.CurrentUser.equippedSkin = equippedSkinId;
                     Debug.Log($"[SHOP-API] 🛡️ Đồng bộ skin đang trang bị từ Database: {equippedSkinId}");
                 }
+
+                // Cập nhật Static Cache trong RAM
+                CachedOwnedItemIds.Clear();
+                CachedOwnedItemIds.Add("reiny_default");
+                foreach (var id in ownedIds)
+                {
+                    CachedOwnedItemIds.Add(id);
+                }
+                IsInventoryLoaded = true;
+                OnInventoryDataLoaded?.Invoke();
             }
             catch (Exception ex)
             {
@@ -240,7 +345,23 @@ namespace TrollArena.Client.Network
             {
                 string rawJson = request.downloadHandler.text;
                 var wrapper = JsonUtility.FromJson<ShopItemsResponseWrapper>(rawJson);
-                onSuccess?.Invoke(wrapper != null ? wrapper.data : new List<ShopBackendItem>());
+                var itemsList = wrapper != null ? wrapper.data : new List<ShopBackendItem>();
+
+                // Cập nhật Static Cache trong RAM
+                CachedShopItems = itemsList ?? new List<ShopBackendItem>();
+                CachedShopItemsMap.Clear();
+                foreach (var item in CachedShopItems)
+                {
+                    if (item != null)
+                    {
+                        if (!string.IsNullOrEmpty(item.name)) CachedShopItemsMap[item.name] = item;
+                        if (!string.IsNullOrEmpty(item.id)) CachedShopItemsMap[item.id] = item;
+                    }
+                }
+                IsShopItemsLoaded = true;
+                OnShopDataLoaded?.Invoke();
+
+                onSuccess?.Invoke(itemsList);
             }
             catch (Exception ex)
             {
@@ -291,6 +412,10 @@ namespace TrollArena.Client.Network
                         activeWallet.gems = res.wallet.gems;
                     }
                 }
+
+                // Cập nhật ngay món vừa mua vào Cache trong RAM
+                CachedOwnedItemIds.Add(itemId);
+                OnInventoryDataLoaded?.Invoke();
             }
             catch (Exception ex)
             {
@@ -320,7 +445,7 @@ namespace TrollArena.Client.Network
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
             request.SetRequestHeader("Authorization", $"Bearer {token}");
-            request.timeout = 10;
+            request.timeout = 15;
 
             yield return request.SendWebRequest();
 
@@ -330,14 +455,7 @@ namespace TrollArena.Client.Network
                 yield break;
             }
 
-            if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
-            {
-                AuthManager.Instance.CurrentUser.equippedSkin = itemId;
-                AuthManager.Instance.CurrentUser.avatar = itemId;
-            }
-
             onSuccess?.Invoke();
         }
     }
 }
-

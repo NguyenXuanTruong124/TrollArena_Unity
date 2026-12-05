@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Common;
 
@@ -110,9 +111,10 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         private void HandleSendOtpClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
@@ -123,7 +125,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@") || !email.Contains("."))
             {
-                ShowError("Vui lòng nhập địa chỉ Email hợp lệ.");
+                ShowError("Please enter a valid email address.");
                 return;
             }
 
@@ -163,6 +165,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         public void HandleBackToLoginClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (forgotPasswordPanel != null)
                 forgotPasswordPanel.SetActive(false);
 

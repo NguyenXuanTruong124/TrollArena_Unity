@@ -1,0 +1,17 @@
+fileFormatVersion: 2
+guid: ccdcf3b3cc435c523be8c1b35c35eeb8
+timeCreated: 1450410509
+licenseType: Store
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 0
+  userData: 
+  assetBundleName: fx_textures_dust_materials.unity3d
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 345212
+  packageName: Free Game VFX Collection(URP)
+  packageVersion: 1.03
+  assetPath: Assets/Eric VFX Studio/Resource/Materials/FX_smoke_02.mat
+  uploadId: 992578

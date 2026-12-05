@@ -1,24 +1,25 @@
 using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Network;
+using TrollArena.Shared.Network;
 using TrollArena.Shared.Room;
-using Unity.VisualScripting;
 using UnityEngine;
 
 namespace TrollArena.Client.UI
 {
     public class MatchTimerUI : MonoBehaviour
     {
-        [SerializeField] private TMP_Text matchTimerText;
+        [SerializeField] private TextMeshProUGUI matchTimerText;
         private RoomClientController roomClientController;
         private NetworkTimeProvider networkTimeProvider;
-
         private double matchEndTime;
-
         private bool hasMatchEndTime;
+        private int lastTickSecond = -1;
 
         private void OnEnable()
         {
             Debug.Log($"[MATCH TIMER] ENABLE | Object={gameObject.name}");
+            lastTickSecond = -1;
             if (RoomClientController.Instance == null) return;
             roomClientController = RoomClientController.Instance;
             if(NetworkTimeProvider.Instance == null) return;
@@ -30,17 +31,24 @@ namespace TrollArena.Client.UI
             }
             this.matchEndTime = matchEndTime;
             hasMatchEndTime = true;
-            matchTimerText.GameObject().SetActive(true);
+            if (matchTimerText != null && matchTimerText.gameObject != null)
+            {
+                matchTimerText.gameObject.SetActive(true);
+            }
         }
 
         private void OnDisable()
         {
             Debug.Log($"[MATCH TIMER] DISABLE | Object={gameObject.name}");
-            if (RoomClientController.Instance != null)
+            lastTickSecond = -1;
+            if (roomClientController != null)
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
             }
-            matchTimerText.GameObject().SetActive(false);
+            if (matchTimerText != null && matchTimerText.gameObject != null)
+            {
+                matchTimerText.gameObject.SetActive(false);
+            }
         }
 
         private void OnDestroy()
@@ -53,7 +61,7 @@ namespace TrollArena.Client.UI
             if (roomStateSnapshot.MatchEndTime > 0)
             {
                 matchEndTime = roomStateSnapshot.MatchEndTime;
-                hasMatchEndTime= true;
+                hasMatchEndTime = true;
             }
         }
 
@@ -83,12 +91,23 @@ namespace TrollArena.Client.UI
                 int minutes = seconds / 60;
                 int secondsLeft = seconds % 60;
 
-                matchTimerText.text =
-                    $"{minutes:00}:{secondsLeft:00}";
+                if (matchTimerText != null)
+                {
+                    matchTimerText.text = $"{minutes:00}:{secondsLeft:00}";
+                }
+
+                if (seconds <= 10 && seconds != lastTickSecond)
+                {
+                    lastTickSecond = seconds;
+                    AudioManager.Instance?.PlayTimerTick();
+                }
             }
             else
             {
-                matchTimerText.text = "00:00";
+                if (matchTimerText != null)
+                {
+                    matchTimerText.text = "00:00";
+                }
             }
         }
     }

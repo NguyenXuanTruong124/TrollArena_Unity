@@ -56,15 +56,13 @@ namespace TrollArena.Client.UI.Common
         private Vector3 initialScale = Vector3.one;
         private Vector2 originalAnchoredPosition;
         private Coroutine activeAnimationCoroutine;
+        private System.Action activeOnCompleteCallback;
+        private bool isLockedPersistent = false;
+        private GameObject blockingBackdrop;
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
-
+            // Luôn cập nhật Instance theo Scene hiện tại
             Instance = this;
 
             AutoFindReferences();
@@ -85,6 +83,12 @@ namespace TrollArena.Client.UI.Common
 
         private void OnDestroy()
         {
+            if (blockingBackdrop != null)
+            {
+                Destroy(blockingBackdrop);
+                blockingBackdrop = null;
+            }
+
             if (Instance == this)
             {
                 Instance = null;
@@ -128,13 +132,13 @@ namespace TrollArena.Client.UI.Common
         /// <summary>
         /// Hiển thị thông báo chung với màu tùy chọn (nếu để trống mặc định là màu Đỏ lỗi)
         /// </summary>
-        public static void Show(string message, Color? textColor = null, float duration = 2.5f)
+        public static void Show(string message, Color? textColor = null, float duration = 2.5f, System.Action onComplete = null)
         {
             EnsureInstance();
             if (Instance != null)
             {
                 Color finalColor = textColor ?? Instance.errorTextColor;
-                Instance.InternalShow(message, finalColor, duration);
+                Instance.InternalShow(message, finalColor, duration, onComplete);
             }
             else
             {
@@ -145,52 +149,76 @@ namespace TrollArena.Client.UI.Common
         /// <summary>
         /// Hiển thị thông báo LỖI (Màu đỏ thẫm nổi bật)
         /// </summary>
-        public static void ShowError(string message, float duration = 2.8f)
+        public static void ShowError(string message, float duration = 2.8f, System.Action onComplete = null)
         {
             EnsureInstance();
             if (Instance != null)
             {
-                Instance.InternalShow(message, Instance.errorTextColor, duration);
+                Instance.InternalShow(message, Instance.errorTextColor, duration, onComplete);
+            }
+            else
+            {
+                Debug.LogWarning($"[POPUP] Chưa tìm thấy NotificationPopupUI trong Scene: {message}");
             }
         }
 
         /// <summary>
         /// Hiển thị thông báo THÀNH CÔNG (Màu xanh lục bảo đậm)
         /// </summary>
-        public static void ShowSuccess(string message, float duration = 2.5f)
+        public static void ShowSuccess(string message, float duration = 2.5f, System.Action onComplete = null)
         {
             EnsureInstance();
             if (Instance != null)
             {
-                Instance.InternalShow(message, Instance.successTextColor, duration);
+                Instance.InternalShow(message, Instance.successTextColor, duration, onComplete);
             }
         }
 
         /// <summary>
         /// Hiển thị thông báo THÔNG TIN / GỢI Ý (Màu nâu gỗ đậm)
         /// </summary>
-        public static void ShowInfo(string message, float duration = 2.5f)
+        public static void ShowInfo(string message, float duration = 2.5f, System.Action onComplete = null)
         {
             EnsureInstance();
             if (Instance != null)
             {
-                Instance.InternalShow(message, Instance.infoTextColor, duration);
+                Instance.InternalShow(message, Instance.infoTextColor, duration, onComplete);
+            }
+        }
+
+        /// <summary>
+        /// Hiển thị thông báo khóa cứng màn hình (không tự ẩn, không thể tắt, chặn toàn bộ tương tác phía sau).
+        /// Dùng cho các trường hợp bắt buộc cập nhật phiên bản mới.
+        /// </summary>
+        public static void ShowPersistentBlocking(string message, Color? textColor = null)
+        {
+            EnsureInstance();
+            if (Instance != null)
+            {
+                Color finalColor = textColor ?? Instance.errorTextColor;
+                Instance.InternalShowPersistentBlocking(message, finalColor);
+            }
+            else
+            {
+                Debug.LogWarning($"[POPUP] Chưa tìm thấy NotificationPopupUI trong Scene: {message}");
             }
         }
 
         private static void EnsureInstance()
         {
-            if (Instance == null)
+            if (Instance == null || Instance.gameObject == null)
             {
                 Instance = FindFirstObjectByType<NotificationPopupUI>(FindObjectsInactive.Include);
             }
         }
         #endregion
 
-        private void InternalShow(string message, Color? textColor, float duration)
+        private void InternalShow(string message, Color? textColor, float duration, System.Action onComplete = null)
         {
+            if (isLockedPersistent) return;
             if (string.IsNullOrWhiteSpace(message)) return;
 
+            activeOnCompleteCallback = onComplete;
             AutoFindReferences();
 
             // Áp dụng màu sắc có độ tương phản cao trên nền kem
@@ -224,7 +252,7 @@ namespace TrollArena.Client.UI.Common
             {
                 messageText.text = message.Trim();
                 messageText.color = resolvedColor;
-                messageText.fontStyle = FontStyles.Bold;
+                messageText.fontStyle = FontStyles.Normal;
                 messageText.raycastTarget = false;
             }
 
@@ -306,6 +334,96 @@ namespace TrollArena.Client.UI.Common
 
             activeAnimationCoroutine = null;
             gameObject.SetActive(false);
+
+            var cb = activeOnCompleteCallback;
+            activeOnCompleteCallback = null;
+            cb?.Invoke();
+        }
+
+        private void InternalShowPersistentBlocking(string message, Color textColor)
+        {
+            if (string.IsNullOrWhiteSpace(message)) return;
+
+            isLockedPersistent = true;
+            activeOnCompleteCallback = null;
+            AutoFindReferences();
+
+            if (messageText != null)
+            {
+                messageText.text = message.Trim();
+                messageText.color = textColor;
+                messageText.fontStyle = FontStyles.Normal;
+                messageText.raycastTarget = false;
+            }
+
+            EnsureBlockingBackdrop();
+            if (blockingBackdrop != null)
+            {
+                blockingBackdrop.SetActive(true);
+                blockingBackdrop.transform.SetAsLastSibling();
+            }
+
+            transform.SetAsLastSibling();
+            gameObject.SetActive(true);
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.blocksRaycasts = true;
+                canvasGroup.interactable = true;
+            }
+
+            if (activeAnimationCoroutine != null)
+            {
+                StopCoroutine(activeAnimationCoroutine);
+            }
+
+            activeAnimationCoroutine = StartCoroutine(AnimatePopInOnlyRoutine());
+        }
+
+        private void EnsureBlockingBackdrop()
+        {
+            if (blockingBackdrop != null || transform.parent == null) return;
+
+            blockingBackdrop = new GameObject("Notification_BlockingBackdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            blockingBackdrop.transform.SetParent(transform.parent, false);
+
+            RectTransform rect = blockingBackdrop.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            Image img = blockingBackdrop.GetComponent<Image>();
+            img.color = new Color(0f, 0f, 0f, 0.65f);
+            img.raycastTarget = true;
+        }
+
+        private IEnumerator AnimatePopInOnlyRoutine()
+        {
+            if (popupRect != null)
+            {
+                popupRect.anchoredPosition = originalAnchoredPosition;
+            }
+
+            float elapsed = 0f;
+            while (elapsed < popDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float t = Mathf.Clamp01(elapsed / popDuration);
+
+                float scaleFactor = t < 0.7f
+                    ? Mathf.Lerp(0.7f, 1.06f, t / 0.7f)
+                    : Mathf.Lerp(1.06f, 1.0f, (t - 0.7f) / 0.3f);
+
+                transform.localScale = initialScale * scaleFactor;
+                if (canvasGroup != null) canvasGroup.alpha = Mathf.Lerp(0f, 1f, t * 1.5f);
+
+                yield return null;
+            }
+
+            transform.localScale = initialScale;
+            if (canvasGroup != null) canvasGroup.alpha = 1f;
+            activeAnimationCoroutine = null;
         }
     }
 }

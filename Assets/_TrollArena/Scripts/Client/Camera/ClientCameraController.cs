@@ -1,4 +1,4 @@
-﻿using TrollArena.Client.Player;
+using TrollArena.Client.Player;
 using TrollArena.Shared.Combat;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -26,6 +26,7 @@ namespace TrollArena.Client.Camera
 
         private float yaw;
         private float pitch;
+        private bool hasInitializedAngles;
 
         private float shakeTimer;
         private float shakeDuration;
@@ -49,17 +50,16 @@ namespace TrollArena.Client.Camera
         private void OnEnable()
         {
             inputActions.Player.Enable();
-
             BombCameraShakeReceiver.CameraShakeRequested += Shake;
+            hasInitializedAngles = false;
         }
 
         private void OnDisable()
         {
             inputActions.Player.Disable();
-
             BombCameraShakeReceiver.CameraShakeRequested -= Shake;
-
             shakeTimer = 0f;
+            hasInitializedAngles = false;
 
             if (cameraNoise != null)
                 cameraNoise.AmplitudeGain = 0f;
@@ -106,6 +106,14 @@ namespace TrollArena.Client.Camera
 
             if (visualTarget == null)
                 return;
+
+            // Đồng bộ góc nhìn ban đầu theo hướng mặt nhân vật khi bắt đầu trận
+            if (!hasInitializedAngles)
+            {
+                yaw = visualTarget.eulerAngles.y;
+                pitch = 10f; // Góc nhìn nhẹ từ trên xuống bao quát
+                hasInitializedAngles = true;
+            }
 
             cameraTarget.position =
                 visualTarget.position +

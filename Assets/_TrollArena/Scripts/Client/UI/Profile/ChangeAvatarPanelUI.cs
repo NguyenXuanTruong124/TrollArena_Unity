@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Profile;
 using TrollArena.Shared.Room;
@@ -33,9 +34,11 @@ namespace TrollArena.Client.UI.Profile
 
         private Action<string> onSavedCallback;
         private Action onCancelledCallback;
+        private Action onClosedCallback;
 
         public event Action<string> OnAvatarSaved;
         public event Action OnCancelled;
+        public event Action OnClosed;
 
         private void Awake()
         {
@@ -124,7 +127,7 @@ namespace TrollArena.Client.UI.Profile
             }
         }
 
-        public void Open(string currentAvatarId, Action<string> onSaved = null, Action onCancelled = null)
+        public void Open(string currentAvatarId, Action<string> onSaved = null, Action onCancelled = null, Action onClosed = null)
         {
             AutoFindComponents();
             SetupListeners();
@@ -133,6 +136,7 @@ namespace TrollArena.Client.UI.Profile
             selectedAvatarId = originalAvatarId;
             onSavedCallback = onSaved;
             onCancelledCallback = onCancelled;
+            onClosedCallback = onClosed;
 
             RectTransform rt = GetComponent<RectTransform>();
             if (rt != null) rt.anchoredPosition = Vector2.zero;
@@ -221,6 +225,7 @@ namespace TrollArena.Client.UI.Profile
 
         public void SelectAvatar(string avatarId)
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedAvatarId = avatarId;
 
             for (int i = 0; i < spawnedSlots.Count; i++)
@@ -234,6 +239,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleSaveClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (!string.IsNullOrEmpty(selectedAvatarId))
             {
                 if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
@@ -255,6 +261,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleCancelClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedAvatarId = originalAvatarId;
             onCancelledCallback?.Invoke();
             OnCancelled?.Invoke();
@@ -264,6 +271,10 @@ namespace TrollArena.Client.UI.Profile
         public void Close()
         {
             gameObject.SetActive(false);
+            Action callback = onClosedCallback;
+            onClosedCallback = null;
+            callback?.Invoke();
+            OnClosed?.Invoke();
         }
     }
 }

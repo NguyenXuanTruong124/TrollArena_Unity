@@ -181,13 +181,24 @@ namespace TrollArena.Client.UI.Inventory
         {
             UpdateCategoryTabVisuals();
 
-            // 1. Đồng bộ model 3D theo trang phục đang mặc thực tế của người chơi
+            // ⚡ 1. NẠP NGAY KHO ĐỒ TỪ RAM (0ms tức thì, không đợi mạng)
+            if (ShopApiClient.IsInventoryLoaded)
+            {
+                ownedItemIds.Clear();
+                ownedItemIds.Add("reiny_default");
+                foreach (var id in ShopApiClient.CachedOwnedItemIds)
+                {
+                    ownedItemIds.Add(id);
+                }
+            }
+
+            // 2. Đồng bộ model 3D theo trang phục đang mặc thực tế của người chơi
             ApplyEquippedSkinToPreview();
 
-            // 2. Làm mới giao diện theo các đồ đã sở hữu
+            // 3. Làm mới giao diện theo các đồ đã sở hữu
             RefreshInventoryView();
 
-            // 3. Tải danh sách vật phẩm người chơi sở hữu từ Backend
+            // ⚡ 4. Tải ngầm đồng bộ tiếp từ Backend
             if (AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
             {
                 StartCoroutine(ApiClient.FetchMyInventory(
@@ -270,6 +281,7 @@ namespace TrollArena.Client.UI.Inventory
         /// </summary>
         public void SwitchCategory(ShopItemCategory category)
         {
+            AudioManager.Instance?.PlayButtonClick();
             currentCategory = category;
             UpdateCategoryTabVisuals();
             RefreshInventoryView();
@@ -411,6 +423,7 @@ namespace TrollArena.Client.UI.Inventory
         private void OnSlotClicked(InventoryItemSlotUI clickedSlot)
         {
             if (clickedSlot == null || clickedSlot.ItemData == null) return;
+            AudioManager.Instance?.PlayButtonClick();
 
             // Bỏ chọn ô cũ
             if (currentlySelectedSlot != null)
@@ -474,6 +487,8 @@ namespace TrollArena.Client.UI.Inventory
         {
             if (slot == null || slot.ItemData == null) return;
             if (slot.IsEquipped) return;
+
+            AudioManager.Instance?.PlayEquipItem();
 
             var item = slot.ItemData;
             string previousSkin = AuthManager.Instance?.CurrentUser?.equippedSkin;
@@ -571,6 +586,7 @@ namespace TrollArena.Client.UI.Inventory
 
         public void CloseInventory()
         {
+            AudioManager.Instance?.PlayButtonClick();
             gameObject.SetActive(false);
         }
     }

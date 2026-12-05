@@ -55,7 +55,7 @@ namespace TrollArena.Client.Auth
                 response.user == null ||
                 string.IsNullOrEmpty(response.accessToken))
             {
-                onError?.Invoke("Phản hồi đăng nhập không hợp lệ.");
+                onError?.Invoke("Invalid login response.");
                 yield break;
             }
 
@@ -96,7 +96,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Phản hồi đăng ký không hợp lệ.");
+                onError?.Invoke("Invalid registration response.");
                 yield break;
             }
 
@@ -137,7 +137,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Phản hồi xác thực OTP không hợp lệ.");
+                onError?.Invoke("Invalid OTP verification response.");
                 yield break;
             }
 
@@ -178,7 +178,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Phản hồi gửi lại OTP không hợp lệ.");
+                onError?.Invoke("Invalid resend OTP response.");
                 yield break;
             }
 
@@ -216,7 +216,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Phản hồi yêu cầu đặt lại mật khẩu không hợp lệ.");
+                onError?.Invoke("Invalid password reset request response.");
                 yield break;
             }
 
@@ -254,7 +254,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Phản hồi đặt lại mật khẩu không hợp lệ.");
+                onError?.Invoke("Invalid reset password response.");
                 yield break;
             }
 
@@ -302,7 +302,7 @@ namespace TrollArena.Client.Auth
 
             if (user == null || string.IsNullOrEmpty(user.id))
             {
-                onError?.Invoke("Phản hồi hồ sơ người dùng không hợp lệ.");
+                onError?.Invoke("Invalid user profile response.");
                 yield break;
             }
 
@@ -351,7 +351,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null || response.user == null)
             {
-                onError?.Invoke("Phản hồi cập nhật hồ sơ không hợp lệ.");
+                onError?.Invoke("Invalid profile update response.");
                 yield break;
             }
 
@@ -360,12 +360,17 @@ namespace TrollArena.Client.Auth
 
         private string ExtractErrorMessage(UnityWebRequest request)
         {
-            if (request == null) return "Lỗi không xác định.";
+            if (request == null) return "Unknown error.";
 
             string body = request.downloadHandler?.text;
             if (string.IsNullOrWhiteSpace(body))
             {
-                return $"Lỗi kết nối máy chủ (Mã: {request.responseCode})";
+                return $"Server connection error (Code: {request.responseCode})";
+            }
+
+            if (request.responseCode == 401 && body.Contains("SESSION_TERMINATED"))
+            {
+                AuthManager.Instance?.NotifySessionTerminated();
             }
 
             try
@@ -445,7 +450,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null || string.IsNullOrEmpty(response.accessToken))
             {
-                onError?.Invoke("Phản hồi làm mới token không hợp lệ.");
+                onError?.Invoke("Invalid refresh token response.");
                 yield break;
             }
 
@@ -481,12 +486,36 @@ namespace TrollArena.Client.Auth
 
             if (response == null || string.IsNullOrEmpty(response.ticket))
             {
-                onError?.Invoke("Phản hồi tạo vé SSO không hợp lệ.");
+                onError?.Invoke("Invalid SSO ticket response.");
                 yield break;
             }
 
             onSuccess?.Invoke(response);
         }
 
+        public IEnumerator CheckSession(
+            string accessToken,
+            Action<bool> onSuccess,
+            Action<string> onError)
+        {
+            using var request = new UnityWebRequest(
+                $"{baseUrl.TrimEnd('/')}/api/auth/session-check",
+                UnityWebRequest.kHttpVerbGET
+            );
+
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Authorization", $"Bearer {accessToken}");
+            request.timeout = 5;
+
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(ExtractErrorMessage(request));
+                yield break;
+            }
+
+            onSuccess?.Invoke(true);
+        }
     }
 }

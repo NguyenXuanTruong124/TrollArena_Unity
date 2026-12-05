@@ -24,6 +24,35 @@ namespace TrollArena.Client.Audio
 
         private Coroutine musicFadeCoroutine;
 
+        private const string PREF_MUSIC_VOLUME = "TrollArena_MusicVolume";
+        private const string PREF_SFX_VOLUME = "TrollArena_SFXVolume";
+
+        public float MusicVolume
+        {
+            get => musicVolume;
+            set
+            {
+                musicVolume = Mathf.Clamp01(value);
+                if (musicSource != null)
+                {
+                    musicSource.volume = musicVolume;
+                }
+                PlayerPrefs.SetFloat(PREF_MUSIC_VOLUME, musicVolume);
+                PlayerPrefs.Save();
+            }
+        }
+
+        public float SFXVolume
+        {
+            get => sfxVolume;
+            set
+            {
+                sfxVolume = Mathf.Clamp01(value);
+                PlayerPrefs.SetFloat(PREF_SFX_VOLUME, sfxVolume);
+                PlayerPrefs.Save();
+            }
+        }
+
         public AudioLibrary Library => audioLibrary;
 
         private void Awake()
@@ -36,6 +65,9 @@ namespace TrollArena.Client.Audio
 
             Instance = this;
             DontDestroyOnLoad(gameObject);
+
+            musicVolume = PlayerPrefs.GetFloat(PREF_MUSIC_VOLUME, musicVolume);
+            sfxVolume = PlayerPrefs.GetFloat(PREF_SFX_VOLUME, sfxVolume);
 
             if (musicSource != null)
             {
@@ -147,6 +179,51 @@ namespace TrollArena.Client.Audio
                 PlayMusic(audioLibrary.resultMusic);
         }
 
+        public void PlayWinMusic()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.winMusic != null ? audioLibrary.winMusic : audioLibrary.resultMusic;
+            if (clip != null) PlayMusic(clip);
+        }
+
+        public void PlayLoseMusic()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.loseMusic != null ? audioLibrary.loseMusic : audioLibrary.resultMusic;
+            if (clip != null) PlayMusic(clip);
+        }
+
+        public void PlayFirework()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.fireworkSfx);
+        }
+
+        public void PlayCountdown()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.countdown);
+        }
+
+        public void PlayTimerTick()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.timerTick);
+        }
+
+        public void PlayShopPurchaseSuccess()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.shopPurchaseSuccess);
+        }
+
+        public void PlayEquipItem()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.equipItem != null ? audioLibrary.equipItem : audioLibrary.buttonClick;
+            if (clip != null) PlaySFX(clip);
+        }
+
         public void PlayButtonClick()
         {
             if (audioLibrary != null)
@@ -227,7 +304,30 @@ namespace TrollArena.Client.Audio
 
             Destroy(audioObject, clip.length + 0.1f);
         }
+        public void PlayFootstep(
+            Vector3 position,
+            bool isRunning,
+            float volume = 0.35f)
+        {
+            if (audioLibrary == null || sfxVolume <= 0f)
+                return;
 
+            AudioClip[] clips = isRunning
+                ? audioLibrary.footstepRun
+                : audioLibrary.footstepWalk;
+
+            if (clips == null || clips.Length == 0)
+                return;
+
+            AudioClip clip = clips[
+                Random.Range(0, clips.Length)
+            ];
+
+            if (clip == null)
+                return;
+
+            PlaySFX3D(clip, position, volume, 1.5f, 18f);
+        }
         public void PlayBombExplosion(Vector3 position)
         {
             if (audioLibrary == null) return;

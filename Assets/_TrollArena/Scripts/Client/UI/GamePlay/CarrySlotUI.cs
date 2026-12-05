@@ -21,6 +21,11 @@ namespace TrollArena.Client.UI
 
         public bool IsEmpty => Quantity == 0;
 
+        private void Awake()
+        {
+            SetData(ScoringGiftType.NONE, 0, null);
+        }
+
         public void SetData(
             ScoringGiftType giftType,
             int quantity,

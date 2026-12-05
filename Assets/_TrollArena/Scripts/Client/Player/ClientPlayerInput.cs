@@ -1,4 +1,4 @@
-﻿using TrollArena.Shared.Player;
+using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -17,7 +17,7 @@ namespace TrollArena.Client.Player
 
         private bool jumpBuffered;
         private bool sprintHeld;
-        public bool IsSprintHeld => sprintHeld;
+        public bool IsSprintHeld => sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed());
 
         [SerializeField]
         private ClientPlayerMovementPrediction movementPrediction;
@@ -33,44 +33,77 @@ namespace TrollArena.Client.Player
         {
             base.OnNetworkSpawn();
 
-            if (!IsOwner)
-                return;
-
-            if (UnityEngine.Camera.main != null)
+            if (IsOwner)
             {
-                mainCamera = UnityEngine.Camera.main.transform;
+                EnableInput();
             }
-
-            inputActions.Player.Enable();
-            networkPlayerMovement.RespawnTeleportReceived += HandleRespawnTeleport;
-            inputActions.Player.Jump.performed += HandleJumpPerformed;
-            inputActions.Player.Sprint.performed += HandleSprintPerformed;
-            inputActions.Player.Sprint.canceled += HandleSprintCanceled;
-            nextInputSequence = 0;
-            movementAccumulator = 0f;
-            jumpBuffered = false;
-            sprintHeld = false;
         }
 
         public override void OnNetworkDespawn()
         {
-            if (!IsOwner)
+            if (IsOwner)
             {
-                base.OnNetworkDespawn();
-                return;
+                DisableInput();
             }
-            networkPlayerMovement.RespawnTeleportReceived -= HandleRespawnTeleport;
+            base.OnNetworkDespawn();
+        }
+
+        public override void OnGainedOwnership()
+        {
+            base.OnGainedOwnership();
+            Debug.Log($"[PLAYER INPUT] OnGainedOwnership ClientId={OwnerClientId}");
+            EnableInput();
+        }
+
+        public override void OnLostOwnership()
+        {
+            DisableInput();
+            base.OnLostOwnership();
+        }
+
+        private void EnableInput()
+        {
+            RefreshMainCamera();
+            if (inputActions == null) inputActions = new TrollArenaInputActions();
+
+            inputActions.Player.Enable();
+            if (networkPlayerMovement != null)
+            {
+                networkPlayerMovement.RespawnTeleportReceived -= HandleRespawnTeleport;
+                networkPlayerMovement.RespawnTeleportReceived += HandleRespawnTeleport;
+            }
             inputActions.Player.Jump.performed -= HandleJumpPerformed;
+            inputActions.Player.Jump.performed += HandleJumpPerformed;
             inputActions.Player.Sprint.performed -= HandleSprintPerformed;
+            inputActions.Player.Sprint.performed += HandleSprintPerformed;
             inputActions.Player.Sprint.canceled -= HandleSprintCanceled;
-            inputActions.Player.Disable();
+            inputActions.Player.Sprint.canceled += HandleSprintCanceled;
+
             nextInputSequence = 0;
             movementAccumulator = 0f;
             jumpBuffered = false;
             sprintHeld = false;
-            base.OnNetworkDespawn();
         }
 
+        private void DisableInput()
+        {
+            if (networkPlayerMovement != null)
+            {
+                networkPlayerMovement.RespawnTeleportReceived -= HandleRespawnTeleport;
+            }
+            if (inputActions != null)
+            {
+                inputActions.Player.Jump.performed -= HandleJumpPerformed;
+                inputActions.Player.Sprint.performed -= HandleSprintPerformed;
+                inputActions.Player.Sprint.canceled -= HandleSprintCanceled;
+                inputActions.Player.Disable();
+            }
+            nextInputSequence = 0;
+            movementAccumulator = 0f;
+            jumpBuffered = false;
+            sprintHeld = false;
+            mainCamera = null;
+        }
 
         private void HandleJumpPerformed(
             UnityEngine.InputSystem.InputAction.CallbackContext context)
@@ -100,7 +133,11 @@ namespace TrollArena.Client.Player
 
             if (!NetworkManager.Singleton.IsConnectedClient) return;
 
-            if (mainCamera == null) return;
+            if (mainCamera == null)
+            {
+                RefreshMainCamera();
+            }
+
             if (playerState != null && !playerState.IsAlive.Value)
             {
                 movementAccumulator = 0f;
@@ -117,8 +154,16 @@ namespace TrollArena.Client.Player
                 movementAccumulator -= MovementConstants.TickDeltaTime;
                 bool jumpPressed = jumpBuffered;
                 jumpBuffered = false;
-                bool sprintPressed = sprintHeld;
+                bool sprintPressed = sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed());
                 SimulateMovementTick(movementInput, jumpPressed, sprintPressed);
+            }
+        }
+
+        private void RefreshMainCamera()
+        {
+            if (UnityEngine.Camera.main != null)
+            {
+                mainCamera = UnityEngine.Camera.main.transform;
             }
         }
 
@@ -126,8 +171,16 @@ namespace TrollArena.Client.Player
         {
             Vector2 input = inputActions.Player.Move.ReadValue<Vector2>();
 
-            Vector3 cameraForward = mainCamera.forward;
+            if (mainCamera == null)
+            {
+                RefreshMainCamera();
+                if (mainCamera == null)
+                {
+                    return input;
+                }
+            }
 
+            Vector3 cameraForward = mainCamera.forward;
             Vector3 cameraRight = mainCamera.right;
 
             cameraForward.y = 0f;
@@ -137,7 +190,6 @@ namespace TrollArena.Client.Player
             cameraRight.Normalize();
 
             Vector3 worldDirection = cameraForward * input.y + cameraRight * input.x;
-
             worldDirection = Vector3.ClampMagnitude(worldDirection, 1f);
 
             Vector2 movementInput = new Vector2(worldDirection.x, worldDirection.z);
@@ -168,7 +220,6 @@ namespace TrollArena.Client.Player
             networkPlayerMovement.SubmitMovementInputRpc(movementInput, jumpPressed, sprintPressed, nextInputSequence, networkPlayerMovement.MovementEpoch);
         }
 
-        
         private void OnDestroy()
         {
             inputActions?.Dispose();
