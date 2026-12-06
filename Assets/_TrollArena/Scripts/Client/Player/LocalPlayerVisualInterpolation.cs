@@ -14,6 +14,18 @@ namespace TrollArena.Client.Player
 
         [SerializeField] private float positionSharpness = 25f;
         [SerializeField] private float rotationSharpness = 25f;
+        public override void OnGainedOwnership()
+        {
+            base.OnGainedOwnership();
+            DiagnosticOwnership("OWNERSHIP_GAINED");
+        }
+        public override void OnLostOwnership()
+        {
+            DiagnosticOwnership("OWNERSHIP_LOST");
+            base.OnLostOwnership();
+        }
+        private void DiagnosticOwnership(string eventName) => TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent(eventName,
+            $"Component=LocalPlayerVisualInterpolation | CharacterObjectId={NetworkObjectId} | OwnerClientId={OwnerClientId} | IsOwner={IsOwner} | Enabled={enabled} | PhysicsRootReady={physicsRoot != null} | VisualRoot={visualRoot?.name}:{visualRoot?.GetInstanceID()} | VisualIsRoot={visualRoot == transform} | Root={transform.position:F3} | Visual={visualRoot?.position.ToString("F3")}");
 
         public override void OnNetworkSpawn()
         {

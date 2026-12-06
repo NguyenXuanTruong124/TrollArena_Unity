@@ -10,7 +10,7 @@ namespace TrollArena.Client.Network
     public sealed class ClientReconnectManager : MonoBehaviour
     {
         public static ClientReconnectManager Instance { get; private set; }
-        public static bool AutomaticReconnectEnabled => false; // Coordinated controlled activation only; controlled runtime validation required.
+        public static bool AutomaticReconnectEnabled => true; // Controlled Step 09 runtime validation only; restore false after testing.
         public ClientReconnectState State { get; private set; }
         public ActiveMatchConnectionContext Context { get; private set; }
         public bool InputSuspended => Context != null && State != ClientReconnectState.Connected &&
@@ -35,6 +35,50 @@ namespace TrollArena.Client.Network
         private float nextAcknowledgement;
         private bool gameplaySceneRequested;
         private bool postOwnershipPrepared;
+        private readonly System.Collections.Generic.Dictionary<string, string> diagnosticReasons = new();
+        private string diagnosticLastStage;
+        private string diagnosticResponseKey;
+        public void DiagnosticResponse(ReconnectResult result)
+        {
+            string key = $"{result.RoomId}:{result.MatchSessionId}:{result.RequestId}:{result.ConnectionGeneration}:{result.SynchronizationRevision}:{result.Stage}:{result.Accepted}:{result.FailureReason}";
+            if (diagnosticResponseKey == key) return;
+            diagnosticResponseKey = key;
+            DiagnosticEvent("RESTORE_RESPONSE", $"ResponseRoom={result.RoomId} | ResponseMatch={result.MatchSessionId} | ResponseRequest={result.RequestId} | ResponseGeneration={result.ConnectionGeneration} | ResponseRevision={result.SynchronizationRevision} | Stage={result.Stage} | Accepted={result.Accepted} | Reason={result.FailureReason} | CharacterObjectId={(result.HasCharacter ? result.CharacterObjectId.ToString() : "unavailable")} | Mode={result.Mode}");
+        }
+        public static ulong? DiagnosticExpectedCharacter => Instance?.synchronization?.HasCharacter == true ? Instance.synchronization.CharacterObjectId : (ulong?)null;
+        public static string DiagnosticOperationIdentity => $"{Instance?.operation}:{Instance?.synchronization?.ConnectionGeneration}";
+        public static void DiagnosticEvent(string eventName, string detail)
+        {
+            try
+            {
+                var manager = Instance;
+                var snapshot = manager?.synchronization;
+                var provider = TrollArena.Client.Player.LocalPlayerProvider.LocalPlayer;
+                NetworkObject character = null;
+                if (snapshot?.HasCharacter == true && NetworkManager.Singleton?.SpawnManager != null)
+                    NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(snapshot.CharacterObjectId, out character);
+                Debug.Log($"[RECONNECT-DIAG][{eventName}] Utc={DateTime.UtcNow:O} | RoomId={snapshot?.RoomId ?? manager?.Context?.RoomId} | MatchSessionId={snapshot?.MatchSessionId ?? manager?.Context?.MatchSessionId} | UserId={TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.id} | LocalClientId={NetworkManager.Singleton?.LocalClientId} | Operation={manager?.operation} | Request={snapshot?.RequestId} | Generation={snapshot?.ConnectionGeneration} | Revision={snapshot?.SynchronizationRevision} | ExpectedCharacterObjectId={DiagnosticExpectedCharacter} | OwnerClientId={character?.OwnerClientId} | IsOwner={character?.IsOwner} | ProviderCharacterObjectId={provider?.NetworkObjectId} | State={manager?.State} | InputSuspended={manager?.InputSuspended} | {detail}");
+            }
+            catch (Exception) { /* Diagnostics must never interrupt restoration. */ }
+        }
+        public void DiagnosticBlocked(string channel, string reason)
+        {
+            if (channel == "PRE_READY_BLOCKED" && finalConfirmation != null) channel = "POST_READY_BLOCKED";
+            string key = $"{operation}:{synchronization?.ConnectionGeneration}:{synchronization?.SynchronizationRevision}:{reason}";
+            if (diagnosticReasons.TryGetValue(channel, out string previous) && previous == key) return;
+            diagnosticReasons[channel] = key;
+            DiagnosticEvent(channel, "Reason=" + reason);
+        }
+        public bool DiagnosticReady(bool ready, string reason, bool post = false)
+        {
+            if (!ready) DiagnosticBlocked(post ? "POST_READY_BLOCKED" : "PRE_READY_BLOCKED", reason);
+            return ready;
+        }
+        private void DiagnosticStage(string stage)
+        {
+            diagnosticLastStage = stage;
+            DiagnosticEvent(stage, "Scene=" + UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+        }
         private void Awake()
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
@@ -79,21 +123,29 @@ namespace TrollArena.Client.Network
         }
         public void ReceiveSynchronization(ReconnectResult result)
         {
-            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsConnectedClient || NetworkManager.Singleton.ShutdownInProgress) return;
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsConnectedClient || NetworkManager.Singleton.ShutdownInProgress)
+            { DiagnosticBlocked("CONFIRMATION_REJECTED", "NetworkNotReady"); return; }
             if (result == null || !result.Accepted || State != ClientReconnectState.Synchronizing || synchronization == null ||
                 result.RoomId != synchronization.RoomId || result.MatchSessionId != synchronization.MatchSessionId ||
                 result.RequestId != synchronization.RequestId || result.ConnectionGeneration != synchronization.ConnectionGeneration ||
                 result.Mode != synchronization.Mode ||
-                result.TransportClientId != NetworkManager.Singleton.LocalClientId) return;
+                result.TransportClientId != NetworkManager.Singleton.LocalClientId)
+            { DiagnosticBlocked("CONFIRMATION_REJECTED", $"EnvelopeMismatch:Accepted={result?.Accepted},State={State},BaselinePresent={synchronization != null},Room={result?.RoomId}/{synchronization?.RoomId},Match={result?.MatchSessionId}/{synchronization?.MatchSessionId},Request={result?.RequestId}/{synchronization?.RequestId},Generation={result?.ConnectionGeneration}/{synchronization?.ConnectionGeneration},Mode={result?.Mode}/{synchronization?.Mode},Transport={result?.TransportClientId}/{NetworkManager.Singleton.LocalClientId}"); return; }
             if (result.Stage == ReconnectStage.Completed || result.Stage == ReconnectStage.ReceiptConfirmed)
             {
                 if (!result.RequiresSynchronization && result.HasCharacter && result.CharacterObjectId == synchronization.CharacterObjectId &&
                     result.SynchronizationRevision == synchronization.SynchronizationRevision &&
                     result.StateFingerprint == synchronization.StateFingerprint &&
-                    (finalConfirmation == null || result.Stage >= finalConfirmation.Stage)) finalConfirmation = result;
+                    (finalConfirmation == null || result.Stage >= finalConfirmation.Stage))
+                {
+                    bool changed = finalConfirmation == null || finalConfirmation.Stage != result.Stage;
+                    finalConfirmation = result;
+                    if (changed) DiagnosticStage(result.Stage == ReconnectStage.ReceiptConfirmed ? "RECEIPT_CONFIRMED_RECEIVED" : "COMPLETED_RECEIVED");
+                }
+                else DiagnosticBlocked("CONFIRMATION_REJECTED", $"CompletionMismatch:RequiresSynchronization={result.RequiresSynchronization},HasCharacter={result.HasCharacter},Object={result.CharacterObjectId}/{synchronization.CharacterObjectId},Revision={result.SynchronizationRevision}/{synchronization.SynchronizationRevision},Fingerprint={result.StateFingerprint}/{synchronization.StateFingerprint},Stage={result.Stage},PreviousStage={finalConfirmation?.Stage}");
             }
             else if (result.Stage == ReconnectStage.Prepared && result.SynchronizationRevision > synchronization.SynchronizationRevision)
-            { synchronization = result; appliedRevision = 0; nextAcknowledgement = 0; }
+            { synchronization = result; appliedRevision = 0; nextAcknowledgement = 0; DiagnosticStage("SNAPSHOT_REVISION_RECEIVED"); }
         }
 
         private void Update()
@@ -101,95 +153,222 @@ namespace TrollArena.Client.Network
             if (State != ClientReconnectState.Synchronizing || synchronization == null) return;
             var network = NetworkManager.Singleton;
             var currentRoom = RoomClientController.Instance?.CurrentRoomState;
-            if (network == null || !network.IsConnectedClient || network.ShutdownInProgress) return;
-            if (currentRoom == null || currentRoom.RoomId != synchronization.RoomId || currentRoom.MatchSessionId != synchronization.MatchSessionId) return;
+            if (!DiagnosticReady(network != null && network.IsConnectedClient && !network.ShutdownInProgress, "NetworkNotReady")) return;
+            if (!DiagnosticReady(currentRoom != null && currentRoom.RoomId == synchronization.RoomId && currentRoom.MatchSessionId == synchronization.MatchSessionId,
+                $"RoomOrMatchMismatch:ActualRoom={currentRoom?.RoomId},ActualMatch={currentRoom?.MatchSessionId}")) return;
             if (!UnityEngine.SceneManagement.SceneManager.GetSceneByName("Gameplay").isLoaded)
             {
                 if (!gameplaySceneRequested && ClientSceneManager.Instance != null)
                 { gameplaySceneRequested = true; ClientSceneManager.Instance.ShowGameplay(); }
+                DiagnosticBlocked("PRE_READY_BLOCKED", "GameplaySceneNotLoaded");
                 return;
             }
             if (network == null || !network.IsConnectedClient || network.ShutdownInProgress || network.SpawnManager == null || !synchronization.HasCharacter ||
-                !network.SpawnManager.SpawnedObjects.TryGetValue(synchronization.CharacterObjectId, out NetworkObject character) || !character.IsSpawned) return;
+                !network.SpawnManager.SpawnedObjects.TryGetValue(synchronization.CharacterObjectId, out NetworkObject character) || !character.IsSpawned)
+            { DiagnosticBlocked("PRE_READY_BLOCKED", "OriginalCharacterMissing:Id=" + synchronization.CharacterObjectId); return; }
             var map = FindFirstObjectByType<TrollArena.Client.Gameplay.GameplayMapController>();
-            if (map == null || !map.IsReconnectMapReady(synchronization.Map)) { SynchronizationBlockReason = "MapNotReady"; return; }
-            if (!TrollArena.Shared.Gift.GiftNetworkBridge.IsReceivingReady) { SynchronizationBlockReason = "GiftBridgeNotReady"; return; }
+            if (map == null || !map.IsReconnectMapReady(synchronization.Map)) { SynchronizationBlockReason = "MapNotReady"; DiagnosticBlocked("PRE_READY_BLOCKED", "MapNotReady:" + synchronization.Map); return; }
+            if (!TrollArena.Shared.Gift.GiftNetworkBridge.IsReceivingReady) { SynchronizationBlockReason = "GiftBridgeNotReady"; DiagnosticBlocked("PRE_READY_BLOCKED", "GiftBridgeNotReady"); return; }
             var setup = character.GetComponent<TrollArena.Client.Player.ClientPlayerSetup>();
-            if (setup == null) return;
+            if (!DiagnosticReady(setup != null, "PlayerSetupMissing")) return;
             if (finalConfirmation != null)
             {
                 // Do not reapply the old carry/score/pose snapshot after completion: live state may already be newer.
-                if (!character.IsOwner || !setup.FinalizeReconnectLocalPlayer(finalConfirmation))
+                if (!DiagnosticReady(character.IsOwner, "OriginalCharacterNotOwned", true) || !setup.FinalizeReconnectLocalPlayer(finalConfirmation))
                 { SynchronizationBlockReason = "PostOwnershipPresentationNotReady"; return; }
                 var inventoryInput = character.GetComponent<TrollArena.Client.Item.ClientInventoryInput>();
                 var itemInput = character.GetComponent<TrollArena.Client.Item.ClientItemUse>();
                 var interaction = character.GetComponent<TrollArena.Client.Item.ClientItemInteraction>();
                 var death = character.GetComponent<TrollArena.Client.Player.ClientDeathOverlayTrigger>();
-                if (inventoryInput == null || itemInput == null || interaction == null || death == null) return;
+                if (!DiagnosticReady(inventoryInput != null, "InventoryComponentMissing", true) || !DiagnosticReady(itemInput != null, "ItemUseComponentMissing", true) ||
+                    !DiagnosticReady(interaction != null, "InteractionComponentMissing", true) || !DiagnosticReady(death != null, "DeathOverlayComponentMissing", true)) return;
                 if (!postOwnershipPrepared)
                 {
-                    if (!inventoryInput.PrepareReconnectOwner() || !itemInput.PrepareReconnectOwner() ||
-                        !interaction.PrepareReconnectOwner() || !death.PrepareReconnectOwner()) return;
+                    if (!DiagnosticReady(inventoryInput.PrepareReconnectOwner(), "InventoryOwnerBindingNotReady", true) || !DiagnosticReady(itemInput.PrepareReconnectOwner(), "ItemUseBindingNotReady", true) ||
+                        !DiagnosticReady(interaction.PrepareReconnectOwner(), "InteractionBindingNotReady", true) || !DiagnosticReady(death.PrepareReconnectOwner(), "DeathOverlayNotReady", true)) return;
                     postOwnershipPrepared = true;
                 }
-                if (!inventoryInput.ReconnectOwnerReady || !itemInput.ReconnectOwnerReady ||
-                    !interaction.ReconnectOwnerReady || !death.ReconnectOwnerReady) return;
-                try { foreach (Func<NetworkObject, bool> ready in LocalPresentationReady?.GetInvocationList() ?? Array.Empty<Delegate>()) if (!ready(character)) return; }
+                if (!DiagnosticReady(inventoryInput.ReconnectOwnerReady, "InventoryOwnerBindingNotReady", true) || !DiagnosticReady(itemInput.ReconnectOwnerReady, "ItemUseBindingNotReady", true) ||
+                    !DiagnosticReady(interaction.ReconnectOwnerReady, "InteractionBindingNotReady", true) || !DiagnosticReady(death.ReconnectOwnerReady, "DeathOverlayNotReady", true)) return;
+                try { foreach (Func<NetworkObject, bool> ready in LocalPresentationReady?.GetInvocationList() ?? Array.Empty<Delegate>()) if (!DiagnosticReady(ready(character), "OptionalLocalPresentationHookNotReady", true)) return; }
                 catch (Exception) { Fail("LocalPresentationFailed"); return; }
                 SynchronizationBlockReason = null;
                 if (finalConfirmation.Stage == ReconnectStage.Completed && Time.realtimeSinceStartup >= nextAcknowledgement)
                 {
                     RoomClientController.Instance?.AcknowledgeReconnect(ToAcknowledgement(finalConfirmation, true));
+                    if (diagnosticLastStage != "FINAL_RECEIPT_SENT") DiagnosticStage("FINAL_RECEIPT_SENT");
                     nextAcknowledgement = Time.realtimeSinceStartup + 0.5f;
                 }
                 if (CompleteSynchronization(finalConfirmation.RoomId, finalConfirmation.MatchSessionId, finalConfirmation.ConnectionGeneration))
                 {
                     setup.ResumeReconnectActions();
                     inventoryInput.ResumeReconnectInput(); itemInput.ResumeReconnectInput(); interaction.ResumeReconnectInput();
+                    DiagnosticStage("INPUT_RESUMED");
+                    character.GetComponent<TrollArena.Client.Player.ClientPlayerInput>()?.DiagnosticInputState("INPUT_RESUMED");
                     RoomClientController.Instance?.NotifyReconnectCompleted(finalConfirmation.RoomId);
                 }
                 return;
             }
             var room = RoomClientController.Instance?.CurrentRoomState;
-            if (room == null || room.RoomId != synchronization.RoomId || room.MatchSessionId != synchronization.MatchSessionId ||
-                room.RoomState != synchronization.RoomState || room.SelectedMapId != synchronization.Map || room.GameMode != synchronization.GameMode ||
-                room.MatchStartTime != synchronization.MatchStartTime || room.MatchEndTime != synchronization.MatchEndTime) return;
+            if (room == null)
+            {
+                DiagnosticBlocked("PRE_READY_BLOCKED", "RoomSnapshotMissing");
+                return;
+            }
+
+            if (room.RoomId != synchronization.RoomId)
+            {
+                DiagnosticBlocked(
+                    "PRE_READY_BLOCKED",
+                    $"RoomIdMismatch: Actual={room.RoomId}, " +
+                    $"Expected={synchronization.RoomId}"
+                );
+                return;
+            }
+
+            if (room.MatchSessionId != synchronization.MatchSessionId)
+            {
+                DiagnosticBlocked(
+                    "PRE_READY_BLOCKED",
+                    $"MatchSessionIdMismatch: Actual={room.MatchSessionId}, " +
+                    $"Expected={synchronization.MatchSessionId}"
+                );
+                return;
+            }
+
+            if (room.RoomState != synchronization.RoomState)
+            {
+                DiagnosticBlocked(
+                    "PRE_READY_BLOCKED",
+                    $"RoomStateMismatch: Actual={room.RoomState}, " +
+                    $"Expected={synchronization.RoomState}"
+                );
+                return;
+            }
+
+            if (room.SelectedMapId != synchronization.Map)
+            {
+                DiagnosticBlocked(
+                    "PRE_READY_BLOCKED",
+                    $"MapMismatch: Actual={room.SelectedMapId}, " +
+                    $"Expected={synchronization.Map}"
+                );
+                return;
+            }
+
+            if (room.GameMode != synchronization.GameMode)
+            {
+                DiagnosticBlocked(
+                    "PRE_READY_BLOCKED",
+                    $"GameModeMismatch: Actual={room.GameMode}, " +
+                    $"Expected={synchronization.GameMode}"
+                );
+                return;
+            }
+
+            if (room.MatchStartTime != synchronization.MatchStartTime)
+            {
+                double delta = System.Math.Abs(
+                    room.MatchStartTime - synchronization.MatchStartTime
+                );
+
+                DiagnosticBlocked(
+                    "PRE_READY_BLOCKED",
+                    $"MatchStartTimeMismatch: " +
+                    $"Actual={room.MatchStartTime:R}, " +
+                    $"Expected={synchronization.MatchStartTime:R}, " +
+                    $"Delta={delta:R}"
+                );
+
+                return;
+            }
+
+            if (room.MatchEndTime != synchronization.MatchEndTime)
+            {
+                double delta = System.Math.Abs(
+                    room.MatchEndTime - synchronization.MatchEndTime
+                );
+
+                DiagnosticBlocked(
+                    "PRE_READY_BLOCKED",
+                    $"MatchEndTimeMismatch: " +
+                    $"Actual={room.MatchEndTime:R}, " +
+                    $"Expected={synchronization.MatchEndTime:R}, " +
+                    $"Delta={delta:R}"
+                );
+
+                return;
+            }
             bool teamReady = false;
-            if (room.Players == null || synchronization.VisibleObjectIds == null) return;
+            if (!DiagnosticReady(room.Players != null && synchronization.VisibleObjectIds != null, "RosterOrVisibilityManifestMissing")) return;
             foreach (var member in room.Players)
                 if (member != null && member.ClientId == network.LocalClientId && (int)member.PlayerTeam == synchronization.Team) teamReady = true;
-            if (!teamReady) return;
+            if (!DiagnosticReady(teamReady, "LocalMembershipOrTeamMismatch:ExpectedTeam=" + synchronization.Team)) return;
             foreach (ulong id in synchronization.VisibleObjectIds)
-                if (!network.SpawnManager.SpawnedObjects.TryGetValue(id, out NetworkObject observed) || !observed.IsSpawned) return;
-            if (!setup.PrepareReconnectReplica(synchronization)) { SynchronizationBlockReason = "ReplicatedCharacterBaselineNotReady"; return; }
+                if (!network.SpawnManager.SpawnedObjects.TryGetValue(id, out NetworkObject observed) || !observed.IsSpawned)
+                { DiagnosticBlocked("PRE_READY_BLOCKED", "VisibleObjectMissing:Id=" + id); return; }
+            if (!setup.PrepareReconnectReplica(synchronization)) { SynchronizationBlockReason = "ReplicatedCharacterBaselineNotReady"; DiagnosticBlocked("PRE_READY_BLOCKED", "CharacterBaseline:" + setup.DiagnosticReadinessReason); return; }
             if (appliedRevision != synchronization.SynchronizationRevision)
             {
-                var carry = FindFirstObjectByType<TrollArena.Client.Gift.ClientCarryState>();
-                if (carry == null || synchronization.GiftIds == null || synchronization.GiftTypes == null || synchronization.GiftWeights == null ||
-                    synchronization.GiftIds.Length != synchronization.GiftTypes.Length || synchronization.GiftIds.Length != synchronization.GiftWeights.Length) return;
+                var carry = FindFirstObjectByType<
+    TrollArena.Client.Gift.ClientCarryState>();
+
+                if (synchronization.GiftIds == null ||
+                    synchronization.GiftTypes == null ||
+                    synchronization.GiftWeights == null)
+                {
+                    DiagnosticBlocked(
+                        "PRE_READY_BLOCKED",
+                        "CarryBaselineNullArrays"
+                    );
+
+                    return;
+                }
+
+                if (synchronization.GiftIds.Length !=
+                        synchronization.GiftTypes.Length ||
+                    synchronization.GiftIds.Length !=
+                        synchronization.GiftWeights.Length)
+                {
+                    DiagnosticBlocked(
+                        "PRE_READY_BLOCKED",
+                        "CarryBaselineLengthMismatch"
+                    );
+
+                    return;
+                }
                 var gifts = new TrollArena.Shared.Gift.CarriedGiftSnapshot[synchronization.GiftIds.Length];
                 for (int i = 0; i < gifts.Length; i++) gifts[i] = new TrollArena.Shared.Gift.CarriedGiftSnapshot(
                     synchronization.GiftIds[i], (TrollArena.Shared.Gift.ScoringGiftType)synchronization.GiftTypes[i], synchronization.GiftWeights[i]);
                 var carrySnapshot = new TrollArena.Shared.Gift.PlayerCarrySnapshot(network.LocalClientId, gifts);
                 var carryHud = FindFirstObjectByType<TrollArena.Client.UI.CarryHUDController>();
                 var scoreReplay = FindFirstObjectByType<TrollArena.Client.Gift.ClientScoreState>();
-                if (carryHud == null || !carryHud.ApplyReconnectSnapshot(synchronization, carrySnapshot) ||
-                    scoreReplay == null || !scoreReplay.ApplyReconnectSnapshot(synchronization)) return;
-                carry.ApplySnapShot(carryHud.SelectReconnectSnapshot(carrySnapshot, synchronization.SynchronizationRevision));
-                TrollArena.Shared.Gift.GiftNetworkBridge.RegisterReconnectBaseline(synchronization.SynchronizationRevision,
-                    network.LocalClientId, synchronization.ScoreClientIds);
-                if (!scoreReplay.RefreshReconnectPresentation()) { SynchronizationBlockReason = "ScorePresentationNotReady"; return; }
-                try { foreach (Func<ReconnectResult, bool> apply in ApplySynchronizationPresentation?.GetInvocationList() ?? Array.Empty<Delegate>()) if (!apply(synchronization)) return; }
+                if (!DiagnosticReady(carryHud != null, "CarryHudMissing") || !DiagnosticReady(carryHud.ApplyReconnectSnapshot(synchronization, carrySnapshot), "CarryBaselineNotReady") ||
+                    !DiagnosticReady(scoreReplay != null, "ScoreConsumerMissing") || !DiagnosticReady(scoreReplay.ApplyReconnectSnapshot(synchronization), "ScoreBaselineNotReady")) return;
+                if (carry != null)
+                {
+                    carry.ApplySnapShot(
+                        carryHud.SelectReconnectSnapshot(
+                            carrySnapshot,
+                            synchronization.SynchronizationRevision
+                        )
+                    );
+                }
+                TrollArena.Shared.Gift.GiftNetworkBridge.RegisterReconnectBaseline(synchronization.SynchronizationRevision, network.LocalClientId, synchronization.ScoreClientIds);
+                if (!scoreReplay.RefreshReconnectPresentation()) { SynchronizationBlockReason = "ScorePresentationNotReady"; DiagnosticBlocked("PRE_READY_BLOCKED", "ScoreHudNotReady"); return; }
+                try { foreach (Func<ReconnectResult, bool> apply in ApplySynchronizationPresentation?.GetInvocationList() ?? Array.Empty<Delegate>()) if (!DiagnosticReady(apply(synchronization), "OptionalPresentationHookNotReady")) return; }
                 catch (Exception) { Fail("PresentationReplayFailed"); return; }
                 var scores = FindFirstObjectByType<TrollArena.Client.Gift.ClientScoreState>();
                 if (scores == null || synchronization.ScoreClientIds == null || synchronization.Scores == null ||
-                    synchronization.ScoreClientIds.Length != synchronization.Scores.Length) return;
+                    synchronization.ScoreClientIds.Length != synchronization.Scores.Length) { DiagnosticBlocked("PRE_READY_BLOCKED", "ScoreBaselineArraysOrConsumerNotReady"); return; }
                 appliedRevision = synchronization.SynchronizationRevision;
                 SynchronizationBlockReason = null;
             }
             if (Time.realtimeSinceStartup >= nextAcknowledgement)
             {
                 RoomClientController.Instance?.AcknowledgeReconnect(ToAcknowledgement(synchronization, false));
+                if (diagnosticLastStage != "SYNC_ACK_SENT") DiagnosticStage("SYNC_ACK_SENT");
+                DiagnosticBlocked("POST_READY_BLOCKED", "CompletedConfirmationMissing");
                 nextAcknowledgement = Time.realtimeSinceStartup + 0.5f; // Resend an applied ACK, never a readiness delay.
             }
         }
@@ -287,6 +466,8 @@ namespace TrollArena.Client.Network
         }
         private void Fail(string reason)
         {
+            DiagnosticEvent("CLIENT_RESTORE_FAILED", $"Reason={reason} | LastStage={diagnosticLastStage} | LastBlocks={string.Join(";", diagnosticReasons.Values)} | SceneLoading={ClientSceneManager.Instance?.DiagnosticSceneState}");
+            DiagnosticEvent("SCENE_ROUTE", "Phase=RestoreFailed | " + ClientSceneManager.Instance?.DiagnosticSceneState);
             Debug.LogWarning("[RECONNECT] Stopped: " + reason + " | Readiness=" + SynchronizationBlockReason);
             SetState(ClientReconnectState.Failed);
             retryActive = false;
@@ -298,11 +479,13 @@ namespace TrollArena.Client.Network
         {
             var network = NetworkManager.Singleton;
             if (result == null || !result.Accepted || result.Stage != ReconnectStage.Prepared || !result.RequiresSynchronization ||
-                network == null || !network.IsConnectedClient || network.ShutdownInProgress || result.TransportClientId != network.LocalClientId) return;
+                network == null || !network.IsConnectedClient || network.ShutdownInProgress || result.TransportClientId != network.LocalClientId)
+            { DiagnosticEvent("MANUAL_OPERATION", $"Phase=InitializationRejected | Accepted={result?.Accepted} | Stage={result?.Stage} | RequiresSynchronization={result?.RequiresSynchronization} | Connected={network?.IsConnectedClient} | Shutdown={network?.ShutdownInProgress} | TransportClientId={result?.TransportClientId}"); return; }
             Cancel();
             Context = new ActiveMatchConnectionContext(result.RoomId, result.MatchSessionId);
             synchronization = result;
             SetState(ClientReconnectState.Synchronizing);
+            DiagnosticStage("MANUAL_OPERATION");
             SynchronizationRequired?.Invoke(result);
             retryActive = true;
             retry = StartCoroutine(WaitForManualSynchronization(operation));
@@ -317,6 +500,9 @@ namespace TrollArena.Client.Network
         }
         private void Cancel()
         {
+            DiagnosticEvent("RESTORE_CANCELLED", "LastStage=" + diagnosticLastStage);
+            DiagnosticEvent("SCENE_ROUTE", "Phase=RestoreCancelled | " + ClientSceneManager.Instance?.DiagnosticSceneState);
+            diagnosticReasons.Clear(); diagnosticLastStage = null;
             operation++; if (retry != null) StopCoroutine(retry);
             retry = null; response = synchronization = null;
             postOwnershipPrepared = false;

@@ -35,9 +35,30 @@ namespace TrollArena.Client.UI
         private Color defaultNameColor = Color.white;
         private bool nameColorCached;
 
-        public bool HasReconnectPresentation => scoreText != null && rankText != null;
-        public bool IsReconnectScoreReady(int score, int rank) => HasReconnectPresentation &&
-            scoreText.text == score.ToString() && rankText.text == rank.ToString();
+        //public bool HasReconnectPresentation => scoreText != null && rankText != null;
+        public bool HasReconnectPresentation
+        {
+            get
+            {
+                AutoFindComponents();
+
+                return scoreText != null;
+            }
+        }
+        public bool IsReconnectScoreReady(int score, int rank)
+        {
+            if (!HasReconnectPresentation)
+                return false;
+
+            if (scoreText.text != score.ToString())
+                return false;
+
+            if (rankText != null &&
+                rankText.text != rank.ToString())
+                return false;
+
+            return true;
+        }
         public string CurrentPlayerId { get; private set; }
         public ulong CurrentClientId { get; private set; }
 

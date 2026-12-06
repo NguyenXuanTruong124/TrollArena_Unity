@@ -274,16 +274,21 @@ namespace TrollArena.Shared.Room
         }
         public void RequestReconnect(ReconnectRequest request)
         {
+            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("MANUAL_REQUEST", $"Phase=ClientSend | RoomId={request?.RoomId} | MatchSessionId={request?.MatchSessionId} | Request={request?.RequestId} | Mode={request?.Mode} | RoomChannelReady={IsLocalRoomClientReady}");
             if (IsLocalRoomClientReady) networkRoomClient.RequestReconnectRpc(JsonUtility.ToJson(request));
         }
         public void AcknowledgeReconnect(ReconnectRequest acknowledgement)
         {
+            // Manager logs stage transitions; only record channel rejection here to avoid ACK retry spam.
+            if (!IsLocalRoomClientReady)
+                TrollArena.Client.Network.ClientReconnectManager.Instance?.DiagnosticBlocked("ACK_CHANNEL_BLOCKED", "OwnedRoomChannelNotReady");
             if (IsLocalRoomClientReady) networkRoomClient.AcknowledgeReconnectRpc(JsonUtility.ToJson(acknowledgement));
         }
         public void NotifyReconnectCompleted(string roomId) { HandleRoomEntered(roomId); }
         private void HandleReconnectResponse(ReconnectResult result)
         {
             if (result == null) return;
+            TrollArena.Client.Network.ClientReconnectManager.Instance?.DiagnosticResponse(result);
             if (result.RequestId != 0)
             { TrollArena.Client.Network.ClientReconnectManager.Instance?.Receive(result); return; }
             if (TrollArena.Client.Network.ClientReconnectManager.Instance?.State == TrollArena.Client.Network.ClientReconnectState.Synchronizing)

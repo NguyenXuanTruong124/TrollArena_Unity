@@ -17,14 +17,30 @@ namespace TrollArena.Client.Player
         private ulong preparedReconnectRevision;
         private bool finalizingReconnect;
         public bool IsReconnectLocalReady { get; private set; }
+        public string DiagnosticReadinessReason { get; private set; }
+        private bool DiagnosticReady(bool ready, string reason)
+        {
+            if (!ready)
+            {
+                DiagnosticReadinessReason = reason;
+                TrollArena.Client.Network.ClientReconnectManager.Instance?.DiagnosticBlocked("POST_READY_BLOCKED", reason);
+            }
+            return ready;
+        }
+        private void DiagnosticCharacter(string eventName)
+        {
+            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent(eventName,
+                $"Component=ClientPlayerSetup | CharacterObjectId={NetworkObjectId} | OwnerClientId={OwnerClientId} | IsOwner={IsOwner} | IsSpawned={IsSpawned} | Enabled={enabled} | Root={transform.position:F3} | Visual={visualTarget?.position.ToString("F3")} | Expected={NetworkObjectId == TrollArena.Client.Network.ClientReconnectManager.DiagnosticExpectedCharacter}");
+        }
         public bool PrepareReconnectReplica(ReconnectResult snapshot)
         {
             if (!IsSpawned || NetworkManager == null || snapshot == null || !snapshot.HasCharacter || NetworkObjectId != snapshot.CharacterObjectId ||
-                snapshot.TransportClientId != NetworkManager.LocalClientId) return false;
+                snapshot.TransportClientId != NetworkManager.LocalClientId) { DiagnosticReadinessReason = "ReplicaIdentityOrSpawnMismatch"; return false; }
             SuspendReconnectActions();
             if (playerState == null) playerState = GetComponent<NetworkPlayerState>();
             var movement = GetComponent<NetworkPlayerMovement>();
-            if (playerState == null || movement == null || playerState.GetReconnectFingerprint() != snapshot.StateFingerprint) return false;
+            if (playerState == null || movement == null || playerState.GetReconnectFingerprint() != snapshot.StateFingerprint)
+            { DiagnosticReadinessReason = $"FingerprintOrComponentMismatch:Actual={playerState?.GetReconnectFingerprint()},Expected={snapshot.StateFingerprint}"; return false; }
             if (preparedReconnectRevision != snapshot.SynchronizationRevision)
             {
                 Vector3 position = movement.LastRemoteSnapshotTime > snapshot.CapturedServerTime ? movement.LastRemoteSnapshot.Position : snapshot.Position;
@@ -33,6 +49,8 @@ namespace TrollArena.Client.Player
                 GetComponent<PlayerMovementSimulation>()?.ApplyState(position, rotation, snapshot.VerticalVelocity);
                 movement.ClientPrepareReconnect(snapshot.RespawnEpoch, snapshot.MovementEpoch, snapshot.ForcedMovementLocked);
                 preparedReconnectRevision = snapshot.SynchronizationRevision;
+                DiagnosticCharacter("CHARACTER_REPLICA");
+                TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("REPLICA_BASELINE_APPLIED", $"Root={transform.position:F3} | SnapshotPose={snapshot.Position:F3} | RespawnEpoch={movement.RespawnEpoch}/{snapshot.RespawnEpoch} | MovementEpoch={movement.MovementEpoch}/{snapshot.MovementEpoch} | Forced={movement.IsForcedMovementLocked}/{snapshot.ForcedMovementLocked} | NewerRemotePose={movement.LastRemoteSnapshotTime > snapshot.CapturedServerTime}");
             }
             return true;
         }
@@ -52,28 +70,30 @@ namespace TrollArena.Client.Player
         public bool FinalizeReconnectLocalPlayer(ReconnectResult confirmation)
         {
             if (!IsOwner || !IsSpawned || (confirmation.Stage != ReconnectStage.Completed && confirmation.Stage != ReconnectStage.ReceiptConfirmed) ||
-                confirmation.CharacterObjectId != NetworkObjectId || cameraTarget == null) return false;
+                confirmation.CharacterObjectId != NetworkObjectId || cameraTarget == null)
+            { DiagnosticReady(false, $"OwnerSpawnConfirmationOrCameraTarget:Owner={IsOwner},Spawned={IsSpawned},Stage={confirmation.Stage},Object={NetworkObjectId}/{confirmation.CharacterObjectId},CameraTarget={cameraTarget != null}"); return false; }
             var animation = GetComponent<ClientPlayerAnimator>();
-            if (animation == null || !animation.ReconcileReconnectActions()) return false;
+            if (!DiagnosticReady(animation != null, "AnimatorComponentMissing") || !DiagnosticReady(animation.ReconcileReconnectActions(), "AnimatorNotReady")) return false;
             if (IsReconnectLocalReady) return true;
             finalizingReconnect = true;
             try
             {
                 SetupLocalPlayer(); ApplyEquippedSkin();
                 var camera = FindFirstObjectByType<ClientCameraController>();
-                if (camera == null || !camera.ReconcileReconnectOwner(this)) return false;
+                if (!DiagnosticReady(camera != null, "CameraControllerMissing") || !DiagnosticReady(camera.ReconcileReconnectOwner(this), "CameraNotReady")) return false;
                 var statuses = FindObjectsByType<TrollArena.Client.UI.GamePlay.PlayerStatusView>(FindObjectsSortMode.None);
-                if (statuses.Length == 0) return false;
+                if (!DiagnosticReady(statuses.Length != 0, "HpStaminaHudMissing")) return false;
                 foreach (var status in statuses)
-                    if (!status.ReconcileReconnect(GetComponent<NetworkPlayerHealth>(), GetComponent<NetworkPlayerStamina>())) return false;
+                    if (!DiagnosticReady(status.ReconcileReconnect(GetComponent<NetworkPlayerHealth>(), GetComponent<NetworkPlayerStamina>()), "HpStaminaHudNotReady")) return false;
                 var buffs = FindFirstObjectByType<LocalPlayerBuffPresenter>();
                 var crosshair = FindFirstObjectByType<TrollArena.Client.UI.ClientCrosshairController>();
                 var equipped = GetComponent<TrollArena.Client.Item.ClientEquippedItemVisual>();
-                if (buffs == null || !buffs.ReconcileReconnectOwner(playerState) || crosshair == null ||
-                    !crosshair.ReconcileReconnectOwner(this) || equipped == null || !equipped.ReconcileReconnectVisual()) return false;
+                if (!DiagnosticReady(buffs != null, "BuffHudMissing") || !DiagnosticReady(buffs.ReconcileReconnectOwner(playerState), "BuffHudNotReady") || !DiagnosticReady(crosshair != null, "CrosshairMissing") ||
+                    !DiagnosticReady(crosshair.ReconcileReconnectOwner(this), "CrosshairNotReady") || !DiagnosticReady(equipped != null, "EquipmentVisualMissing") || !DiagnosticReady(equipped.ReconcileReconnectVisual(), "EquipmentVisualNotReady")) return false;
             }
             finally { finalizingReconnect = false; }
             IsReconnectLocalReady = LocalPlayerProvider.LocalPlayer == this && LocalPlayerCameraTarget.Current == cameraTarget;
+            DiagnosticReady(IsReconnectLocalReady, "ProviderOrLocalCameraTargetNotRegistered");
             return IsReconnectLocalReady;
         }
         public void ResumeReconnectActions()
@@ -209,6 +229,7 @@ namespace TrollArena.Client.Player
         public override void OnGainedOwnership()
         {
             base.OnGainedOwnership();
+            DiagnosticCharacter("OWNERSHIP_GAINED");
             Debug.Log($"[PLAYER SETUP] OnGainedOwnership ClientId={OwnerClientId}");
             SetupLocalPlayer();
             ApplyEquippedSkin();
@@ -220,6 +241,7 @@ namespace TrollArena.Client.Player
 
         public override void OnLostOwnership()
         {
+            DiagnosticCharacter("OWNERSHIP_LOST");
             LocalPlayerProvider.Unregister(this);
             LocalPlayerCameraTarget.Unregister(cameraTarget);
             SetupRemotePlayer();

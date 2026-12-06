@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using TrollArena.Client.Audio;
+using TrollArena.Client.Network;
 using TrollArena.Shared.Gift;
 using TrollArena.Shared.Player;
+using TrollArena.Shared.Room;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -20,7 +22,8 @@ namespace TrollArena.Client.Gift
         private string replayOperation;
         private ulong replayRevision;
         public bool ReconnectReady { get; private set; }
-        public bool ApplyReconnectSnapshot(TrollArena.Shared.Room.ReconnectResult result)
+        private string lastScorePresentationBlock;
+        public bool ApplyReconnectSnapshot(ReconnectResult result)
         {
             string key = result.MatchSessionId + ":" + result.RequestId + ":" + result.ConnectionGeneration;
             if (key == replayOperation && result.SynchronizationRevision < replayRevision) return false;
@@ -58,10 +61,40 @@ namespace TrollArena.Client.Gift
         public bool RefreshReconnectPresentation()
         {
             ReconnectReady = false;
-            var room = TrollArena.Shared.Room.RoomClientController.Instance?.CurrentRoomState;
-            var hud = FindFirstObjectByType<TrollArena.Client.UI.MatchScoreUI>();
-            if (room == null || hud == null) return false;
-            return ReconnectReady = hud.RefreshReconnectScores(room, carriedScore, teamScores);
+
+            var room = TrollArena.Shared.Room
+                .RoomClientController.Instance?.CurrentRoomState;
+
+            var hud = FindFirstObjectByType<
+                TrollArena.Client.UI.MatchScoreUI>();
+
+            string reason = room == null
+                ? "RoomStateMissing"
+                : hud == null
+                    ? "MatchScoreUIMissing"
+                    : null;
+
+            if (reason != null)
+            {
+                if (lastScorePresentationBlock != reason)
+                {
+                    lastScorePresentationBlock = reason;
+
+                    Debug.LogWarning(
+                        $"[RECONNECT-SCORE][BLOCKED] {reason}"
+                    );
+                }
+
+                return false;
+            }
+
+            lastScorePresentationBlock = null;
+
+            return ReconnectReady = hud.RefreshReconnectScores(
+                room,
+                carriedScore,
+                teamScores
+            );
         }
         private void OnEnable()
         {
@@ -79,27 +112,19 @@ namespace TrollArena.Client.Gift
         {
             if (playerScoreSnapshot == null) return;
             ulong clientId = playerScoreSnapshot.ClientId;
-            var roster = TrollArena.Shared.Room.RoomClientController.Instance?.CurrentRoomState?.Players;
+            var roster = RoomClientController.Instance?.CurrentRoomState?.Players;
             if (roster != null && !System.Array.Exists(roster, player => player != null && player.ClientId == clientId)) return;
             int newScore = playerScoreSnapshot.TotalScore;
             bool hasPreviousScore = carriedScore.TryGetValue(clientId, out int previousScore);
             carriedScore[clientId] = newScore;
             if (NetworkManager.Singleton != null &&
         clientId == NetworkManager.Singleton.LocalClientId &&
-        !(TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false) &&
+        !(ClientReconnectManager.Instance?.InputSuspended ?? false) &&
         hasPreviousScore &&
         newScore > previousScore)
             {
                 AudioManager.Instance?.PlayGiftDeposit();
             }
-            //if (carriedScore.ContainsKey(playerScoreSnapshot.ClientId))
-            //{
-            //    carriedScore[playerScoreSnapshot.ClientId] = playerScoreSnapshot.TotalScore;
-            //}
-            //else
-            //{
-            //    carriedScore.TryAdd(playerScoreSnapshot.ClientId, playerScoreSnapshot.TotalScore);
-            //}
             ScoreChanged?.Invoke(carriedScore);
         }
 

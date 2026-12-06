@@ -94,11 +94,21 @@ namespace TrollArena.Client.Camera
         {
             if (!isActiveAndEnabled || player == null || !player.IsOwner || !player.IsSpawned ||
                 LocalPlayerProvider.LocalPlayer != player || player.VisualTarget == null ||
-                cameraTarget == null || cinemachineCamera == null) return false;
+                cameraTarget == null || cinemachineCamera == null) { DiagnosticCamera(player, "MissingOwnerProviderOrCameraDependency"); return false; }
             cameraTarget.position = player.VisualTarget.position + Vector3.up * targetHeight;
             cinemachineCamera.Target.TrackingTarget = cameraTarget;
+            DiagnosticCamera(player, "BindingAssigned");
             return cinemachineCamera.Target.TrackingTarget == cameraTarget &&
                 cameraTarget.position == player.VisualTarget.position + Vector3.up * targetHeight;
+        }
+        private string diagnosticCameraKey;
+        private void DiagnosticCamera(ClientPlayerSetup player, string reason)
+        {
+            string key = $"{TrollArena.Client.Network.ClientReconnectManager.DiagnosticExpectedCharacter}:{reason}:{player?.NetworkObjectId}:{cinemachineCamera?.Target.TrackingTarget?.GetInstanceID()}";
+            if (diagnosticCameraKey == key) return;
+            diagnosticCameraKey = key;
+            var brain = FindFirstObjectByType<CinemachineBrain>();
+            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("CAMERA_BIND", $"Reason={reason} | OwnerClientId={player?.OwnerClientId} | Visual={player?.VisualTarget?.name}:{player?.VisualTarget?.GetInstanceID()}:{player?.VisualTarget?.position.ToString("F3")} | SceneTarget={cameraTarget?.name}:{cameraTarget?.GetInstanceID()}:{cameraTarget?.position.ToString("F3")} | TrackingTarget={cinemachineCamera?.Target.TrackingTarget?.name}:{cinemachineCamera?.Target.TrackingTarget?.GetInstanceID()} | LookAt={cinemachineCamera?.Target.LookAtTarget?.name} | BrainEnabled={brain?.isActiveAndEnabled} | ActiveVirtualCamera={brain?.ActiveVirtualCamera?.Name} | CameraPosition={brain?.transform.position.ToString("F3")} | ControllerEnabled={isActiveAndEnabled} | ProviderMatches={LocalPlayerProvider.LocalPlayer == player}");
         }
         private void LateUpdate()
         {

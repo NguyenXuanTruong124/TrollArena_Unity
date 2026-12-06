@@ -26,6 +26,7 @@ namespace TrollArena.Client.Network
 
         private void Start()
         {
+            ClientReconnectManager.DiagnosticEvent("CLIENT_BUILD", $"Protocol=1.3.0 | MVID={typeof(ClientMultiplayerBootstrap).Assembly.ManifestModule.ModuleVersionId} | Assembly={typeof(ClientMultiplayerBootstrap).Assembly.Location} | AutomaticGate={ClientReconnectManager.AutomaticReconnectEnabled} | ReconnectImplementation={typeof(ClientReconnectManager).FullName} | ProductVersion={Application.version}");
             networkManager = NetworkManager.Singleton;
 
             if (networkManager == null)

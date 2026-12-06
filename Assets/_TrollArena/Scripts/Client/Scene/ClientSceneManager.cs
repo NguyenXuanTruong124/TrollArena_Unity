@@ -15,6 +15,43 @@ namespace TrollArena.Client.Scene
         private const string LOBBY_SCENE = "Lobby";
         private const string GAMEPLAY_SCENE = "Gameplay";
         private const string TEST_SCENE = "TestScene";
+        private int diagnosticNextRoute;
+        private readonly System.Collections.Generic.Dictionary<int, string> diagnosticPending = new();
+        public string DiagnosticSceneState
+        {
+            get
+            {
+                string loaded = "";
+                for (int i = 0; i < SceneManager.sceneCount; i++)
+                { var scene = SceneManager.GetSceneAt(i); loaded += scene.name + ":" + scene.isLoaded + ","; }
+                return $"Active={SceneManager.GetActiveScene().name} | Loaded={loaded} | Pending={string.Join(",", diagnosticPending.Values)} | LoadingLobby={isLoadingLobby} | LoadingMenu={isLoadingRoomMenu}";
+            }
+        }
+        private void DiagnosticRoute(string detail) => TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("SCENE_ROUTE", detail + " | " + DiagnosticSceneState);
+        private AsyncOperation DiagnosticLoad(string scene, LoadSceneMode mode)
+        {
+            var operation = SceneManager.LoadSceneAsync(scene, mode);
+            DiagnosticObserve(operation, "Load:" + scene);
+            return operation;
+        }
+        private AsyncOperation DiagnosticUnload(string scene)
+        {
+            var operation = SceneManager.UnloadSceneAsync(scene);
+            DiagnosticObserve(operation, "Unload:" + scene);
+            return operation;
+        }
+        private void DiagnosticObserve(AsyncOperation operation, string description)
+        {
+            int id = ++diagnosticNextRoute;
+            if (operation == null) { DiagnosticRoute($"Operation={id} | Request={description} | Phase=NullOperation"); return; }
+            diagnosticPending[id] = description;
+            DiagnosticRoute($"Operation={id} | Request={description} | Phase=Start");
+            operation.completed += _ =>
+            {
+                diagnosticPending.Remove(id);
+                DiagnosticRoute($"Operation={id} | Request={description} | Phase=Completed");
+            };
+        }
 
         private void Awake()
         {
@@ -28,6 +65,7 @@ namespace TrollArena.Client.Scene
 
         public void ShowRoomMenu()
         {
+            DiagnosticRoute("Request=RoomMenu | Phase=RouteRequested");
             if (isLoadingRoomMenu || SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
                 Debug.LogWarning(
@@ -42,7 +80,7 @@ namespace TrollArena.Client.Scene
                 $"[CLIENT SCENE] Loading {ROOM_MENU_SCENE}."
             );
 
-            AsyncOperation op = SceneManager.LoadSceneAsync(
+            AsyncOperation op = DiagnosticLoad(
                 ROOM_MENU_SCENE,
                 LoadSceneMode.Additive
             );
@@ -72,15 +110,16 @@ namespace TrollArena.Client.Scene
 
                 // Dọn dẹp triệt để các đối tượng 3D của trận đấu để không lọt vào màn hình Menu
                 CleanupOrphanedGameplayObjects();
+                DiagnosticRoute("Request=RoomMenu | Phase=RouteCompleted");
             };
 
             if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
             {
-                SceneManager.UnloadSceneAsync(LOBBY_SCENE);
+                DiagnosticUnload(LOBBY_SCENE);
             }
             else if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
             {
-                SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
+                DiagnosticUnload(GAMEPLAY_SCENE);
             }
 
             CleanupOrphanedGameplayObjects();
@@ -88,6 +127,7 @@ namespace TrollArena.Client.Scene
 
         public void ShowLobby()
         {
+            DiagnosticRoute("Request=Lobby | Phase=RouteRequested");
             if (isLoadingLobby)
                 return;
             StartCoroutine(ShowLobbyRoutine());
@@ -101,7 +141,7 @@ namespace TrollArena.Client.Scene
             {
                 Debug.Log($"[CLIENT SCENE] Loading {LOBBY_SCENE}.");
 
-                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+                AsyncOperation loadOperation = DiagnosticLoad(
                     LOBBY_SCENE,
                     LoadSceneMode.Additive
                 );
@@ -125,21 +165,23 @@ namespace TrollArena.Client.Scene
 
             if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
-                yield return SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
+                yield return DiagnosticUnload(ROOM_MENU_SCENE);
             }
 
             if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
             {
-                yield return SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
+                yield return DiagnosticUnload(GAMEPLAY_SCENE);
             }
 
             CleanupOrphanedGameplayObjects();
 
             isLoadingLobby = false;
+            DiagnosticRoute("Request=Lobby | Phase=RouteCompleted");
         }
 
         public void ShowGameplay()
         {
+            DiagnosticRoute("Request=Gameplay | Phase=RouteRequested");
             if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
             {
                 Debug.LogWarning(
@@ -157,7 +199,7 @@ namespace TrollArena.Client.Scene
 
         private IEnumerator ShowGameplayRoutine()
         {
-            AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+            AsyncOperation loadOperation = DiagnosticLoad(
                 GAMEPLAY_SCENE,
                 LoadSceneMode.Additive
             );
@@ -172,12 +214,13 @@ namespace TrollArena.Client.Scene
 
             if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
             {
-                yield return SceneManager.UnloadSceneAsync(LOBBY_SCENE);
+                yield return DiagnosticUnload(LOBBY_SCENE);
             }
             else if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
-                yield return SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
+                yield return DiagnosticUnload(ROOM_MENU_SCENE);
             }
+            DiagnosticRoute("Request=Gameplay | Phase=RouteCompleted");
         }
 
         public void ShowTestScene()

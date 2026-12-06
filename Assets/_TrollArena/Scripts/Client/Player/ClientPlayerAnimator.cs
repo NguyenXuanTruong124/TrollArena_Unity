@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using TrollArena.Client.Audio;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
@@ -113,15 +113,39 @@ namespace TrollArena.Client.Player
 
         public bool ReconcileReconnectActions()
         {
-            if (!IsSpawned || !IsOwner || animator == null || !animator.isInitialized) return false;
+            if (!IsSpawned || !IsOwner || animator == null || !animator.isInitialized) { DiagnosticAnimator("OwnerSpawnOrAnimatorUninitialized"); return false; }
             CancelPickup(); CancelBombThrow(); OnPlaceFinished();
             // Let existing clips finish naturally. No old action marker may survive into a new local action.
             for (int layer = 0; layer < animator.layerCount; layer++)
             {
-                if (HasReconnectActionMarker(animator.GetCurrentAnimatorClipInfo(layer))) return false;
-                if (animator.IsInTransition(layer) && HasReconnectActionMarker(animator.GetNextAnimatorClipInfo(layer))) return false;
+                if (HasReconnectActionMarker(animator.GetCurrentAnimatorClipInfo(layer))) { DiagnosticAnimator("CurrentClipActionMarker"); return false; }
+                if (animator.IsInTransition(layer) && HasReconnectActionMarker(animator.GetNextAnimatorClipInfo(layer))) { DiagnosticAnimator("NextClipActionMarker"); return false; }
             }
             return true;
+        }
+        private string diagnosticAnimatorReason;
+        private void DiagnosticAnimator(string reason)
+        {
+            string clips = "";
+            if (animator != null && animator.isInitialized)
+                for (int layer = 0; layer < animator.layerCount; layer++)
+                {
+                    clips += $" Layer={layer},CurrentHash={animator.GetCurrentAnimatorStateInfo(layer).fullPathHash},NextHash={animator.GetNextAnimatorStateInfo(layer).fullPathHash},Transition={animator.IsInTransition(layer)}";
+                    foreach (var info in animator.GetCurrentAnimatorClipInfo(layer)) clips += DiagnosticClip("Current", info);
+                    foreach (var info in animator.GetNextAnimatorClipInfo(layer)) clips += DiagnosticClip("Next", info);
+                }
+            string key = $"{TrollArena.Client.Network.ClientReconnectManager.DiagnosticExpectedCharacter}:{reason}:{clips}";
+            if (diagnosticAnimatorReason == key) return;
+            diagnosticAnimatorReason = key;
+            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("ANIMATOR_BLOCKED", $"CharacterObjectId={NetworkObjectId} | Reason={reason} | Initialized={animator?.isInitialized} | Enabled={animator?.enabled} | Active={animator?.gameObject.activeInHierarchy} | Culling={animator?.cullingMode} | {clips}");
+        }
+        private static string DiagnosticClip(string label, AnimatorClipInfo info)
+        {
+            if (info.clip == null) return "";
+            string markers = "";
+            foreach (var marker in info.clip.events)
+                if (marker.functionName == "OnPickup" || marker.functionName == "OnBombRelease" || marker.functionName == "OnPlaceItem") markers += marker.functionName + ",";
+            return $" {label}Clip={info.clip.name},Markers={markers}";
         }
         private static bool HasReconnectActionMarker(AnimatorClipInfo[] clips)
         {
