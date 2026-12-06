@@ -38,6 +38,12 @@ namespace TrollArena.Client.Network
         private readonly System.Collections.Generic.Dictionary<string, string> diagnosticReasons = new();
         private string diagnosticLastStage;
         private string diagnosticResponseKey;
+        private const double MatchTimeTolerance = 0.000001d;
+        private static bool IsSameMatchTime(double actual, double expected)
+        {
+            return System.Math.Abs(actual - expected)
+                <= MatchTimeTolerance;
+        }
         public void DiagnosticResponse(ReconnectResult result)
         {
             string key = $"{result.RoomId}:{result.MatchSessionId}:{result.RequestId}:{result.ConnectionGeneration}:{result.SynchronizationRevision}:{result.Stage}:{result.Accepted}:{result.FailureReason}";
@@ -102,11 +108,44 @@ namespace TrollArena.Client.Network
         public void IntentionalExit() { Cancel(); Context = null; SetState(ClientReconnectState.IntentionalExit); }
         public void UnexpectedDisconnect()
         {
-            if (Context == null || State == ClientReconnectState.IntentionalExit || State == ClientReconnectState.MatchEnded ||
-                State == ClientReconnectState.Failed || retryActive) return;
+            if (Context == null ||
+                State == ClientReconnectState.IntentionalExit ||
+                State == ClientReconnectState.MatchEnded ||
+                State == ClientReconnectState.Failed ||
+                retryActive)
+                return;
+
+            // Reset dữ liệu của lần reconnect trước
+            response = null;
+            synchronization = null;
+            finalConfirmation = null;
+
+            gameplaySceneRequested = false;
+            postOwnershipPrepared = false;
+
+            appliedRevision = 0;
+            nextAcknowledgement = 0;
+            pendingRequestId = 0;
+
+            SynchronizationBlockReason = null;
+
+            // Reset diagnostic
+            diagnosticReasons.Clear();
+            diagnosticLastStage = null;
+            diagnosticResponseKey = null;
+
+            Debug.Log("[RECONNECT-AUTO] Previous restore state reset");
+
             SetState(ClientReconnectState.Disconnected);
-            if (!AutomaticReconnectEnabled) { Fail("SynchronizationUnavailable"); return; }
+
+            if (!AutomaticReconnectEnabled)
+            {
+                Fail("SynchronizationUnavailable");
+                return;
+            }
+
             localBudgetEnd = Time.realtimeSinceStartup + 60f;
+
             retryActive = true;
             retry = StartCoroutine(RetryLoop(++operation));
         }
@@ -266,7 +305,7 @@ namespace TrollArena.Client.Network
                 return;
             }
 
-            if (room.MatchStartTime != synchronization.MatchStartTime)
+            if (!IsSameMatchTime(room.MatchStartTime, synchronization.MatchStartTime))
             {
                 double delta = System.Math.Abs(
                     room.MatchStartTime - synchronization.MatchStartTime
@@ -283,7 +322,7 @@ namespace TrollArena.Client.Network
                 return;
             }
 
-            if (room.MatchEndTime != synchronization.MatchEndTime)
+            if (!IsSameMatchTime(room.MatchEndTime, synchronization.MatchEndTime))
             {
                 double delta = System.Math.Abs(
                     room.MatchEndTime - synchronization.MatchEndTime
@@ -380,77 +419,347 @@ namespace TrollArena.Client.Network
         };
         private IEnumerator RetryLoop(uint token)
         {
-            while (operation == token && Context != null && Time.realtimeSinceStartup < localBudgetEnd)
+            int attempt = 0;
+            string stopReason = "ReconnectBudgetExpired";
+
+            while (operation == token &&
+                   Context != null &&
+                   Time.realtimeSinceStartup < localBudgetEnd)
             {
+                attempt++;
+
+                Debug.Log(
+                    $"[RECONNECT-AUTO] Attempt={attempt} | " +
+                    $"Remaining={localBudgetEnd - Time.realtimeSinceStartup:F2}s"
+                );
+
                 var network = NetworkManager.Singleton;
-                if (network == null || bootstrap == null) break;
+
+                if (network == null || bootstrap == null)
+                {
+                    stopReason = "NetworkOrBootstrapMissing";
+
+                    Debug.LogError(
+                        $"[RECONNECT-AUTO][BLOCKED] " +
+                        $"NetworkMissing={network == null} | " +
+                        $"BootstrapMissing={bootstrap == null}"
+                    );
+
+                    break;
+                }
+
                 SetState(ClientReconnectState.Reconnecting);
+
                 network.Shutdown();
-                float attemptEnd = Mathf.Min(localBudgetEnd, Time.realtimeSinceStartup + 12f);
-                while ((network.IsListening || network.ShutdownInProgress) && Time.realtimeSinceStartup < attemptEnd)
+
+                float attemptEnd = Mathf.Min(
+                    localBudgetEnd,
+                    Time.realtimeSinceStartup + 12f
+                );
+
+                while ((network.IsListening ||
+                        network.ShutdownInProgress) &&
+                       Time.realtimeSinceStartup < attemptEnd)
+                {
                     yield return null;
-                if (network.IsListening || network.ShutdownInProgress) break;
+                }
+
+                if (network.IsListening || network.ShutdownInProgress)
+                {
+                    stopReason = "ShutdownNotCompleted";
+
+                    Debug.LogError(
+                        $"[RECONNECT-AUTO][BLOCKED] {stopReason}"
+                    );
+
+                    break;
+                }
+
+                Debug.Log("[RECONNECT-AUTO] ShutdownCompleted");
+
                 bool credentialReady = false;
-                yield return RefreshReconnectCredential(token, attemptEnd, ready => credentialReady = ready);
-                if (operation != token) yield break;
+
+                yield return RefreshReconnectCredential(
+                    token,
+                    attemptEnd,
+                    ready => credentialReady = ready
+                );
+
+                if (operation != token)
+                    yield break;
+
+                Debug.Log(
+                    $"[RECONNECT-AUTO] CredentialReady={credentialReady}"
+                );
+
                 if (!credentialReady)
                 {
                     SetState(ClientReconnectState.WaitingToRetry);
+
                     float retryAt = Time.realtimeSinceStartup + 3f;
-                    while (operation == token && Time.realtimeSinceStartup < retryAt && Time.realtimeSinceStartup < localBudgetEnd) yield return null;
+
+                    while (operation == token &&
+                           Time.realtimeSinceStartup < retryAt &&
+                           Time.realtimeSinceStartup < localBudgetEnd)
+                    {
+                        yield return null;
+                    }
+
                     continue;
                 }
+
                 ManagedRoomInfo endpoint = null;
-                var api = bootstrap.GetComponent<ServerManagerApi>() ?? FindFirstObjectByType<ServerManagerApi>();
-                if (api == null) break;
-                bool lookupDone = false;
-                StartCoroutine(api.GetRoom(Context.RoomId,
-                    value => { if (operation == token) { endpoint = value; lookupDone = true; } },
-                    error => { if (operation == token) lookupDone = true; },
-                    () => operation != token || Time.realtimeSinceStartup >= attemptEnd,
-                    Mathf.Max(1f, attemptEnd - Time.realtimeSinceStartup)));
-                while (!lookupDone && operation == token && Time.realtimeSinceStartup < attemptEnd) yield return null;
-                if (!lookupDone) yield return null;
-                if (operation != token) yield break;
-                response = null;
-                if (endpoint != null && Time.realtimeSinceStartup < attemptEnd &&
-                    bootstrap.SetServerEndpoint(endpoint.serverIp, endpoint.port, endpoint.relayTicket))
+
+                var api = bootstrap.GetComponent<ServerManagerApi>()
+                    ?? FindFirstObjectByType<ServerManagerApi>();
+
+                if (api == null)
                 {
-                    bootstrap.Connect();
-                    while ((!network.IsConnectedClient || RoomClientController.Instance == null ||
-                        !RoomClientController.Instance.IsLocalRoomClientReady) && Time.realtimeSinceStartup < attemptEnd)
-                        yield return null;
-                    if (network.IsConnectedClient && RoomClientController.Instance != null && RoomClientController.Instance.IsLocalRoomClientReady)
+                    stopReason = "ServerManagerApiMissing";
+
+                    Debug.LogError(
+                        $"[RECONNECT-AUTO][BLOCKED] {stopReason}"
+                    );
+
+                    break;
+                }
+
+                Debug.Log(
+                    $"[RECONNECT-AUTO] ServerManagerApiFound | " +
+                    $"Object={api.gameObject.name} | " +
+                    $"Scene={api.gameObject.scene.name}"
+                );
+
+                bool lookupDone = false;
+
+                Debug.Log(
+                    $"[RECONNECT-AUTO] LookingUpRoom={Context.RoomId}"
+                );
+
+                StartCoroutine(api.GetRoom(
+                    Context.RoomId,
+
+                    value =>
                     {
-                        RoomClientController.Instance.RequestReconnect(new ReconnectRequest { RoomId = Context.RoomId,
-                            MatchSessionId = Context.MatchSessionId, Mode = ReconnectMode.Auto, RequestId = pendingRequestId = ++nextRequestId });
-                        while (response == null && Time.realtimeSinceStartup < attemptEnd) yield return null;
+                        if (operation == token)
+                        {
+                            endpoint = value;
+                            lookupDone = true;
+
+                            Debug.Log(
+                                $"[RECONNECT-AUTO] RoomLookupSuccess | " +
+                                $"EndpointFound={endpoint != null}"
+                            );
+                        }
+                    },
+
+                    error =>
+                    {
+                        if (operation == token)
+                        {
+                            lookupDone = true;
+
+                            Debug.LogWarning(
+                                $"[RECONNECT-AUTO] RoomLookupFailed={error}"
+                            );
+                        }
+                    },
+
+                    () => operation != token ||
+                          Time.realtimeSinceStartup >= attemptEnd,
+
+                    Mathf.Max(
+                        1f,
+                        attemptEnd - Time.realtimeSinceStartup
+                    )
+                ));
+
+                while (!lookupDone &&
+                       operation == token &&
+                       Time.realtimeSinceStartup < attemptEnd)
+                {
+                    yield return null;
+                }
+
+                if (!lookupDone)
+                    yield return null;
+
+                if (operation != token)
+                    yield break;
+
+                response = null;
+
+                if (endpoint != null &&
+                    Time.realtimeSinceStartup < attemptEnd &&
+                    bootstrap.SetServerEndpoint(
+                        endpoint.serverIp,
+                        endpoint.port,
+                        endpoint.relayTicket))
+                {
+                    Debug.Log(
+                        "[RECONNECT-AUTO] ConnectingToDedicatedServer"
+                    );
+
+                    bootstrap.Connect();
+
+                    while ((!network.IsConnectedClient ||
+                            RoomClientController.Instance == null ||
+                            !RoomClientController.Instance.IsLocalRoomClientReady) &&
+                           Time.realtimeSinceStartup < attemptEnd)
+                    {
+                        yield return null;
+                    }
+
+                    Debug.Log(
+                        $"[RECONNECT-AUTO] " +
+                        $"Connected={network.IsConnectedClient} | " +
+                        $"RoomClientReady=" +
+                        $"{RoomClientController.Instance?.IsLocalRoomClientReady}"
+                    );
+
+                    if (network.IsConnectedClient &&
+                        RoomClientController.Instance != null &&
+                        RoomClientController.Instance.IsLocalRoomClientReady)
+                    {
+                        pendingRequestId = ++nextRequestId;
+
+                        Debug.Log(
+                            $"[RECONNECT-AUTO] SendingReconnectRequest | " +
+                            $"RoomId={Context.RoomId} | " +
+                            $"MatchSessionId={Context.MatchSessionId} | " +
+                            $"RequestId={pendingRequestId}"
+                        );
+
+                        RoomClientController.Instance.RequestReconnect(
+                            new ReconnectRequest
+                            {
+                                RoomId = Context.RoomId,
+                                MatchSessionId = Context.MatchSessionId,
+                                Mode = ReconnectMode.Auto,
+                                RequestId = pendingRequestId
+                            }
+                        );
+
+                        while (response == null &&
+                               Time.realtimeSinceStartup < attemptEnd)
+                        {
+                            yield return null;
+                        }
+
+                        Debug.Log(
+                            $"[RECONNECT-AUTO] " +
+                            $"ResponseReceived={response != null} | " +
+                            $"Accepted={response?.Accepted} | " +
+                            $"Reason={response?.FailureReason}"
+                        );
+
                         if (response != null && response.Accepted)
                         {
-                            finalConfirmation = null; postOwnershipPrepared = false;
-                            appliedRevision = 0; nextAcknowledgement = 0;
+                            finalConfirmation = null;
+                            postOwnershipPrepared = false;
+
+                            // Reset yêu cầu load scene cho lần restore này
+                            gameplaySceneRequested = false;
+
+                            appliedRevision = 0;
+                            nextAcknowledgement = 0;
+                            SynchronizationBlockReason = null;
+
                             synchronization = response;
-                            SetState(ClientReconnectState.Synchronizing); SynchronizationRequired?.Invoke(response);
-                            float syncEnd = Mathf.Min(localBudgetEnd, Time.realtimeSinceStartup + 15f);
-                            while (State == ClientReconnectState.Synchronizing && operation == token && Time.realtimeSinceStartup < syncEnd)
+
+                            Debug.Log(
+                                $"[RECONNECT-AUTO] Restore initialized | " +
+                                $"Request={response.RequestId} | " +
+                                $"Generation={response.ConnectionGeneration} | " +
+                                $"GameplaySceneRequested={gameplaySceneRequested}"
+                            );
+
+                            SetState(
+                                ClientReconnectState.Synchronizing
+                            );
+
+                            SynchronizationRequired?.Invoke(response);
+
+                            float syncEnd = Mathf.Min(
+                                localBudgetEnd,
+                                Time.realtimeSinceStartup + 15f
+                            );
+
+                            while (State == ClientReconnectState.Synchronizing &&
+                                   operation == token &&
+                                   Time.realtimeSinceStartup < syncEnd)
+                            {
                                 yield return null;
-                            if (State == ClientReconnectState.ConnectedAndRestored) { retry = null; retryActive = false; yield break; }
+                            }
+
+                            if (State ==
+                                ClientReconnectState.ConnectedAndRestored)
+                            {
+                                Debug.Log(
+                                    "[RECONNECT-AUTO] RestoreSucceeded"
+                                );
+
+                                retry = null;
+                                retryActive = false;
+
+                                yield break;
+                            }
                         }
-                        else if (response != null && response.FailureReason != ReconnectFailureReason.RestoreInProgress &&
-                            response.FailureReason != ReconnectFailureReason.RestoreFailed) break;
+                        else if (response != null &&
+                                 response.FailureReason !=
+                                 ReconnectFailureReason.RestoreInProgress &&
+                                 response.FailureReason !=
+                                 ReconnectFailureReason.RestoreFailed)
+                        {
+                            stopReason =
+                                response.FailureReason.ToString();
+
+                            Debug.LogError(
+                                $"[RECONNECT-AUTO][BLOCKED] {stopReason}"
+                            );
+
+                            break;
+                        }
                     }
                 }
+                else
+                {
+                    Debug.LogWarning(
+                        $"[RECONNECT-AUTO] EndpointNotReady | " +
+                        $"EndpointFound={endpoint != null}"
+                    );
+                }
+
                 network.Shutdown();
+
                 SetState(ClientReconnectState.WaitingToRetry);
+
+                Debug.Log("[RECONNECT-AUTO] RetryingIn3Seconds");
+
                 float next = Time.realtimeSinceStartup + 3f;
-                while (operation == token && Time.realtimeSinceStartup < next && Time.realtimeSinceStartup < localBudgetEnd)
+
+                while (operation == token &&
+                       Time.realtimeSinceStartup < next &&
+                       Time.realtimeSinceStartup < localBudgetEnd)
+                {
                     yield return null;
+                }
             }
+
             retry = null;
             retryActive = false;
-            if (operation == token) Fail(response?.FailureReason.ToString() ?? "ReconnectBudgetExpired");
+
+            if (operation == token)
+            {
+                Debug.LogError(
+                    $"[RECONNECT-AUTO][STOPPED] " +
+                    $"Reason={stopReason} | " +
+                    $"Remaining={localBudgetEnd - Time.realtimeSinceStartup:F2}s"
+                );
+
+                Fail(stopReason);
+            }
         }
-        // Only the final-confirmation path can resume local input.
         private bool CompleteSynchronization(string roomId, string matchSessionId, uint connectionGeneration)
         {
             if (State != ClientReconnectState.Synchronizing || synchronization == null || Context == null ||

@@ -54,14 +54,35 @@ namespace TrollArena.Client.Network
                 $"Target={serverAddress}:{serverPort}"
             );
 
-            if (clientSceneManager != null)
-            {
-                clientSceneManager.ShowRoomMenu();
-            }
-            else
+            //if (clientSceneManager != null)
+            //{
+            //    clientSceneManager.ShowRoomMenu();
+            //}
+            //else
+            //{
+            //    Debug.LogError("[CLIENT] ClientSceneManager is null.");
+            //}
+            if (clientSceneManager == null)
             {
                 Debug.LogError("[CLIENT] ClientSceneManager is null.");
+                return;
             }
+
+            if (reconnect.Context != null &&
+                (reconnect.State == ClientReconnectState.Disconnected ||
+                 reconnect.State == ClientReconnectState.Reconnecting ||
+                 reconnect.State == ClientReconnectState.WaitingToRetry ||
+                 reconnect.State == ClientReconnectState.Synchronizing ||
+                 reconnect.State == ClientReconnectState.ConnectedAndRestored))
+            {
+                Debug.Log(
+                    "[RECONNECT-SCENE] Bootstrap skipped ShowRoomMenu"
+                );
+
+                return;
+            }
+
+            clientSceneManager.ShowRoomMenu();
         }
 
         private void ConfigureTransport()

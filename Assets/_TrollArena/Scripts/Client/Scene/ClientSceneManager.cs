@@ -1,4 +1,5 @@
 using System.Collections;
+using TrollArena.Client.Network;
 using TrollArena.Shared.Combat;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -65,6 +66,14 @@ namespace TrollArena.Client.Scene
 
         public void ShowRoomMenu()
         {
+            if (IsReconnectInProgress())
+            {
+                Debug.LogWarning(
+                    "[RECONNECT-SCENE] ShowRoomMenu blocked during reconnect"
+                );
+
+                return;
+            }
             DiagnosticRoute("Request=RoomMenu | Phase=RouteRequested");
             if (isLoadingRoomMenu || SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
@@ -88,7 +97,14 @@ namespace TrollArena.Client.Scene
             op.completed += _ =>
             {
                 isLoadingRoomMenu = false;
+                if (IsReconnectInProgress())
+                {
+                    Debug.LogWarning(
+                        "[RECONNECT-SCENE] Stale RoomMenu callback ignored"
+                    );
 
+                    return;
+                }
                 // Luôn giữ Bootstrap làm Active Scene để các đối tượng mạng không bị hủy khi nạp/dỡ Menu và Lobby
                 UnityEngine.SceneManagement.Scene bootstrapScene = SceneManager.GetSceneByName("Bootstrap");
                 if (bootstrapScene.isLoaded)
@@ -250,6 +266,14 @@ namespace TrollArena.Client.Scene
 
         public void CleanupOrphanedGameplayObjects()
         {
+            if (IsReconnectInProgress())
+            {
+                Debug.LogWarning(
+                    "[RECONNECT-SCENE] Gameplay cleanup skipped during reconnect"
+                );
+
+                return;
+            }
             try
             {
                 // 1. Quét scene Bootstrap và ẩn / hủy các object gameplay bị vương vãi
@@ -356,6 +380,18 @@ namespace TrollArena.Client.Scene
             {
                 Debug.LogWarning($"[CLIENT SCENE] Cleanup error: {ex.Message}");
             }
+        }
+        private bool IsReconnectInProgress()
+        {
+            var reconnect = ClientReconnectManager.Instance;
+
+            if (reconnect == null || reconnect.Context == null)
+                return false;
+
+            return reconnect.State == ClientReconnectState.Disconnected ||
+                   reconnect.State == ClientReconnectState.Reconnecting ||
+                   reconnect.State == ClientReconnectState.WaitingToRetry ||
+                   reconnect.State == ClientReconnectState.Synchronizing;
         }
     }
 }
