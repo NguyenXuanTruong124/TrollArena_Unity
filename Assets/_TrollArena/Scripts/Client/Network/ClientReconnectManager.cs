@@ -39,6 +39,14 @@ namespace TrollArena.Client.Network
         private string diagnosticLastStage;
         private string diagnosticResponseKey;
         private const double MatchTimeTolerance = 0.000001d;
+#if UNITY_EDITOR
+        private int debugFailedAttempts;
+
+        public void DebugSimulateFailedAttempts(int count)
+        {
+            debugFailedAttempts = Mathf.Max(0, count);
+        }
+#endif
         private static bool IsSameMatchTime(double actual, double expected)
         {
             return System.Math.Abs(actual - expected)
@@ -476,7 +484,31 @@ namespace TrollArena.Client.Network
                 }
 
                 Debug.Log("[RECONNECT-AUTO] ShutdownCompleted");
+#if UNITY_EDITOR
+                if (debugFailedAttempts > 0)
+                {
+                    debugFailedAttempts--;
 
+                    Debug.LogWarning(
+                        $"[RECONNECT-TEST] Simulated connection failure | " +
+                        $"Attempt={attempt} | " +
+                        $"FailuresRemaining={debugFailedAttempts}"
+                    );
+
+                    SetState(ClientReconnectState.WaitingToRetry);
+
+                    float debugRetryAt = Time.realtimeSinceStartup + 3f;
+
+                    while (operation == token &&
+                           Time.realtimeSinceStartup < debugRetryAt &&
+                           Time.realtimeSinceStartup < localBudgetEnd)
+                    {
+                        yield return null;
+                    }
+
+                    continue;
+                }
+#endif
                 bool credentialReady = false;
 
                 yield return RefreshReconnectCredential(

@@ -143,8 +143,16 @@ namespace TrollArena.Client.UI
                 var ranking = CurrentPlayerRanking();
                 for (int i = 0; i < ranking.Count; i++)
                 {
-                    var slot = matchPlayers[ranking[i]];
-                    slot.SetScoreText(playerScores[ranking[i]]); slot.SetRankText(i + 1);
+                    //var slot = matchPlayers[ranking[i]];
+                    //slot.SetScoreText(playerScores[ranking[i]]); slot.SetRankText(i + 1);
+                    ulong clientId = ranking[i];
+
+                    var slot = matchPlayers[clientId];
+
+                    int playerNumber = initialOrder[clientId] + 1;
+
+                    slot.SetScoreText(playerScores[clientId]);
+                    slot.SetRankText(playerNumber);
                     var rect = slot.GetComponent<RectTransform>();
                     rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, firstSlotY - i * (slotHeight + slotSpacing));
                     slot.transform.SetSiblingIndex(i);
@@ -158,12 +166,12 @@ namespace TrollArena.Client.UI
                     }
 
                     if (!slot.IsReconnectScoreReady(
-                        playerScores[ranking[i]], i + 1))
+                        playerScores[clientId], playerNumber))
                     {
                         return ReconnectScoreBlocked(
                             $"SlotScoreOrRankMismatch Index={i}" +
-                            $" ExpectedScore={playerScores[ranking[i]]}" +
-                            $" ExpectedRank={i + 1}"
+                            $" ExpectedScore={playerScores[clientId]}" +
+                            $" ExpectedRank={playerNumber}"
                         );
                     }
 
@@ -658,7 +666,7 @@ namespace TrollArena.Client.UI
             for (int i = 0; i < ranking.Count; i++)
             {
                 MatchPlayerScoreSlotUI slot = matchPlayers[ranking[i]];
-                slot.SetRankText(i + 1);
+                //slot.SetRankText(i + 1);
                 RectTransform rect = slot.GetComponent<RectTransform>();
 
                 startPositions[rect] = rect.anchoredPosition;

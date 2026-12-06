@@ -1,62 +1,58 @@
 #if UNITY_EDITOR
-
+using TrollArena.Client.Network;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using Unity.Netcode;
-using TrollArena.Client.Network;
 
 public class ReconnectDebugTester : MonoBehaviour
 {
     private void Update()
     {
-        if (Keyboard.current == null)
+        var keyboard = Keyboard.current;
+
+        if (keyboard == null)
             return;
 
-        if (Keyboard.current.f8Key.wasPressedThisFrame)
-        {
-            SimulateDisconnect();
-        }
-    }
+        bool normalReconnect =
+            keyboard.f8Key.wasPressedThisFrame;
 
-    private void SimulateDisconnect()
-    {
+        bool retryReconnect =
+            keyboard.f9Key.wasPressedThisFrame;
+
+        bool expireReconnect =
+            keyboard.f10Key.wasPressedThisFrame;
+
+        if (!normalReconnect &&
+            !retryReconnect &&
+            !expireReconnect)
+            return;
+
         var network = NetworkManager.Singleton;
         var reconnect = ClientReconnectManager.Instance;
 
         if (network == null ||
             !network.IsConnectedClient ||
-            network.ShutdownInProgress)
-        {
-            Debug.LogWarning(
-                "[RECONNECT-TEST] Network is not connected."
-            );
+            reconnect == null ||
+            reconnect.Context == null)
             return;
-        }
-
-        if (reconnect == null || reconnect.Context == null)
-        {
-            Debug.LogWarning(
-                "[RECONNECT-TEST] No active match context."
-            );
-            return;
-        }
 
         if (reconnect.State != ClientReconnectState.Connected &&
             reconnect.State != ClientReconnectState.ConnectedAndRestored)
-        {
-            Debug.LogWarning(
-                "[RECONNECT-TEST] Invalid reconnect state."
-            );
             return;
-        }
 
-        ClientReconnectManager.DiagnosticEvent(
-            "TEST_DISCONNECT",
-            "Simulating local connection loss using F8"
+        int failures = expireReconnect
+            ? int.MaxValue
+            : retryReconnect ? 2 : 0;
+
+        reconnect.DebugSimulateFailedAttempts(failures);
+
+        Debug.Log(
+            $"[RECONNECT-TEST] Starting reconnect | " +
+            $"ExpireTest={expireReconnect} | " +
+            $"SimulatedFailures={failures}"
         );
 
         reconnect.UnexpectedDisconnect();
     }
 }
-
 #endif

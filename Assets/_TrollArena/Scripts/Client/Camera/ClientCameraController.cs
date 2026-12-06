@@ -1,3 +1,4 @@
+using TrollArena.Client.Network;
 using TrollArena.Client.Player;
 using TrollArena.Shared.Combat;
 using Unity.Cinemachine;
@@ -31,6 +32,7 @@ namespace TrollArena.Client.Camera
         private float shakeTimer;
         private float shakeDuration;
         private float shakeIntensity;
+        private string diagnosticCameraKey;
 
         private void Awake()
         {
@@ -101,14 +103,100 @@ namespace TrollArena.Client.Camera
             return cinemachineCamera.Target.TrackingTarget == cameraTarget &&
                 cameraTarget.position == player.VisualTarget.position + Vector3.up * targetHeight;
         }
-        private string diagnosticCameraKey;
-        private void DiagnosticCamera(ClientPlayerSetup player, string reason)
+        
+        private static string SafeObjectInfo(Object obj)
         {
-            string key = $"{TrollArena.Client.Network.ClientReconnectManager.DiagnosticExpectedCharacter}:{reason}:{player?.NetworkObjectId}:{cinemachineCamera?.Target.TrackingTarget?.GetInstanceID()}";
-            if (diagnosticCameraKey == key) return;
-            diagnosticCameraKey = key;
+            if (obj == null)
+                return "none";
+
+            return $"{obj.name}:{obj.GetInstanceID()}";
+        }
+
+        private static string SafeTransformInfo(Transform target)
+        {
+            if (target == null)
+                return "none";
+
+            return $"{target.name}:" +
+                   $"{target.GetInstanceID()}:" +
+                   $"{target.position.ToString("F3")}";
+        }
+        private void DiagnosticCamera(
+    ClientPlayerSetup player,
+    string reason)
+        {
+            Transform visualTarget = player != null
+                ? player.VisualTarget
+                : null;
+
+            Transform trackingTarget = cinemachineCamera != null
+                ? cinemachineCamera.Target.TrackingTarget
+                : null;
+
+            Transform lookAtTarget = cinemachineCamera != null
+                ? cinemachineCamera.Target.LookAtTarget
+                : null;
+
+            string characterId = player != null
+                ? player.NetworkObjectId.ToString()
+                : "none";
+
+            string ownerId = player != null
+                ? player.OwnerClientId.ToString()
+                : "none";
+
+            string key =
+                $"{ClientReconnectManager.DiagnosticExpectedCharacter}:" +
+                $"{reason}:" +
+                $"{characterId}:" +
+                $"{SafeObjectInfo(trackingTarget)}";
+
+            if (diagnosticCameraKey == key)
+                return;
+
             var brain = FindFirstObjectByType<CinemachineBrain>();
-            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("CAMERA_BIND", $"Reason={reason} | OwnerClientId={player?.OwnerClientId} | Visual={player?.VisualTarget?.name}:{player?.VisualTarget?.GetInstanceID()}:{player?.VisualTarget?.position.ToString("F3")} | SceneTarget={cameraTarget?.name}:{cameraTarget?.GetInstanceID()}:{cameraTarget?.position.ToString("F3")} | TrackingTarget={cinemachineCamera?.Target.TrackingTarget?.name}:{cinemachineCamera?.Target.TrackingTarget?.GetInstanceID()} | LookAt={cinemachineCamera?.Target.LookAtTarget?.name} | BrainEnabled={brain?.isActiveAndEnabled} | ActiveVirtualCamera={brain?.ActiveVirtualCamera?.Name} | CameraPosition={brain?.transform.position.ToString("F3")} | ControllerEnabled={isActiveAndEnabled} | ProviderMatches={LocalPlayerProvider.LocalPlayer == player}");
+
+            string brainEnabled = brain != null
+                ? brain.isActiveAndEnabled.ToString()
+                : "none";
+
+            string cameraPosition = brain != null
+                ? brain.transform.position.ToString("F3")
+                : "none";
+
+            string activeVirtualCamera = "none";
+
+            if (brain != null)
+            {
+                var activeCamera = brain.ActiveVirtualCamera;
+
+                if (activeCamera is Object cameraObject)
+                {
+                    if (cameraObject != null)
+                        activeVirtualCamera = cameraObject.name;
+                }
+                else if (activeCamera != null)
+                {
+                    activeVirtualCamera = activeCamera.Name;
+                }
+            }
+
+            ClientReconnectManager.DiagnosticEvent(
+                "CAMERA_BIND",
+                $"Reason={reason} | " +
+                $"OwnerClientId={ownerId} | " +
+                $"Visual={SafeTransformInfo(visualTarget)} | " +
+                $"SceneTarget={SafeTransformInfo(cameraTarget)} | " +
+                $"TrackingTarget={SafeObjectInfo(trackingTarget)} | " +
+                $"LookAt={SafeObjectInfo(lookAtTarget)} | " +
+                $"BrainEnabled={brainEnabled} | " +
+                $"ActiveVirtualCamera={activeVirtualCamera} | " +
+                $"CameraPosition={cameraPosition} | " +
+                $"ControllerEnabled={isActiveAndEnabled} | " +
+                $"ProviderMatches={LocalPlayerProvider.LocalPlayer == player}"
+            );
+
+            diagnosticCameraKey = key;
         }
         private void LateUpdate()
         {
