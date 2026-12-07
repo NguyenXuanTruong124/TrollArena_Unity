@@ -114,7 +114,7 @@ namespace TrollArena.Client.UI.ForgotPassword
             AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager is not initialized.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 

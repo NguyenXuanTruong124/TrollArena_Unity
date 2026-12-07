@@ -55,7 +55,7 @@ namespace TrollArena.Client.Auth
                 response.user == null ||
                 string.IsNullOrEmpty(response.accessToken))
             {
-                onError?.Invoke("Invalid login response.");
+                onError?.Invoke("Login failed. Please try again.");
                 yield break;
             }
 
@@ -96,7 +96,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Invalid registration response.");
+                onError?.Invoke("Could not complete registration. Please try again.");
                 yield break;
             }
 
@@ -137,7 +137,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Invalid OTP verification response.");
+                onError?.Invoke("Could not verify the code. Please try again.");
                 yield break;
             }
 
@@ -178,7 +178,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Invalid resend OTP response.");
+                onError?.Invoke("Could not resend verification code. Please try again.");
                 yield break;
             }
 
@@ -216,7 +216,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Invalid password reset request response.");
+                onError?.Invoke("Could not send password reset request. Please try again.");
                 yield break;
             }
 
@@ -254,7 +254,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null)
             {
-                onError?.Invoke("Invalid reset password response.");
+                onError?.Invoke("Could not reset password. Please try again.");
                 yield break;
             }
 
@@ -302,7 +302,7 @@ namespace TrollArena.Client.Auth
 
             if (user == null || string.IsNullOrEmpty(user.id))
             {
-                onError?.Invoke("Invalid user profile response.");
+                onError?.Invoke("Could not load user profile. Please try again.");
                 yield break;
             }
 
@@ -351,7 +351,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null || response.user == null)
             {
-                onError?.Invoke("Invalid profile update response.");
+                onError?.Invoke("Could not update profile. Please try again.");
                 yield break;
             }
 
@@ -360,32 +360,44 @@ namespace TrollArena.Client.Auth
 
         private string ExtractErrorMessage(UnityWebRequest request)
         {
-            if (request == null) return "Unknown error.";
+            if (request == null) return "Something went wrong. Please try again.";
 
             string body = request.downloadHandler?.text;
-            if (string.IsNullOrWhiteSpace(body))
+            Debug.LogWarning($"[AUTH-API] HTTP {request.responseCode}: {request.error} | {body}");
+
+            if (request.responseCode == 0 || string.IsNullOrWhiteSpace(body))
             {
-                return $"Server connection error (Code: {request.responseCode})";
+                return "Unable to connect to the server. Please check your internet connection and try again.";
             }
 
             if (request.responseCode == 401 && body.Contains("SESSION_TERMINATED"))
             {
                 AuthManager.Instance?.NotifySessionTerminated();
+                return "Your account has been logged in from another device!";
+            }
+
+            if (request.responseCode >= 500)
+            {
+                return "Something went wrong on the server. Please try again later.";
             }
 
             try
             {
-                // NestJS exception: {"statusCode": 400, "message": "Nội dung", ...}
+                // NestJS exception: {"statusCode": 400, "message": "...", ...}
                 int msgIndex = body.IndexOf("\"message\":", StringComparison.OrdinalIgnoreCase);
                 if (msgIndex >= 0)
                 {
                     string sub = body.Substring(msgIndex + 10).TrimStart();
                     if (sub.StartsWith("\""))
                     {
-                        int endQuote = sub.IndexOf('\"', 1);
+                        int endQuote = FindUnescapedQuote(sub, 1);
                         if (endQuote > 1)
                         {
-                            return sub.Substring(1, endQuote - 1);
+                            string extracted = sub.Substring(1, endQuote - 1).Replace("\\\"", "\"").Replace("\\\\", "\\");
+                            if (!string.IsNullOrWhiteSpace(extracted))
+                            {
+                                return extracted;
+                            }
                         }
                     }
                     else if (sub.StartsWith("["))
@@ -397,7 +409,11 @@ namespace TrollArena.Client.Auth
                             string[] items = arrayContent.Split(',');
                             if (items.Length > 0)
                             {
-                                return items[0].Trim().Trim('\"');
+                                string firstItem = items[0].Trim().Trim('\"').Replace("\\\"", "\"");
+                                if (!string.IsNullOrWhiteSpace(firstItem))
+                                {
+                                    return firstItem;
+                                }
                             }
                         }
                     }
@@ -405,10 +421,36 @@ namespace TrollArena.Client.Auth
             }
             catch
             {
-                // Fallback nếu parse thất bại
+                // Fallback to friendly error below
             }
 
-            return $"HTTP {request.responseCode}: {body}";
+            return request.responseCode switch
+            {
+                401 => "Your session has expired. Please log in again.",
+                403 => "You do not have permission to perform this action.",
+                404 => "Requested resource was not found.",
+                _ => "Something went wrong. Please try again."
+            };
+        }
+
+        private static int FindUnescapedQuote(string text, int startIndex)
+        {
+            for (int i = startIndex; i < text.Length; i++)
+            {
+                if (text[i] == '\"')
+                {
+                    int backslashCount = 0;
+                    for (int j = i - 1; j >= startIndex && text[j] == '\\'; j--)
+                    {
+                        backslashCount++;
+                    }
+                    if (backslashCount % 2 == 0)
+                    {
+                        return i;
+                    }
+                }
+            }
+            return -1;
         }
     
         public IEnumerator RefreshToken(
@@ -450,7 +492,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null || string.IsNullOrEmpty(response.accessToken))
             {
-                onError?.Invoke("Invalid refresh token response.");
+                onError?.Invoke("Session expired. Please log in again.");
                 yield break;
             }
 
@@ -486,7 +528,7 @@ namespace TrollArena.Client.Auth
 
             if (response == null || string.IsNullOrEmpty(response.ticket))
             {
-                onError?.Invoke("Invalid SSO ticket response.");
+                onError?.Invoke("Could not open top-up page. Please try again.");
                 yield break;
             }
 

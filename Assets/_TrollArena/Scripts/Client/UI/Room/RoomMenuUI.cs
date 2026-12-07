@@ -485,7 +485,7 @@ namespace TrollArena.Client.UI.Room
                 networkManager == null)
             {
                 ShowRoomError(
-                    "Missing multiplayer components.",
+                    "Unable to connect right now. Please restart the game and try again.",
                     createRoom
                 );
                 FinishRoomRequest();
@@ -547,7 +547,7 @@ namespace TrollArena.Client.UI.Room
                 managedRoom.relayTicket))
             {
                 ShowRoomError(
-                    "Failed to configure game server endpoint.",
+                    "Unable to connect to the game server. Please try again.",
                     createRoom
                 );
                 FinishRoomRequest();
@@ -591,7 +591,7 @@ namespace TrollArena.Client.UI.Room
                 if (Time.realtimeSinceStartup - startTime >= connectionTimeout)
                 {
                     ShowRoomError(
-                        "Connection timed out. Game server may not be ready.",
+                        "Connection timed out. Please try again.",
                         createRoom
                     );
 

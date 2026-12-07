@@ -50,14 +50,14 @@ namespace TrollArena.Client.UI
             }
 
             if (total > 0)
-                SpawnPopup($"  Đã trả quà   +{total} điểm  ", giftColor);
+                SpawnPopup($"  Gifts delivered   +{total} points  ", giftColor);
 
             if (combo.HasCombo && combo.BonusScore > 0)
             {
                 if (total > 0)
                     yield return new WaitForSecondsRealtime(duration);
 
-                SpawnPopup($"  Combo {combo.ComboName}   +{combo.BonusScore} điểm  ", comboColor);
+                SpawnPopup($"  Combo {combo.ComboName}   +{combo.BonusScore} points  ", comboColor);
             }
         }
 

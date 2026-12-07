@@ -118,14 +118,35 @@ namespace TrollArena.Client.Network
 
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    string message = request.error;
-                    try
+                    Debug.LogWarning($"[MANAGER API] HTTP {request.responseCode}: {request.error} | {request.downloadHandler?.text}");
+
+                    string userMessage = null;
+                    if (request.responseCode >= 400 && request.responseCode < 500)
                     {
-                        var failure = JsonUtility.FromJson<RoomApiError>(request.downloadHandler.text);
-                        if (!string.IsNullOrWhiteSpace(failure?.message)) message = failure.message;
+                        try
+                        {
+                            var failure = JsonUtility.FromJson<RoomApiError>(request.downloadHandler?.text);
+                            if (!string.IsNullOrWhiteSpace(failure?.message))
+                            {
+                                userMessage = failure.message;
+                            }
+                        }
+                        catch (Exception) { }
                     }
-                    catch (Exception) { }
-                    onError?.Invoke($"Room service HTTP {request.responseCode}: {message}");
+
+                    if (string.IsNullOrWhiteSpace(userMessage))
+                    {
+                        userMessage = request.responseCode switch
+                        {
+                            0 => "Unable to connect to the server. Please check your internet connection and try again.",
+                            401 or 403 => "Your session has expired. Please log in again.",
+                            404 => "Room not found. Please check the room code and try again.",
+                            >= 500 => "The game server is temporarily unavailable. Please try again later.",
+                            _ => "Unable to process room request. Please try again."
+                        };
+                    }
+
+                    onError?.Invoke(userMessage);
                     yield break;
                 }
 
@@ -139,9 +160,8 @@ namespace TrollArena.Client.Network
                 }
                 catch (Exception ex)
                 {
-                    onError?.Invoke(
-                        "Invalid Server Manager response: " + ex.Message
-                    );
+                    Debug.LogWarning($"[MANAGER API] Invalid response JSON: {ex.Message}");
+                    onError?.Invoke("The game server is temporarily unavailable. Please try again later.");
                     yield break;
                 }
 
@@ -151,9 +171,8 @@ namespace TrollArena.Client.Network
                     room.port < 1 ||
                     room.port > 65535)
                 {
-                    onError?.Invoke(
-                        "Server Manager returned invalid room data."
-                    );
+                    Debug.LogWarning("[MANAGER API] Returned invalid room endpoint data.");
+                    onError?.Invoke("Could not join the room right now. Please try again.");
                     yield break;
                 }
 
