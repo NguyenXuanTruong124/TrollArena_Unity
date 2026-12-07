@@ -51,7 +51,15 @@ namespace TrollArena.Client.UI.Login
 
         private void Awake()
         {
-            bool alreadyLoggedIn = AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn;
+            subscribedAuthManager = AuthManager.Instance;
+            if (subscribedAuthManager != null)
+            {
+                // Đăng ký OnLogout ngay trong Awake để dù LoginPanel bị SetActive(false) khi từ Lobby/Gameplay quay về vẫn nhận được sự kiện đăng xuất
+                subscribedAuthManager.OnLogout -= HandleLogout;
+                subscribedAuthManager.OnLogout += HandleLogout;
+            }
+
+            bool alreadyLoggedIn = subscribedAuthManager != null && subscribedAuthManager.IsLoggedIn;
 
             // Nếu đã đăng nhập trước đó (ví dụ từ Lobby hoặc Gameplay trở về), hiển thị thẳng RoomMenuPanel
             if (loginPanel != null)
@@ -73,14 +81,7 @@ namespace TrollArena.Client.UI.Login
             }
             if (profilePanel != null) profilePanel.SetActive(false);
 
-            if (transform.parent != null)
-            {
-                Transform foundShop = transform.parent.Find("ShopPanel");
-                if (foundShop != null) foundShop.gameObject.SetActive(false);
-
-                Transform foundInven = transform.parent.Find("InventoryPanel");
-                if (foundInven != null) foundInven.gameObject.SetActive(false);
-            }
+            HideRoomMenuSubPanels();
 
             // Xóa sạch text có sẵn để không bắt người chơi phải bấm xóa trước khi gõ
             ClearInputs();
@@ -102,14 +103,7 @@ namespace TrollArena.Client.UI.Login
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
             if (profilePanel != null) profilePanel.SetActive(false);
 
-            if (transform.parent != null)
-            {
-                Transform foundShop = transform.parent.Find("ShopPanel");
-                if (foundShop != null) foundShop.gameObject.SetActive(false);
-
-                Transform foundInven = transform.parent.Find("InventoryPanel");
-                if (foundInven != null) foundInven.gameObject.SetActive(false);
-            }
+            HideRoomMenuSubPanels();
 
             if (loginButton != null)
             {
@@ -152,8 +146,11 @@ namespace TrollArena.Client.UI.Login
 
             if (subscribedAuthManager != null)
             {
+                subscribedAuthManager.OnLoginSuccess -= HandleLoginSuccess;
                 subscribedAuthManager.OnLoginSuccess += HandleLoginSuccess;
+                subscribedAuthManager.OnLoginFailed -= HandleLoginFailed;
                 subscribedAuthManager.OnLoginFailed += HandleLoginFailed;
+                subscribedAuthManager.OnLogout -= HandleLogout;
                 subscribedAuthManager.OnLogout += HandleLogout;
 
                 // Nếu đã đăng nhập trước đó (từ Lobby hoặc Gameplay quay về),
@@ -226,7 +223,6 @@ namespace TrollArena.Client.UI.Login
                 RectTransform rt = loginPanel.GetComponent<RectTransform>();
                 if (rt != null) rt.anchoredPosition = Vector2.zero;
                 loginPanel.SetActive(true);
-                loginPanel.transform.SetAsLastSibling();
             }
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
@@ -235,19 +231,45 @@ namespace TrollArena.Client.UI.Login
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
             if (profilePanel != null) profilePanel.SetActive(false);
-            if (transform.parent != null)
-            {
-                Transform foundShop = transform.parent.Find("ShopPanel");
-                if (foundShop != null) foundShop.gameObject.SetActive(false);
-
-                Transform foundInven = transform.parent.Find("InventoryPanel");
-                if (foundInven != null) foundInven.gameObject.SetActive(false);
-            }
+            HideRoomMenuSubPanels();
 
             if (errorText != null) errorText.ClearAnimatedError();
             if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
             {
                 usernameInput.text = prefillUsername;
+            }
+        }
+
+        private void HideRoomMenuSubPanels()
+        {
+            if (transform.parent == null) return;
+
+            string[] subPanelNames =
+            {
+                "ShopPanel",
+                "InventoryPanel",
+                "CreateRoomPanel",
+                "JoinRoomPanel",
+                "JoinRoom_Panel",
+                "MatchHistoryPanel",
+                "MatchDetailsPanel",
+                "Setting_panel",
+                "ChangeAvatarPanel",
+                "ExitConfirmPopup"
+            };
+
+            foreach (string panelName in subPanelNames)
+            {
+                Transform found = transform.parent.Find(panelName);
+                if (found == null) continue;
+
+                // Dừng & xóa sạch các ParticleSystem (ví dụ Glow_Particles trên nút chế độ CreateRoomPanel)
+                foreach (var ps in found.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+
+                found.gameObject.SetActive(false);
             }
         }
 

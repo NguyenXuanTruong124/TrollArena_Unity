@@ -143,6 +143,7 @@ namespace TrollArena.Client.UI.Common
             else
             {
                 Debug.LogWarning($"[POPUP] Chưa tìm thấy NotificationPopupUI trong Scene: {message}");
+                onComplete?.Invoke();
             }
         }
 
@@ -159,6 +160,7 @@ namespace TrollArena.Client.UI.Common
             else
             {
                 Debug.LogWarning($"[POPUP] Chưa tìm thấy NotificationPopupUI trong Scene: {message}");
+                onComplete?.Invoke();
             }
         }
 

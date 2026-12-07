@@ -40,7 +40,11 @@ namespace TrollArena.Client.UI.MainMenu
         private void ShowPopup()
         {
             AudioManager.Instance?.PlayButtonClick();
-            confirmPopup.SetActive(true);
+            if (confirmPopup != null)
+            {
+                confirmPopup.SetActive(true);
+                confirmPopup.transform.SetAsLastSibling();
+            }
         }
 
         private void HidePopup()
