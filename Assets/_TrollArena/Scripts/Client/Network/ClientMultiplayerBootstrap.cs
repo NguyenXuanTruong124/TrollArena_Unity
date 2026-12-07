@@ -17,7 +17,7 @@ namespace TrollArena.Client.Network
         [Header("Connection Payload")]
         [SerializeField] private string playerId = "Player123";
         [SerializeField] private string clientVersion = "1.0.0";
-        [SerializeField] private string protocolVersion = "1.0.0";
+        [SerializeField] private string protocolVersion = "1.3.0";
 
         private NetworkManager networkManager;
         private UnityTransport unityTransport;
@@ -26,6 +26,7 @@ namespace TrollArena.Client.Network
 
         private void Start()
         {
+            ClientReconnectManager.DiagnosticEvent("CLIENT_BUILD", $"Protocol=1.3.0 | MVID={typeof(ClientMultiplayerBootstrap).Assembly.ManifestModule.ModuleVersionId} | Assembly={typeof(ClientMultiplayerBootstrap).Assembly.Location} | AutomaticGate={ClientReconnectManager.AutomaticReconnectEnabled} | ReconnectImplementation={typeof(ClientReconnectManager).FullName} | ProductVersion={Application.version}");
             networkManager = NetworkManager.Singleton;
 
             if (networkManager == null)
@@ -44,20 +45,44 @@ namespace TrollArena.Client.Network
 
             ConfigureTransport();
             RegisterCallbacks();
+            var reconnect = ClientReconnectManager.Instance;
+            if (reconnect == null) reconnect = new GameObject("ClientReconnectManager").AddComponent<ClientReconnectManager>();
+            reconnect.Initialize(this);
 
             Debug.Log(
                 $"[CLIENT] Multiplayer bootstrap ready. " +
                 $"Target={serverAddress}:{serverPort}"
             );
 
-            if (clientSceneManager != null)
-            {
-                clientSceneManager.ShowRoomMenu();
-            }
-            else
+            //if (clientSceneManager != null)
+            //{
+            //    clientSceneManager.ShowRoomMenu();
+            //}
+            //else
+            //{
+            //    Debug.LogError("[CLIENT] ClientSceneManager is null.");
+            //}
+            if (clientSceneManager == null)
             {
                 Debug.LogError("[CLIENT] ClientSceneManager is null.");
+                return;
             }
+
+            if (reconnect.Context != null &&
+                (reconnect.State == ClientReconnectState.Disconnected ||
+                 reconnect.State == ClientReconnectState.Reconnecting ||
+                 reconnect.State == ClientReconnectState.WaitingToRetry ||
+                 reconnect.State == ClientReconnectState.Synchronizing ||
+                 reconnect.State == ClientReconnectState.ConnectedAndRestored))
+            {
+                Debug.Log(
+                    "[RECONNECT-SCENE] Bootstrap skipped ShowRoomMenu"
+                );
+
+                return;
+            }
+
+            clientSceneManager.ShowRoomMenu();
         }
 
         private void ConfigureTransport()
@@ -206,15 +231,18 @@ namespace TrollArena.Client.Network
             ConnectionPayload payload = new ConnectionPayload
             {
                 userId = activeUserId,
+                accessToken = AuthManager.Instance?.AccessToken,
                 playerId = activePlayerId,
                 avatarId = activeAvatarId,
                 clientVersion = clientVersion,
-                protocolVersion = protocolVersion
+                protocolVersion = "1.3.0"
             };
 
             string json = JsonUtility.ToJson(payload);
 
-            return System.Text.Encoding.UTF8.GetBytes(json);
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(json);
+            Debug.Log($"[CLIENT AUTH] Approval payload bytes={bytes.Length}");
+            return bytes;
         }
 
         private void OnClientConnected(ulong clientId)
@@ -226,6 +254,7 @@ namespace TrollArena.Client.Network
 
         private void OnClientDisconnected(ulong clientId)
         {
+            if (networkManager != null && clientId != networkManager.LocalClientId) return;
             relayAdapter?.Dispose();
             relayAdapter = null;
             string reason = networkManager != null
@@ -241,6 +270,7 @@ namespace TrollArena.Client.Network
             {
                 networkManager.Shutdown();
             }
+            ClientReconnectManager.Instance?.UnexpectedDisconnect();
         }
 
         private void RegisterCallbacks()

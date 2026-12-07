@@ -21,19 +21,39 @@ namespace TrollArena.Client.Item
             pickupController = GetComponent<NetworkPlayerPickupController>();
         }
 
-        public override void OnNetworkSpawn()
+        private bool ownerBound;
+        private bool reconnectSuspended;
+        public bool ReconnectOwnerReady => IsSpawned && IsOwner && ownerBound && inputActions != null;
+        private bool InputBlocked => reconnectSuspended || (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false);
+        public bool PrepareReconnectOwner()
         {
-            base.OnNetworkSpawn();
-
-            if (!IsOwner)
-                return;
-
-            inputActions.Player.Enable();
+            reconnectSuspended = true;
+            nearbyItem = null; PickupPromptUI.Instance?.Hide(this);
+            GetComponent<TrollArena.Client.Player.ClientPlayerAnimator>()?.CancelPickup();
+            BindOwner();
+            return ReconnectOwnerReady;
         }
+        public void ResumeReconnectInput() { reconnectSuspended = false; BindOwner(); }
+        private void BindOwner()
+        {
+            if (!IsOwner || !IsSpawned || inputActions == null) return;
+            ownerBound = true;
+            if (InputBlocked) inputActions.Player.Disable(); else inputActions.Player.Enable();
+        }
+        private void CleanupOwner()
+        {
+            ownerBound = false;
+            inputActions?.Player.Disable();
+            nearbyItem = null; PickupPromptUI.Instance?.Hide(this);
+            GetComponent<TrollArena.Client.Player.ClientPlayerAnimator>()?.CancelPickup();
+        }
+        public override void OnNetworkSpawn() { base.OnNetworkSpawn(); BindOwner(); }
+        public override void OnGainedOwnership() { base.OnGainedOwnership(); BindOwner(); }
+        public override void OnLostOwnership() { CleanupOwner(); base.OnLostOwnership(); }
 
         private void Update()
         {
-            if (!IsOwner || !IsSpawned)
+            if (!IsOwner || !IsSpawned || InputBlocked || !ownerBound)
                 return;
             UpdateNearbyItem();
             if (!inputActions.Player.Interact
@@ -88,17 +108,11 @@ namespace TrollArena.Client.Item
             );
         }
 
-        public override void OnNetworkDespawn()
-        {
-            PickupPromptUI.Instance?.Hide(this);
-            nearbyItem = null;
-            if (IsOwner) inputActions.Player.Disable();
-
-            base.OnNetworkDespawn();
-        }
+        public override void OnNetworkDespawn() { CleanupOwner(); base.OnNetworkDespawn(); }
 
         private void OnDestroy()
         {
+            CleanupOwner();
             inputActions?.Dispose();
         }
 

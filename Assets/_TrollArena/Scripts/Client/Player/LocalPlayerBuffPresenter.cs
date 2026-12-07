@@ -8,6 +8,15 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
 
     private NetworkPlayerState localPlayer;
     private NetworkManager networkManager;
+    private bool reconnectPresentationReady;
+    public bool ReconcileReconnectOwner(NetworkPlayerState expected)
+    {
+        if (!isActiveAndEnabled || expected == null || !expected.IsSpawned || !expected.IsOwner || hud == null ||
+            !hud.HasReconnectConfiguration) return false;
+        if (localPlayer != expected) { hud.ClearAll(); localPlayer = expected; }
+        Update();
+        return localPlayer == expected && reconnectPresentationReady;
+    }
 
     private void Awake()
     {
@@ -37,6 +46,7 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
         }
 
         if (localPlayer == null) return;
+        reconnectPresentationReady = true;
         double serverTime = networkManager.ServerTime.Time;
 
         UpdateBuff(
@@ -124,6 +134,7 @@ public class LocalPlayerBuffPresenter : MonoBehaviour
         {
             hud.HideBuff(type);
         }
+        reconnectPresentationReady &= hud.IsReconnectBuffReady(type, isActive && duration > 0f && remaining > 0f);
     }
 
     private void ClearPlayer()

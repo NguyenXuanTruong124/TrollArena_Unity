@@ -28,6 +28,10 @@ public class BuffHUDController : MonoBehaviour
     private readonly Dictionary<BuffType, BuffIconUI> activeBuffs
         = new();
 
+    public bool HasReconnectConfiguration => buffPrefab != null && debuffPrefab != null && buffContainer != null && debuffContainer != null;
+    public bool IsReconnectBuffReady(BuffType type, bool expected) => expected
+        ? activeBuffs.TryGetValue(type, out BuffIconUI ui) && ui != null && ui.gameObject.activeSelf
+        : !activeBuffs.ContainsKey(type);
     public void ShowOrUpdateBuff(
         BuffType type,
         float remaining,

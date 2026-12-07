@@ -17,6 +17,9 @@ namespace TrollArena.Client.Gameplay
         private bool hasSelectedMap;
         private bool isMapVisible = true;
 
+        public bool IsReconnectMapReady(MapId expected) => hasSelectedMap && selectedMapId == expected &&
+            isMapVisible && winterMap != null && arenaMap != null &&
+            winterMap.activeSelf == (expected == MapId.Winter) && arenaMap.activeSelf == (expected == MapId.Arena);
         private void Start()
         {
             RoomClientController controller =

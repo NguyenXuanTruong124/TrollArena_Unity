@@ -14,6 +14,12 @@ namespace TrollArena.Client.Player
 
         private float movementAccumulator;
         private uint nextInputSequence;
+        private string diagnosticLocalInputOperation;
+        private string diagnosticRpcOperation;
+        public void DiagnosticInputState(string eventName)
+        {
+            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent(eventName, $"Component=ClientPlayerInput | CharacterObjectId={NetworkObjectId} | OwnerClientId={OwnerClientId} | IsOwner={IsOwner} | Enabled={enabled} | ActionMapEnabled={inputActions?.Player.enabled} | PredictionPresent={movementPrediction != null} | PredictionReady={movementPrediction?.DiagnosticReady} | Sequence={nextInputSequence} | InputEpoch={networkPlayerMovement?.MovementEpoch} | Alive={playerState?.IsAlive.Value} | Forced={networkPlayerMovement?.IsForcedMovementLocked} | RespawnAckPending={networkPlayerMovement?.IsWaitingForRespawnAck}");
+        }
 
         private bool jumpBuffered;
         private bool sprintHeld;
@@ -51,12 +57,14 @@ namespace TrollArena.Client.Player
         public override void OnGainedOwnership()
         {
             base.OnGainedOwnership();
+            DiagnosticInputState("OWNERSHIP_GAINED");
             Debug.Log($"[PLAYER INPUT] OnGainedOwnership ClientId={OwnerClientId}");
             EnableInput();
         }
 
         public override void OnLostOwnership()
         {
+            DiagnosticInputState("OWNERSHIP_LOST");
             DisableInput();
             base.OnLostOwnership();
         }
@@ -125,6 +133,8 @@ namespace TrollArena.Client.Player
 
         private void Update()
         {
+            if (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended == true)
+            { movementAccumulator = 0f; jumpBuffered = sprintHeld = false; return; }
             if (!IsOwner || !IsSpawned) return;
 
             if (NetworkManager.Singleton == null) return;
@@ -146,6 +156,13 @@ namespace TrollArena.Client.Player
             }
 
             Vector2 movementInput = ReadMovementInput();
+            if (TrollArena.Client.Network.ClientReconnectManager.Instance?.State == TrollArena.Client.Network.ClientReconnectState.ConnectedAndRestored &&
+                diagnosticLocalInputOperation != TrollArena.Client.Network.ClientReconnectManager.DiagnosticOperationIdentity)
+            {
+                diagnosticLocalInputOperation = TrollArena.Client.Network.ClientReconnectManager.DiagnosticOperationIdentity;
+                DiagnosticInputState("FIRST_LOCAL_MOVEMENT_INPUT");
+                TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("LOCAL_MOVEMENT_SAMPLE", $"Input={movementInput} | Jump={jumpBuffered} | Sprint={sprintHeld}");
+            }
 
             movementAccumulator += Time.unscaledDeltaTime;
 
@@ -157,6 +174,13 @@ namespace TrollArena.Client.Player
                 bool sprintPressed = sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed());
                 SimulateMovementTick(movementInput, jumpPressed, sprintPressed);
             }
+        }
+        public void ClearReconnectBufferedInput()
+        {
+            nextInputSequence = 0;
+            movementAccumulator = 0f;
+            jumpBuffered = false;
+            sprintHeld = false;
         }
 
         private void RefreshMainCamera()
@@ -218,6 +242,12 @@ namespace TrollArena.Client.Player
                 );
             movementPrediction.ReceiveInputCommand(command);
             networkPlayerMovement.SubmitMovementInputRpc(movementInput, jumpPressed, sprintPressed, nextInputSequence, networkPlayerMovement.MovementEpoch);
+            if (TrollArena.Client.Network.ClientReconnectManager.Instance?.State == TrollArena.Client.Network.ClientReconnectState.ConnectedAndRestored &&
+                diagnosticRpcOperation != TrollArena.Client.Network.ClientReconnectManager.DiagnosticOperationIdentity)
+            {
+                diagnosticRpcOperation = TrollArena.Client.Network.ClientReconnectManager.DiagnosticOperationIdentity;
+                DiagnosticInputState("FIRST_MOVEMENT_RPC_SENT");
+            }
         }
 
         private void OnDestroy()

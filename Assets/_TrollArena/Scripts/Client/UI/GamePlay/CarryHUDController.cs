@@ -17,6 +17,26 @@ namespace TrollArena.Client.UI
         private readonly Dictionary<int, ScoringGiftType> previousGifts = new();
 
         private bool hasReceivedSnapshot;
+        private bool silentReplay;
+        private string replayOperation;
+        private ulong replayRevision;
+        public PlayerCarrySnapshot SelectReconnectSnapshot(PlayerCarrySnapshot baseline, ulong baselineRevision) => GiftNetworkBridge.TryGetCarryAfter(baseline.ClientId, baselineRevision, out PlayerCarrySnapshot current) ? current : baseline;
+        public bool ReconnectReady { get; private set; }
+        public bool ApplyReconnectSnapshot(TrollArena.Shared.Room.ReconnectResult result, PlayerCarrySnapshot snapshot)
+        {
+            string key = result.MatchSessionId + ":" + result.RequestId + ":" + result.ConnectionGeneration;
+            if (replayOperation == key && result.SynchronizationRevision < replayRevision) return false;
+            if (replayOperation == key && result.SynchronizationRevision == replayRevision) return ReconnectReady;
+            ReconnectReady = false;
+            snapshot = SelectReconnectSnapshot(snapshot, result.SynchronizationRevision);
+            if (slots == null || slots.Length < Mathf.Min(snapshot.Count, 6)) return false;
+            foreach (var slot in slots) if (slot == null) return false;
+            silentReplay = true;
+            try { OnCarrySnapshotReceived(snapshot); }
+            finally { silentReplay = false; }
+            replayOperation = key; replayRevision = result.SynchronizationRevision;
+            return ReconnectReady = hasReceivedSnapshot && previousGifts.Count == snapshot.Count;
+        }
 
         private void OnEnable()
         {
@@ -127,7 +147,7 @@ namespace TrollArena.Client.UI
                 Sprite sprite = PickupIconDatabase.Instance != null ? PickupIconDatabase.Instance.GetGiftIcon(giftType) : null;
 
                 slots[slotIndex].SetData(giftType, 1, sprite);
-                if (hasReceivedSnapshot && !previousGifts.ContainsKey(giftId))
+                if (hasReceivedSnapshot && !silentReplay && !(TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false) && !previousGifts.ContainsKey(giftId))
                 {
                     if (sprite != null)
                     {

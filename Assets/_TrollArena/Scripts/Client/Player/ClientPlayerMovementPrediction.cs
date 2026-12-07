@@ -16,6 +16,9 @@ namespace TrollArena.Client.Player
         private NetworkPlayerStamina playerStamina;
         private bool forcedMovementActive;
         private ClientPlayerAnimator playerAnimator;
+        public bool DiagnosticReady => simulation != null && networkPlayerMovement != null && inputPendings != null && predictedStates != null && IsSpawned && IsOwner;
+        private void DiagnosticOwnership(string eventName) => TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent(eventName,
+            $"Component=ClientPlayerMovementPrediction | CharacterObjectId={NetworkObjectId} | OwnerClientId={OwnerClientId} | IsOwner={IsOwner} | Enabled={enabled} | PredictionReady={DiagnosticReady} | PendingInputs={inputPendings?.Count} | PredictedStates={predictedStates?.Count} | Forced={forcedMovementActive}");
 
         private void Awake()
         {
@@ -37,11 +40,13 @@ namespace TrollArena.Client.Player
         public override void OnGainedOwnership()
         {
             base.OnGainedOwnership();
+            DiagnosticOwnership("OWNERSHIP_GAINED");
             SubscribeMovementEvents();
         }
 
         public override void OnLostOwnership()
         {
+            DiagnosticOwnership("OWNERSHIP_LOST");
             UnsubscribeMovementEvents();
             base.OnLostOwnership();
         }

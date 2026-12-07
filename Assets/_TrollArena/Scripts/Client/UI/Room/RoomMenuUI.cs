@@ -470,10 +470,15 @@ namespace TrollArena.Client.UI.Room
     $"[ROOM DEBUG] MultiplayerBootstrap found = " +
     $"{multiplayerBootstrap != null}"
 );
-            if (serverManagerApi == null)
-                serverManagerApi =
-                    FindFirstObjectByType<ServerManagerApi>();
+            if (multiplayerBootstrap != null)
+            {
+                serverManagerApi = multiplayerBootstrap.GetComponent<ServerManagerApi>();
+            }
 
+            if (serverManagerApi == null)
+            {
+                serverManagerApi = FindFirstObjectByType<ServerManagerApi>();
+            }
             if (roomClientController == null)
                 roomClientController = RoomClientController.Instance;
 
