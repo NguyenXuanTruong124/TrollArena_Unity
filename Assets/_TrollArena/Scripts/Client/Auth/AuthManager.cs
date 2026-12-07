@@ -621,9 +621,17 @@ namespace TrollArena.Client.Auth
                 {
                     isTerminatingSession = false;
 
-                    // Nếu đang trong phòng Lobby -> Chuyển về RoomMenu
-                    if (UnityEngine.SceneManagement.SceneManager.GetSceneByName("Lobby").isLoaded)
+                    // Nếu đang trong Lobby hoặc Gameplay -> Ngắt kết nối phòng & chuyển về RoomMenu
+                    bool inLobby = UnityEngine.SceneManagement.SceneManager.GetSceneByName("Lobby").isLoaded;
+                    bool inGameplay = UnityEngine.SceneManagement.SceneManager.GetSceneByName("Gameplay").isLoaded;
+                    if (inLobby || inGameplay)
                     {
+                        if (Unity.Netcode.NetworkManager.Singleton != null &&
+                            Unity.Netcode.NetworkManager.Singleton.IsListening)
+                        {
+                            Unity.Netcode.NetworkManager.Singleton.Shutdown();
+                        }
+
                         Scene.ClientSceneManager.Instance?.ShowRoomMenu();
                     }
 
