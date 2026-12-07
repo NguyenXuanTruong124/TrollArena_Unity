@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Login;
 using TrollArena.Client.UI.Common;
@@ -511,6 +512,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         public void TogglePasswordVisibility()
         {
+            AudioManager.Instance?.PlayButtonClick();
             isPasswordVisible = !isPasswordVisible;
 
             if (newPasswordInput != null)
@@ -550,9 +552,10 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         private void HandleVerifyClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager is not initialized.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -642,12 +645,13 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         private void HandleResendClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (resendCooldown > 0f)
                 return;
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager is not initialized.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -685,6 +689,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         private void HandleBackClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (verificationResetPasswordPanel != null)
                 verificationResetPasswordPanel.SetActive(false);
 

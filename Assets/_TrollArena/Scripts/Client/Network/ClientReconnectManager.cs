@@ -28,6 +28,39 @@ namespace TrollArena.Client.Network
         private uint nextRequestId;
         private uint pendingRequestId;
         private float localBudgetEnd;
+        private const float ReconnectDuration = 60f;
+        private const float RetryDelay = 3f;
+
+        private float nextRetryAt;
+        private bool retryNowRequested;
+
+        public int CurrentAttempt { get; private set; }
+
+        public bool IsAutomaticReconnecting { get; private set; }
+
+        public bool IsReconnectUIVisible =>
+            Context != null &&
+            (State == ClientReconnectState.Disconnected ||
+             State == ClientReconnectState.Reconnecting ||
+             State == ClientReconnectState.WaitingToRetry ||
+             State == ClientReconnectState.Synchronizing);
+
+        public float RemainingSeconds =>
+            IsReconnectUIVisible
+                ? Mathf.Max(0f, localBudgetEnd - Time.realtimeSinceStartup)
+                : 0f;
+
+        public float RetryRemainingSeconds =>
+            State == ClientReconnectState.WaitingToRetry
+                ? Mathf.Max(0f, nextRetryAt - Time.realtimeSinceStartup)
+                : 0f;
+
+        public bool CanRetryNow =>
+            IsAutomaticReconnecting &&
+            retryActive &&
+            State == ClientReconnectState.WaitingToRetry &&
+            RemainingSeconds > 0f &&
+            !retryNowRequested;
         private ReconnectResult response;
         private ReconnectResult synchronization;
         private ReconnectResult finalConfirmation;
@@ -123,7 +156,6 @@ namespace TrollArena.Client.Network
                 retryActive)
                 return;
 
-            // Reset dữ liệu của lần reconnect trước
             response = null;
             synchronization = null;
             finalConfirmation = null;
@@ -137,12 +169,32 @@ namespace TrollArena.Client.Network
 
             SynchronizationBlockReason = null;
 
-            // Reset diagnostic
             diagnosticReasons.Clear();
             diagnosticLastStage = null;
             diagnosticResponseKey = null;
 
             Debug.Log("[RECONNECT-AUTO] Previous restore state reset");
+
+            //SetState(ClientReconnectState.Disconnected);
+
+            //if (!AutomaticReconnectEnabled)
+            //{
+            //    Fail("SynchronizationUnavailable");
+            //    return;
+            //}
+
+            //localBudgetEnd = Time.realtimeSinceStartup + 60f;
+
+            //retryActive = true;
+            //retry = StartCoroutine(RetryLoop(++operation));
+            CurrentAttempt = 0;
+            nextRetryAt = 0f;
+            retryNowRequested = false;
+
+            IsAutomaticReconnecting = true;
+
+            localBudgetEnd =
+                Time.realtimeSinceStartup + ReconnectDuration;
 
             SetState(ClientReconnectState.Disconnected);
 
@@ -151,8 +203,6 @@ namespace TrollArena.Client.Network
                 Fail("SynchronizationUnavailable");
                 return;
             }
-
-            localBudgetEnd = Time.realtimeSinceStartup + 60f;
 
             retryActive = true;
             retry = StartCoroutine(RetryLoop(++operation));
@@ -435,7 +485,7 @@ namespace TrollArena.Client.Network
                    Time.realtimeSinceStartup < localBudgetEnd)
             {
                 attempt++;
-
+                CurrentAttempt = attempt;
                 Debug.Log(
                     $"[RECONNECT-AUTO] Attempt={attempt} | " +
                     $"Remaining={localBudgetEnd - Time.realtimeSinceStartup:F2}s"
@@ -495,17 +545,19 @@ namespace TrollArena.Client.Network
                         $"FailuresRemaining={debugFailedAttempts}"
                     );
 
-                    SetState(ClientReconnectState.WaitingToRetry);
+                    //SetState(ClientReconnectState.WaitingToRetry);
 
-                    float debugRetryAt = Time.realtimeSinceStartup + 3f;
+                    //float debugRetryAt = Time.realtimeSinceStartup + 3f;
 
-                    while (operation == token &&
-                           Time.realtimeSinceStartup < debugRetryAt &&
-                           Time.realtimeSinceStartup < localBudgetEnd)
-                    {
-                        yield return null;
-                    }
+                    //while (operation == token &&
+                    //       Time.realtimeSinceStartup < debugRetryAt &&
+                    //       Time.realtimeSinceStartup < localBudgetEnd)
+                    //{
+                    //    yield return null;
+                    //}
 
+                    //continue;
+                    yield return WaitBeforeRetry(token);
                     continue;
                 }
 #endif
@@ -526,17 +578,19 @@ namespace TrollArena.Client.Network
 
                 if (!credentialReady)
                 {
-                    SetState(ClientReconnectState.WaitingToRetry);
+                    //SetState(ClientReconnectState.WaitingToRetry);
 
-                    float retryAt = Time.realtimeSinceStartup + 3f;
+                    //float retryAt = Time.realtimeSinceStartup + 3f;
 
-                    while (operation == token &&
-                           Time.realtimeSinceStartup < retryAt &&
-                           Time.realtimeSinceStartup < localBudgetEnd)
-                    {
-                        yield return null;
-                    }
+                    //while (operation == token &&
+                    //       Time.realtimeSinceStartup < retryAt &&
+                    //       Time.realtimeSinceStartup < localBudgetEnd)
+                    //{
+                    //    yield return null;
+                    //}
 
+                    //continue;
+                    yield return WaitBeforeRetry(token);
                     continue;
                 }
 
@@ -764,8 +818,8 @@ namespace TrollArena.Client.Network
 
                 network.Shutdown();
 
-                SetState(ClientReconnectState.WaitingToRetry);
-
+                //SetState(ClientReconnectState.WaitingToRetry);
+                yield return WaitBeforeRetry(token);
                 Debug.Log("[RECONNECT-AUTO] RetryingIn3Seconds");
 
                 float next = Time.realtimeSinceStartup + 3f;
@@ -803,13 +857,23 @@ namespace TrollArena.Client.Network
                 finalConfirmation.SynchronizationRevision != synchronization.SynchronizationRevision ||
                 Context.RoomId != roomId || Context.MatchSessionId != matchSessionId ||
                 synchronization.ConnectionGeneration != connectionGeneration) return false;
-            SetState(ClientReconnectState.ConnectedAndRestored); return true;
+            //SetState(ClientReconnectState.ConnectedAndRestored); return true;
+            IsAutomaticReconnecting = false;
+            retryNowRequested = false;
+            nextRetryAt = 0f;
+
+            SetState(ClientReconnectState.ConnectedAndRestored);
+
+            return true;
         }
         private void Fail(string reason)
         {
             DiagnosticEvent("CLIENT_RESTORE_FAILED", $"Reason={reason} | LastStage={diagnosticLastStage} | LastBlocks={string.Join(";", diagnosticReasons.Values)} | SceneLoading={ClientSceneManager.Instance?.DiagnosticSceneState}");
             DiagnosticEvent("SCENE_ROUTE", "Phase=RestoreFailed | " + ClientSceneManager.Instance?.DiagnosticSceneState);
             Debug.LogWarning("[RECONNECT] Stopped: " + reason + " | Readiness=" + SynchronizationBlockReason);
+            IsAutomaticReconnecting = false;
+            retryNowRequested = false;
+            nextRetryAt = 0f;
             SetState(ClientReconnectState.Failed);
             retryActive = false;
             NetworkManager.Singleton?.Shutdown();
@@ -825,6 +889,8 @@ namespace TrollArena.Client.Network
             Cancel();
             Context = new ActiveMatchConnectionContext(result.RoomId, result.MatchSessionId);
             synchronization = result;
+            IsAutomaticReconnecting = false;
+            localBudgetEnd = Time.realtimeSinceStartup + 15f;
             SetState(ClientReconnectState.Synchronizing);
             DiagnosticStage("MANUAL_OPERATION");
             SynchronizationRequired?.Invoke(result);
@@ -833,7 +899,8 @@ namespace TrollArena.Client.Network
         }
         private IEnumerator WaitForManualSynchronization(uint token)
         {
-            float end = Time.realtimeSinceStartup + 15f;
+            //float end = Time.realtimeSinceStartup + 15f;
+            float end = localBudgetEnd;
             while (operation == token && State == ClientReconnectState.Synchronizing && Time.realtimeSinceStartup < end)
                 yield return null;
             retry = null; retryActive = false;
@@ -850,6 +917,12 @@ namespace TrollArena.Client.Network
             finalConfirmation = null; appliedRevision = 0; nextAcknowledgement = 0; SynchronizationBlockReason = null;
             gameplaySceneRequested = false;
             retryActive = false;
+            IsAutomaticReconnecting = false;
+
+            CurrentAttempt = 0;
+            nextRetryAt = 0f;
+            retryNowRequested = false;
+            localBudgetEnd = 0f;
         }
         private IEnumerator RefreshReconnectCredential(uint token, float end, Action<bool> done)
         {
@@ -865,5 +938,44 @@ namespace TrollArena.Client.Network
             done(operation == token && finished && succeeded && !string.IsNullOrEmpty(auth.AccessToken));
         }
         private void OnDestroy() { Cancel(); if (Instance == this) Instance = null; }
+        private IEnumerator WaitBeforeRetry(uint token)
+        {
+            retryNowRequested = false;
+
+            nextRetryAt = Time.realtimeSinceStartup + RetryDelay;
+
+            SetState(ClientReconnectState.WaitingToRetry);
+
+            while (operation == token &&
+                   !retryNowRequested &&
+                   Time.realtimeSinceStartup < nextRetryAt &&
+                   Time.realtimeSinceStartup < localBudgetEnd)
+            {
+                yield return null;
+            }
+
+            retryNowRequested = false;
+            nextRetryAt = 0f;
+        }
+        public void RetryNow()
+        {
+            if (!CanRetryNow)
+                return;
+
+            retryNowRequested = true;
+
+            Debug.Log("[RECONNECT-UI] Retry Now requested");
+        }
+        public void ReturnToMenu()
+        {
+            if (!IsReconnectUIVisible)
+                return;
+
+            Debug.Log("[RECONNECT-UI] Return to Menu requested");
+
+            Cancel();
+
+            Fail("UserCancelledReconnect");
+        }
     }
 }

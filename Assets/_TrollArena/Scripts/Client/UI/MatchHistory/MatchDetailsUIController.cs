@@ -187,9 +187,10 @@ namespace TrollArena.Client.UI.MatchHistory
             if (match == null) return;
 
             // 1. Cập nhật thanh tóm tắt phía trên (Header_Columns)
+            bool is2v2 = string.Equals(match.gameMode, "2V2", StringComparison.OrdinalIgnoreCase);
+
             if (modeImage != null)
             {
-                bool is2v2 = string.Equals(match.gameMode, "2V2", StringComparison.OrdinalIgnoreCase);
                 modeImage.sprite = is2v2 ? twoVsTwoSprite : ffaSprite;
             }
 
@@ -220,8 +221,29 @@ namespace TrollArena.Client.UI.MatchHistory
 
             // 2. Cập nhật danh sách người chơi (GridContainer)
             string currentUserId = AuthManager.Instance?.CurrentUser?.id ?? "";
-            var players = match.players ?? new List<MatchPlayerRecordData>();
-            players.Sort((a, b) => (a.rank > 0 ? a.rank : 99).CompareTo(b.rank > 0 ? b.rank : 99));
+            var players = new List<MatchPlayerRecordData>(match.players ?? new List<MatchPlayerRecordData>());
+            if (is2v2)
+            {
+                // Gom 2 người đội thắng (#1) lên trên, 2 người đội thua (#2) xuống dưới; luôn giữ đồng đội đứng liền nhau
+                players.Sort((a, b) =>
+                {
+                    int rankA = a.rank > 0 ? a.rank : 99;
+                    int rankB = b.rank > 0 ? b.rank : 99;
+                    int rankCompare = rankA.CompareTo(rankB);
+                    if (rankCompare != 0) return rankCompare;
+
+                    int teamOrderA = GetTeamSortOrder(a.team);
+                    int teamOrderB = GetTeamSortOrder(b.team);
+                    int teamCompare = teamOrderA.CompareTo(teamOrderB);
+                    if (teamCompare != 0) return teamCompare;
+
+                    return b.score.CompareTo(a.score);
+                });
+            }
+            else
+            {
+                players.Sort((a, b) => (a.rank > 0 ? a.rank : 99).CompareTo(b.rank > 0 ? b.rank : 99));
+            }
             int playerCount = players.Count;
 
             for (int i = 0; i < playerCount; i++)
@@ -244,7 +266,7 @@ namespace TrollArena.Client.UI.MatchHistory
                               string.Equals(p.displayName, "YOU", StringComparison.OrdinalIgnoreCase);
 
                 row.transform.SetSiblingIndex(i);
-                row.Setup(p, isSelf);
+                row.Setup(p, isSelf, is2v2);
             }
 
             // Ẩn các dòng thừa nếu danh sách ít hơn
@@ -281,6 +303,15 @@ namespace TrollArena.Client.UI.MatchHistory
         {
             AudioManager.Instance?.PlayButtonClick();
             gameObject.SetActive(false);
+        }
+
+        private static int GetTeamSortOrder(string team)
+        {
+            if (string.IsNullOrEmpty(team)) return 99;
+            string normalized = team.Trim().ToLowerInvariant();
+            if (normalized == "red" || normalized == "team_a") return 0;
+            if (normalized == "blue" || normalized == "team_b") return 1;
+            return 99;
         }
     }
 }

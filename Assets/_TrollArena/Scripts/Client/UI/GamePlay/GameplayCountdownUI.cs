@@ -1,6 +1,7 @@
 
 using System.Collections;
 using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Gameplay;
 using TrollArena.Client.Network;
 using TrollArena.Shared.Room;
@@ -22,6 +23,7 @@ namespace TrollArena.Client.UI
 
         private double matchStartTime;
         private bool isFinished;
+        private bool hasPlayedCountdown;
 
         private void OnEnable()
         {
@@ -44,6 +46,7 @@ namespace TrollArena.Client.UI
             }
 
             isFinished = false;
+            hasPlayedCountdown = false;
 
             if (playerPanel != null)
                 playerPanel.SetActive(false);
@@ -67,6 +70,12 @@ namespace TrollArena.Client.UI
 
             if (remainingTime > 0)
             {
+                if (!hasPlayedCountdown)
+                {
+                    hasPlayedCountdown = true;
+                    AudioManager.Instance?.PlayCountdown();
+                }
+
                 countdownText.text =
                     Mathf.CeilToInt((float)remainingTime).ToString();
 

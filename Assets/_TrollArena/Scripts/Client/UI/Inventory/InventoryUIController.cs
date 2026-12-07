@@ -9,6 +9,7 @@ using TrollArena.Client.Auth;
 using TrollArena.Cosmetics.ReinyV1;
 using TrollArena.Client.Network;
 using TrollArena.Client.Audio;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Inventory
 {
@@ -281,6 +282,7 @@ namespace TrollArena.Client.UI.Inventory
         /// </summary>
         public void SwitchCategory(ShopItemCategory category)
         {
+            AudioManager.Instance?.PlayButtonClick();
             currentCategory = category;
             UpdateCategoryTabVisuals();
             RefreshInventoryView();
@@ -422,6 +424,7 @@ namespace TrollArena.Client.UI.Inventory
         private void OnSlotClicked(InventoryItemSlotUI clickedSlot)
         {
             if (clickedSlot == null || clickedSlot.ItemData == null) return;
+            AudioManager.Instance?.PlayButtonClick();
 
             // Bỏ chọn ô cũ
             if (currentlySelectedSlot != null)
@@ -486,6 +489,8 @@ namespace TrollArena.Client.UI.Inventory
             if (slot == null || slot.ItemData == null) return;
             if (slot.IsEquipped) return;
 
+            AudioManager.Instance?.PlayEquipItem();
+
             var item = slot.ItemData;
             string previousSkin = AuthManager.Instance?.CurrentUser?.equippedSkin;
 
@@ -506,10 +511,15 @@ namespace TrollArena.Client.UI.Inventory
                 () =>
                 {
                     Debug.Log($"[INVENTORY] ✅ Server đã xác nhận trang bị thành công: {item.DisplayName}");
+                    NotificationPopupUI.ShowSuccess($"Equipped {item.DisplayName} successfully!");
                 },
                 err =>
                 {
                     Debug.LogError($"[INVENTORY] ❌ Lỗi trang bị từ server: {err}");
+                    string displayErr = !string.IsNullOrWhiteSpace(err)
+                        ? err
+                        : $"Failed to equip {item.DisplayName}. Please try again.";
+                    NotificationPopupUI.ShowError(displayErr);
                     // Rollback lại trạng thái cũ nếu server từ chối
                     if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
                     {
@@ -582,6 +592,7 @@ namespace TrollArena.Client.UI.Inventory
 
         public void CloseInventory()
         {
+            AudioManager.Instance?.PlayButtonClick();
             gameObject.SetActive(false);
         }
     }

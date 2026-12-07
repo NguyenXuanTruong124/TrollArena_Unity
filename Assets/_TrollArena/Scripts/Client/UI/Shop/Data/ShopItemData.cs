@@ -36,8 +36,11 @@ namespace TrollArena.Client.UI.Shop.Data
         [Tooltip("Phân loại vật phẩm")]
         [SerializeField] private ShopItemCategory category = ShopItemCategory.Character;
 
-        [Tooltip("Ảnh đại diện icon hiển thị trong ô vuông danh sách")]
+        [Tooltip("Ảnh đại diện icon hiển thị trong Túi đồ (Inventory)")]
         [SerializeField] private Sprite thumbnail;
+
+        [Tooltip("Ảnh đại diện icon hiển thị riêng trong Shop (nếu để trống sẽ tự lấy Thumbnail)")]
+        [SerializeField] private Sprite shopThumbnail;
 
         [Header("Pricing")]
         [Tooltip("Loại tiền thanh toán")]
@@ -62,7 +65,8 @@ namespace TrollArena.Client.UI.Shop.Data
         public string ItemId => itemId;
         public string DisplayName => displayName;
         public ShopItemCategory Category => category;
-        public Sprite Thumbnail => thumbnail;
+        public Sprite Thumbnail => thumbnail != null ? thumbnail : (skinDefinition != null ? skinDefinition.Thumbnail : null);
+        public Sprite ShopThumbnail => shopThumbnail != null ? shopThumbnail : (skinDefinition != null && skinDefinition.ShopThumbnail != null ? skinDefinition.ShopThumbnail : Thumbnail);
         public ShopCurrencyType CurrencyType => currencyType;
         public int Price => price;
         public bool IsDefaultOwned => isDefaultOwned;
@@ -76,6 +80,7 @@ namespace TrollArena.Client.UI.Shop.Data
             itemId = skin.SkinId;
             displayName = skin.DisplayName;
             thumbnail = skin.Thumbnail;
+            shopThumbnail = skin.ShopThumbnail;
             skinDefinition = skin;
             price = itemPrice;
             currencyType = currency;

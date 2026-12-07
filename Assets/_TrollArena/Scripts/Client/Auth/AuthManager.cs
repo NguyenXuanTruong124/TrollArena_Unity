@@ -116,7 +116,7 @@ namespace TrollArena.Client.Auth
             if (authApiClient == null)
             {
                 OnLoginFailed?.Invoke(
-                    "AuthApiClient is not configured."
+                    "Service is temporarily unavailable. Please restart the game."
                 );
                 return;
             }
@@ -146,7 +146,7 @@ namespace TrollArena.Client.Auth
                 response.user == null ||
                 string.IsNullOrEmpty(response.accessToken))
             {
-                HandleLoginError("Invalid login data.");
+                HandleLoginError("Login failed. Please try again.");
                 return;
             }
 
@@ -212,7 +212,7 @@ namespace TrollArena.Client.Auth
 
             if (authApiClient == null)
             {
-                OnRegisterFailed?.Invoke("AuthApiClient is not configured.");
+                OnRegisterFailed?.Invoke("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -270,7 +270,7 @@ namespace TrollArena.Client.Auth
 
             if (authApiClient == null)
             {
-                OnVerifyOtpFailed?.Invoke("AuthApiClient is not configured.");
+                OnVerifyOtpFailed?.Invoke("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -319,7 +319,7 @@ namespace TrollArena.Client.Auth
 
             if (authApiClient == null)
             {
-                OnResendOtpFailed?.Invoke("AuthApiClient is not configured.");
+                OnResendOtpFailed?.Invoke("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -368,7 +368,7 @@ namespace TrollArena.Client.Auth
 
             if (authApiClient == null)
             {
-                OnRequestPasswordResetFailed?.Invoke("AuthApiClient is not configured.");
+                OnRequestPasswordResetFailed?.Invoke("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -427,7 +427,7 @@ namespace TrollArena.Client.Auth
 
             if (authApiClient == null)
             {
-                OnResetPasswordFailed?.Invoke("AuthApiClient is not configured.");
+                OnResetPasswordFailed?.Invoke("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -469,13 +469,13 @@ namespace TrollArena.Client.Auth
 
             if (string.IsNullOrEmpty(AccessToken))
             {
-                OnProfileLoadFailed?.Invoke("Chưa đăng nhập.");
+                OnProfileLoadFailed?.Invoke("Please log in to continue.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnProfileLoadFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnProfileLoadFailed?.Invoke("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -511,19 +511,19 @@ namespace TrollArena.Client.Auth
 
             if (CurrentUser == null || string.IsNullOrEmpty(CurrentUser.id))
             {
-                OnProfileUpdateFailed?.Invoke("Không tìm thấy thông tin tài khoản.");
+                OnProfileUpdateFailed?.Invoke("Account information not found. Please log in again.");
                 return;
             }
 
             if (string.IsNullOrEmpty(AccessToken))
             {
-                OnProfileUpdateFailed?.Invoke("Chưa đăng nhập.");
+                OnProfileUpdateFailed?.Invoke("Please log in to continue.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                OnProfileUpdateFailed?.Invoke("AuthApiClient chưa được cấu hình.");
+                OnProfileUpdateFailed?.Invoke("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -621,9 +621,17 @@ namespace TrollArena.Client.Auth
                 {
                     isTerminatingSession = false;
 
-                    // Nếu đang trong phòng Lobby -> Chuyển về RoomMenu
-                    if (UnityEngine.SceneManagement.SceneManager.GetSceneByName("Lobby").isLoaded)
+                    // Nếu đang trong Lobby hoặc Gameplay -> Ngắt kết nối phòng & chuyển về RoomMenu
+                    bool inLobby = UnityEngine.SceneManagement.SceneManager.GetSceneByName("Lobby").isLoaded;
+                    bool inGameplay = UnityEngine.SceneManagement.SceneManager.GetSceneByName("Gameplay").isLoaded;
+                    if (inLobby || inGameplay)
                     {
+                        if (Unity.Netcode.NetworkManager.Singleton != null &&
+                            Unity.Netcode.NetworkManager.Singleton.IsListening)
+                        {
+                            Unity.Netcode.NetworkManager.Singleton.Shutdown();
+                        }
+
                         Scene.ClientSceneManager.Instance?.ShowRoomMenu();
                     }
 
@@ -685,7 +693,7 @@ namespace TrollArena.Client.Auth
         {
             if (IsRefreshingToken || string.IsNullOrEmpty(RefreshToken))
             {
-                onFailed?.Invoke("Không có RefreshToken hoặc đang trong tiến trình làm mới.");
+                onFailed?.Invoke("Session expired. Please log in again.");
                 return;
             }
 
@@ -744,13 +752,13 @@ namespace TrollArena.Client.Auth
         {
             if (!IsLoggedIn || string.IsNullOrEmpty(AccessToken))
             {
-                onError?.Invoke("Bạn chưa đăng nhập.");
+                onError?.Invoke("Please log in to continue.");
                 return;
             }
 
             if (authApiClient == null)
             {
-                onError?.Invoke("AuthApiClient chưa được cấu hình.");
+                onError?.Invoke("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 

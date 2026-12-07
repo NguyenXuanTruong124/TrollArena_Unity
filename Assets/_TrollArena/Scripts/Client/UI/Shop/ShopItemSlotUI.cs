@@ -88,9 +88,10 @@ namespace TrollArena.Client.UI.Shop
 
             if (itemData != null)
             {
-                if (iconImage != null && itemData.Thumbnail != null)
+                Sprite displaySprite = itemData.ShopThumbnail;
+                if (iconImage != null && displaySprite != null)
                 {
-                    iconImage.sprite = itemData.Thumbnail;
+                    iconImage.sprite = displaySprite;
                     iconImage.enabled = true;
                 }
 

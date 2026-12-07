@@ -16,4 +16,5 @@ MonoBehaviour:
   displayName: Santa Reiny
   material: {fileID: 2100000, guid: b6df5d43edd447449a326984245bb1c1, type: 2}
   thumbnail: {fileID: 21300000, guid: a8847daacfea3b14784e2a330736c5b0, type: 3}
+  shopThumbnail: {fileID: 21300000, guid: bbddcebf6cc245749b9e29cd3b10785d, type: 3}
   previewPrefab: {fileID: 6836196179867565874, guid: cf7d85065abedde418f421db3a676048, type: 3}

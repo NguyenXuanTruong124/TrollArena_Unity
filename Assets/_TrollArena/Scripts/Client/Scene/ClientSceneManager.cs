@@ -18,6 +18,7 @@ namespace TrollArena.Client.Scene
         private const string TEST_SCENE = "TestScene";
         private int diagnosticNextRoute;
         private readonly System.Collections.Generic.Dictionary<int, string> diagnosticPending = new();
+        private bool isLoadingGameplay;
         public string DiagnosticSceneState
         {
             get
@@ -195,48 +196,143 @@ namespace TrollArena.Client.Scene
             DiagnosticRoute("Request=Lobby | Phase=RouteCompleted");
         }
 
+        
+
         public void ShowGameplay()
         {
             DiagnosticRoute("Request=Gameplay | Phase=RouteRequested");
             if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
+            if (isLoadingGameplay)
             {
-                Debug.LogWarning(
-                    $"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded."
-                );
                 return;
             }
-
-            Debug.Log(
-                $"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}."
-            );
 
             StartCoroutine(ShowGameplayRoutine());
         }
 
+        //        private IEnumerator ShowGameplayRoutine()
+        //        {
+        //<<<<<<< HEAD
+        //            AsyncOperation loadOperation = DiagnosticLoad(
+        //                GAMEPLAY_SCENE,
+        //                LoadSceneMode.Additive
+        //            );
+
+        //            yield return loadOperation;
+        //=======
+        //            isLoadingGameplay = true;
+        //>>>>>>> develop
+
+        //            UnityEngine.SceneManagement.Scene gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+        //            if (!gameplayScene.isLoaded)
+        //            {
+        //                Debug.Log($"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}.");
+
+        //                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+        //                    GAMEPLAY_SCENE,
+        //                    LoadSceneMode.Additive
+        //                );
+
+        //                if (loadOperation != null)
+        //                {
+        //                    yield return loadOperation;
+        //                }
+
+        //                gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+        //            }
+        //            else
+        //            {
+        //                Debug.LogWarning($"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded. Ensuring Menu/Lobby scenes are unloaded.");
+        //            }
+
+        //            if (gameplayScene.isLoaded)
+        //            {
+        //                SceneManager.SetActiveScene(gameplayScene);
+        //            }
+
+        //            // Luôn dỡ sạch cả Lobby và RoomMenu (không dùng else if để tránh kẹt UI RoomMenu đè lên Gameplay)
+        //            if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
+        //            {
+        //                yield return DiagnosticUnload(LOBBY_SCENE);
+        //            }
+
+        //            if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+        //            {
+        //                yield return DiagnosticUnload(ROOM_MENU_SCENE);
+        //            }
+        //<<<<<<< HEAD
+        //            DiagnosticRoute("Request=Gameplay | Phase=RouteCompleted");
+        //=======
+
+        //            isLoadingGameplay = false;
+        //>>>>>>> develop
+        //        }
         private IEnumerator ShowGameplayRoutine()
         {
-            AsyncOperation loadOperation = DiagnosticLoad(
-                GAMEPLAY_SCENE,
-                LoadSceneMode.Additive
-            );
+            isLoadingGameplay = true;
 
-            yield return loadOperation;
-
-            UnityEngine.SceneManagement.Scene gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
-            if (gameplayScene.isLoaded)
+            try
             {
+                UnityEngine.SceneManagement.Scene gameplayScene =
+                    SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+
+                if (!gameplayScene.isLoaded)
+                {
+                    Debug.Log(
+                        $"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}."
+                    );
+
+                    AsyncOperation loadOperation = DiagnosticLoad(
+                        GAMEPLAY_SCENE,
+                        LoadSceneMode.Additive
+                    );
+
+                    if (loadOperation != null)
+                    {
+                        yield return loadOperation;
+                    }
+
+                    gameplayScene =
+                        SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+                }
+                else
+                {
+                    Debug.Log(
+                        $"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded."
+                    );
+                }
+
+                if (!gameplayScene.isLoaded)
+                {
+                    Debug.LogError(
+                        "[CLIENT SCENE] Failed to load Gameplay."
+                    );
+
+                    yield break;
+                }
+
                 SceneManager.SetActiveScene(gameplayScene);
-            }
 
-            if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
-            {
-                yield return DiagnosticUnload(LOBBY_SCENE);
+                // Unload Lobby.
+                if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
+                {
+                    yield return DiagnosticUnload(LOBBY_SCENE);
+                }
+
+                // Unload RoomMenu independently.
+                if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+                {
+                    yield return DiagnosticUnload(ROOM_MENU_SCENE);
+                }
+
+                DiagnosticRoute(
+                    "Request=Gameplay | Phase=RouteCompleted"
+                );
             }
-            else if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+            finally
             {
-                yield return DiagnosticUnload(ROOM_MENU_SCENE);
+                isLoadingGameplay = false;
             }
-            DiagnosticRoute("Request=Gameplay | Phase=RouteCompleted");
         }
 
         public void ShowTestScene()

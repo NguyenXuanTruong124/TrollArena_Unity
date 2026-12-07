@@ -114,6 +114,9 @@ namespace TrollArena.Client.Network
         public int rank2 = 50;
         public int rank3 = 30;
         public int rankDefault = 10;
+        public int twoVsTwoWin = 100;
+        public int twoVsTwoDraw = 50;
+        public int twoVsTwoLose = 50;
     }
 
     [Serializable]
@@ -189,7 +192,7 @@ namespace TrollArena.Client.Network
             {
                 Debug.LogWarning($"[MATCH-API] Không thể tải cấu hình thưởng coin, dùng mặc định: {request.error}");
                 cachedRewardsConfig ??= new MatchRewardsConfigDto();
-                onError?.Invoke(request.error);
+                onError?.Invoke("Unable to load reward configuration.");
                 yield break;
             }
 
@@ -208,7 +211,7 @@ namespace TrollArena.Client.Network
             {
                 Debug.LogWarning($"[MATCH-API] Lỗi parse rewards config: {ex.Message}");
                 cachedRewardsConfig ??= new MatchRewardsConfigDto();
-                onError?.Invoke(ex.Message);
+                onError?.Invoke("Unable to load reward configuration.");
             }
         }
 
@@ -225,7 +228,7 @@ namespace TrollArena.Client.Network
             if (string.IsNullOrEmpty(token))
             {
                 Debug.LogWarning("[MATCH-API] Người chơi chưa đăng nhập, không thể lấy lịch sử đấu.");
-                onError?.Invoke("Người chơi chưa đăng nhập.");
+                onError?.Invoke("Please log in to view match history.");
                 yield break;
             }
 
@@ -239,9 +242,8 @@ namespace TrollArena.Client.Network
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                string errorMsg = $"Lỗi kết nối máy chủ ({request.responseCode}): {request.error}";
-                Debug.LogWarning($"[MATCH-API] {errorMsg}");
-                onError?.Invoke(errorMsg);
+                Debug.LogWarning($"[MATCH-API] Lỗi kết nối máy chủ ({request.responseCode}): {request.error}");
+                onError?.Invoke("Unable to load match history. Please try again.");
                 yield break;
             }
 
@@ -272,7 +274,7 @@ namespace TrollArena.Client.Network
             catch (Exception ex)
             {
                 Debug.LogError($"[MATCH-API] Parse error: {ex.Message}");
-                onError?.Invoke(ex.Message);
+                onError?.Invoke("Unable to load match history. Please try again.");
             }
         }
 
@@ -310,9 +312,8 @@ namespace TrollArena.Client.Network
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                string err = $"Lỗi lưu kết quả trận đấu ({request.responseCode}): {request.error} | {request.downloadHandler.text}";
-                Debug.LogWarning($"[MATCH-RECORD] {err}");
-                onError?.Invoke(err);
+                Debug.LogWarning($"[MATCH-RECORD] Lỗi lưu kết quả trận đấu ({request.responseCode}): {request.error} | {request.downloadHandler?.text}");
+                onError?.Invoke("Unable to save match result.");
                 yield break;
             }
 
@@ -326,7 +327,7 @@ namespace TrollArena.Client.Network
             catch (Exception ex)
             {
                 Debug.LogError($"[MATCH-RECORD] Parse error: {ex.Message}");
-                onError?.Invoke(ex.Message);
+                onError?.Invoke("Unable to save match result.");
             }
         }
 

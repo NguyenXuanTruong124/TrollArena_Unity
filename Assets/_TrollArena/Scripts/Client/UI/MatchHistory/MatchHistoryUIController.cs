@@ -53,7 +53,6 @@ namespace TrollArena.Client.UI.MatchHistory
         // Runtime states
         private int currentPage = 1;
         private int totalPages = 1;
-        private float? pageDotCenterX;
         private const int itemsPerPage = 6;
         private readonly List<MatchHistoryRowUI> spawnedHistoryRows = new();
 
@@ -304,30 +303,66 @@ namespace TrollArena.Client.UI.MatchHistory
 
             if (pageDotImages != null && pageDotImages.Length > 0)
             {
-                // Three indicators: first page, interior pages, last page.
-                int selectedDot = currentPage == 1 ? 0 : currentPage == totalPages ? 2 : 1;
-                float center = 0f;
-                int count = 0;
+                int maxDots = pageDotImages.Length;
+                int visibleDots = Mathf.Clamp(totalPages, 1, maxDots);
+
+                int selectedDot;
+                if (totalPages <= visibleDots)
+                {
+                    selectedDot = currentPage - 1;
+                }
+                else if (currentPage == 1)
+                {
+                    selectedDot = 0;
+                }
+                else if (currentPage == totalPages)
+                {
+                    selectedDot = visibleDots - 1;
+                }
+                else
+                {
+                    float progress = (float)(currentPage - 1) / Mathf.Max(1, totalPages - 1);
+                    selectedDot = Mathf.Clamp(Mathf.RoundToInt(progress * (visibleDots - 1)), 1, visibleDots - 2);
+                }
+
+                Transform dotsParent = null;
                 foreach (var dot in pageDotImages)
                 {
-                    if (dot == null) continue;
-                    center += dot.rectTransform.anchoredPosition.x;
-                    count++;
+                    if (dot != null)
+                    {
+                        dotsParent = dot.transform.parent;
+                        break;
+                    }
                 }
-                if (!pageDotCenterX.HasValue) pageDotCenterX = count > 0 ? center / count : 0f;
-                center = pageDotCenterX.Value;
+
+                bool hasLayoutGroup = dotsParent != null && dotsParent.GetComponent<LayoutGroup>() != null;
+
                 for (int i = 0; i < pageDotImages.Length; i++)
                 {
                     if (pageDotImages[i] != null)
                     {
-                        pageDotImages[i].gameObject.SetActive(i < 3);
-                        if (i >= 3) continue;
-                        var position = pageDotImages[i].rectTransform.anchoredPosition;
-                        pageDotImages[i].rectTransform.anchoredPosition = new Vector2(center + (i - 1) * 46f, position.y);
+                        bool isVisible = i < visibleDots;
+                        pageDotImages[i].gameObject.SetActive(isVisible);
+                        if (!isVisible) continue;
+
+                        // Nếu không có LayoutGroup thì căn giữa theo trung điểm giữa nút < và >
+                        if (!hasLayoutGroup && prevPageButton != null && nextPageButton != null)
+                        {
+                            var prevRt = prevPageButton.GetComponent<RectTransform>();
+                            var nextRt = nextPageButton.GetComponent<RectTransform>();
+                            if (prevRt != null && nextRt != null)
+                            {
+                                float center = (prevRt.anchoredPosition.x + nextRt.anchoredPosition.x) * 0.5f;
+                                float offsetIndex = i - (visibleDots - 1) * 0.5f;
+                                var position = pageDotImages[i].rectTransform.anchoredPosition;
+                                pageDotImages[i].rectTransform.anchoredPosition = new Vector2(center + offsetIndex * 46f, position.y);
+                            }
+                        }
+
+                        bool isCurrent = i == selectedDot;
                         var button = pageDotImages[i].GetComponent<Button>();
                         if (button != null)
-                            button.interactable = i == 0 ? currentPage != 1 : i == 1 ? totalPages > 2 && (currentPage == 1 || currentPage == totalPages) : totalPages > 1 && currentPage != totalPages;
-                        bool isCurrent = i == selectedDot;
+                            button.interactable = !isCurrent && totalPages > 1;
 
                         // 1. Nếu chấm có các object con (như hightligt_1), bật/tắt đúng theo trang đang chọn
                         for (int c = 0; c < pageDotImages[i].transform.childCount; c++)
@@ -346,16 +381,30 @@ namespace TrollArena.Client.UI.MatchHistory
                         pageDotImages[i].transform.localScale = isCurrent ? Vector3.one * 1.15f : Vector3.one;
                     }
                 }
+
+                // Ép LayoutGroup tính lại ngay để các chấm đang hiển thị luôn nằm chính giữa tuyệt đối
+                if (hasLayoutGroup && dotsParent is RectTransform dotsParentRect && dotsParent.gameObject.activeInHierarchy)
+                {
+                    LayoutRebuilder.ForceRebuildLayoutImmediate(dotsParentRect);
+                }
             }
         }
 
         private int GetPageForDot(int index)
         {
-            if (index == 0) return 1;
-            if (index == 2) return Mathf.Max(1, totalPages);
-            if (index == 1 && totalPages > 2)
-                return currentPage > 1 && currentPage < totalPages ? currentPage : 2;
-            return currentPage;
+            int maxDots = pageDotImages != null && pageDotImages.Length > 0 ? pageDotImages.Length : 4;
+            int visibleDots = Mathf.Clamp(totalPages, 1, maxDots);
+
+            if (totalPages <= visibleDots)
+            {
+                return Mathf.Clamp(index + 1, 1, totalPages);
+            }
+
+            if (index <= 0) return 1;
+            if (index >= visibleDots - 1) return totalPages;
+
+            float ratio = (float)index / Mathf.Max(1, visibleDots - 1);
+            return Mathf.Clamp(Mathf.RoundToInt(ratio * (totalPages - 1)) + 1, 2, totalPages - 1);
         }
 
         public void Close()
