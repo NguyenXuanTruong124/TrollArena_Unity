@@ -16,15 +16,21 @@ MonoBehaviour:
   lobbyMusic: {fileID: 8300000, guid: 8f34923935dbea3459604f221b52f7e9, type: 3}
   gameplayMusic: {fileID: 8300000, guid: b0056f963891e5747acbc7c080e8f799, type: 3}
   resultMusic: {fileID: 8300000, guid: 63d0f241b923efd4282adbcd3929a84b, type: 3}
+  winMusic: {fileID: 8300000, guid: 63d0f241b923efd4282adbcd3929a84b, type: 3}
+  loseMusic: {fileID: 8300000, guid: a5a263702454da54b8ef572422e1560d, type: 3}
   buttonHover: {fileID: 0}
   buttonClick: {fileID: 8300000, guid: a3be07e316b5a17488f98617d5591eaa, type: 3}
   panelOpen: {fileID: 0}
   panelClose: {fileID: 0}
-  playerReady: {fileID: 0}
+  shopPurchaseSuccess: {fileID: 8300000, guid: f7fabe46244511c4e8737c1d972126cf, type: 3}
+  equipItem: {fileID: 8300000, guid: ab250b5f17bf2bc489bb1010bdb30ea5, type: 3}
+  playerReady: {fileID: 8300000, guid: c3e109ac9deb7c84fa113afc8c6eb8ff, type: 3}
   countdown: {fileID: 8300000, guid: 2a7ef8494adf9954995e9c2ce0ff06bf, type: 3}
   matchStart: {fileID: 0}
-  giftPickup: {fileID: 8300000, guid: 7cc63214fb9f39543b7941b9529e956b, type: 3}
-  itemPickup: {fileID: 8300000, guid: 7cc63214fb9f39543b7941b9529e956b, type: 3}
+  timerTick: {fileID: 8300000, guid: 34d27aa191a371043b7981088e4ccc84, type: 3}
+  fireworkSfx: {fileID: 8300000, guid: 05fcf9a10b20c5a428a8b71d7205dcde, type: 3}
+  giftPickup: {fileID: 8300000, guid: ad13e00b497b0c44ba0691e1c155bd49, type: 3}
+  itemPickup: {fileID: 8300000, guid: a5d8f2b90d7970e4d95ea22929791b35, type: 3}
   giftDeposit: {fileID: 8300000, guid: 9b8fb23ce0c3c924089fa3077bbf9350, type: 3}
   bombExplosion: {fileID: 8300000, guid: dec171ad7d242cc4dade85f8d3f7e09d, type: 3}
   gunFire: {fileID: 8300000, guid: 635c8624967044f429609f43625bd320, type: 3}
@@ -49,3 +55,7 @@ MonoBehaviour:
   shieldImpact62: {fileID: 8300000, guid: 51f2b0d1f93a34e43928d47a908ad225, type: 3}
   shieldImpact64: {fileID: 8300000, guid: 989af57d4f8fab440af8a6ef4f9cb72a, type: 3}
   playerScream: {fileID: 8300000, guid: 6f5bcbc51a047cd49b66b3e98d120463, type: 3}
+  footstepWalk:
+  - {fileID: 8300000, guid: 9c6a8cdefe1c886499349f8f6fa97bcf, type: 3}
+  footstepRun:
+  - {fileID: 8300000, guid: 8ea51e87ded8322499408a69c9c50f6b, type: 3}

@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.EventSystems;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Login;
 using TrollArena.Client.UI.Common;
@@ -14,6 +15,8 @@ namespace TrollArena.Client.UI.ForgotPassword
     {
         [Header("Header Info")]
         [SerializeField] private TMP_Text descriptionText; // "We've sent a 6-digit code to..."
+        [Tooltip("Màu chữ hiển thị email (chọn trực tiếp bằng bảng màu trên Inspector)")]
+        [SerializeField] private Color emailTextColor = new Color(0.08f, 0.45f, 0.95f, 1f);
 
         [Header("OTP Inputs & Display")]
         [Tooltip("Gán 6 TextMeshProUGUI của Text_01 đến Text_06 để hiển thị 6 số")]
@@ -365,7 +368,8 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (descriptionText != null)
             {
-                descriptionText.text = $"We've sent a 6-digit code to\n<color=#FFD700>{currentEmail}</color>";
+                string hexColor = ColorUtility.ToHtmlStringRGB(emailTextColor);
+                descriptionText.text = $"We've sent a 6-digit code to\n<color=#{hexColor}>{currentEmail}</color>";
             }
 
             if (errorText != null)
@@ -508,6 +512,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         public void TogglePasswordVisibility()
         {
+            AudioManager.Instance?.PlayButtonClick();
             isPasswordVisible = !isPasswordVisible;
 
             if (newPasswordInput != null)
@@ -547,9 +552,10 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         private void HandleVerifyClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
@@ -558,20 +564,20 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (string.IsNullOrWhiteSpace(currentEmail))
             {
-                ShowError("Không tìm thấy thông tin email khôi phục.");
+                ShowError("Recovery email not found.");
                 return;
             }
 
             if (currentOtp.Length != 6)
             {
-                ShowError("Vui lòng nhập đủ 6 chữ số mã OTP.");
+                ShowError("Please enter the 6-digit OTP code.");
                 return;
             }
 
             string newPassword = newPasswordInput != null ? newPasswordInput.text : "";
             if (string.IsNullOrEmpty(newPassword) || newPassword.Length < 6)
             {
-                ShowError("Mật khẩu mới phải có tối thiểu 6 ký tự.");
+                ShowError("New password must be at least 6 characters.");
                 return;
             }
 
@@ -600,7 +606,7 @@ namespace TrollArena.Client.UI.ForgotPassword
         {
             if (errorText != null)
             {
-                errorText.ShowAnimatedError("Đặt lại mật khẩu thành công! Đang chuyển về màn hình đăng nhập...", Color.green);
+                errorText.ShowAnimatedError("Password reset successfully! Returning to login...", Color.green);
             }
 
             yield return new WaitForSeconds(1.5f);
@@ -639,18 +645,19 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         private void HandleResendClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (resendCooldown > 0f)
                 return;
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(currentEmail))
             {
-                ShowError("Không tìm thấy email khôi phục.");
+                ShowError("Recovery email not found.");
                 return;
             }
 
@@ -664,7 +671,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
             if (errorText != null)
             {
-                errorText.ShowAnimatedError("Mã OTP mới đã được gửi tới email của bạn!", Color.cyan);
+                errorText.ShowAnimatedError("A new OTP code has been sent to your email!", Color.cyan);
             }
 
             resendCooldown = 60f;
@@ -682,6 +689,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         private void HandleBackClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (verificationResetPasswordPanel != null)
                 verificationResetPasswordPanel.SetActive(false);
 

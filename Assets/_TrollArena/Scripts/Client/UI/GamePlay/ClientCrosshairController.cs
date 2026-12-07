@@ -17,19 +17,15 @@ namespace TrollArena.Client.UI
 
         private void Update()
         {
-            // Player chưa spawn
             if (LocalPlayerProvider.LocalPlayer == null)
             {
                 crosshair.SetActive(false);
                 return;
             }
 
-            // Player vừa spawn -> lấy Inventory
             if (inventory == null)
             {
-                inventory =
-                    LocalPlayerProvider.LocalPlayer
-                        .GetComponent<NetworkPlayerInventory>();
+                inventory = LocalPlayerProvider.LocalPlayer.GetComponent<NetworkPlayerInventory>();
 
                 if (inventory == null)
                 {
@@ -38,11 +34,16 @@ namespace TrollArena.Client.UI
                 }
             }
 
-            bool hasEquippedItem =
-                inventory.EquippedSlot.Value !=
-                NetworkPlayerInventory.NoSlotEquipped;
+            bool hasEquippedItem = inventory.EquippedSlot.Value != NetworkPlayerInventory.NoSlotEquipped;
+            if (!hasEquippedItem)
+            {
+                crosshair.SetActive(false);
+                return;
+            }
+            ItemType equippedItem = inventory.GetEquippedItem();
+            bool shouldShowCrosshair = equippedItem != ItemType.BoxingGlove;
 
-            crosshair.SetActive(hasEquippedItem);
+            crosshair.SetActive(shouldShowCrosshair);
         }
     }
 }

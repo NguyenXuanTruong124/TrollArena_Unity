@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Common;
 
@@ -223,9 +224,10 @@ namespace TrollArena.Client.UI.Register
 
         private void HandleCreateAccountClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("AuthManager is not initialized.");
                 return;
             }
 
@@ -239,26 +241,26 @@ namespace TrollArena.Client.UI.Register
 
             if (string.IsNullOrWhiteSpace(username))
             {
-                ShowError("Vui lòng nhập tên tài khoản (Username).");
+                ShowError("Please enter your username.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(email) || !email.Contains("@") || !email.Contains("."))
             {
-                ShowError("Vui lòng nhập địa chỉ Email hợp lệ.");
+                ShowError("Please enter a valid email address.");
                 return;
             }
 
             if (string.IsNullOrEmpty(password) || password.Length < 6)
             {
-                ShowError("Mật khẩu phải có độ dài từ 6 ký tự trở lên.");
+                ShowError("Password must be at least 6 characters.");
                 return;
             }
 
             bool agreed = (ruleTickBox != null) ? ruleTickBox.isOn : isAgreed;
             if (!agreed)
             {
-                ShowError("Vui lòng đồng ý với Điều khoản sử dụng & Chính sách.");
+                ShowError("Please agree to the Terms of Service and Privacy Policy.");
                 return;
             }
 
@@ -296,6 +298,7 @@ namespace TrollArena.Client.UI.Register
 
         public void HandleBackToLoginClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (registerPanel != null)
                 registerPanel.SetActive(false);
 

@@ -6,5 +6,6 @@ public enum BuffType
     Thundered,
     Trapped,
     BananaSlip,
-    BoxingGlove
+    BoxingGlove,
+    Magnet
 }

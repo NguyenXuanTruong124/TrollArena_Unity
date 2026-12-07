@@ -1,11 +1,15 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Text;
 using TMPro;
 using TrollArena.Client.Audio;
 using TrollArena.Client.Scene;
+using TrollArena.Client.UI.Common;
 using TrollArena.Shared.Room;
 using UnityEngine;
+using UnityEngine.Networking;
 using UnityEngine.UI;
 
 namespace TrollArena.Client.UI.Room
@@ -22,7 +26,7 @@ namespace TrollArena.Client.UI.Room
         [Header("Button")]
         [SerializeField] private Button startButton;
         [SerializeField] private Button readyButton;
-        [SerializeField] private TMP_Text readyButtonText;
+        [SerializeField] private Button unReadyButton;
         [SerializeField] private Button leaveButton;
 
         [Header("Change game mode")]
@@ -47,6 +51,11 @@ namespace TrollArena.Client.UI.Room
         [SerializeField] private Button arenaMapButton;
         [SerializeField] private Button cancelMapButton;
 
+        [Header("Lobby Background")]
+        [SerializeField] private Image lobbyBackgroundImage;
+        [SerializeField] private Sprite winterBgSprite;
+        [SerializeField] private Sprite arenaBgSprite;
+
 
         [SerializeField] private CanvasGroup lobbyCanvasGroup;
 
@@ -57,6 +66,7 @@ namespace TrollArena.Client.UI.Room
         {
             changeGameModeCanvas.SetActive(false);
             changeMapCanvas.SetActive(false);
+            StartCoroutine(FetchActiveMapsRoutine());
             if (RoomClientController.Instance == null) return;
             roomClientController = RoomClientController.Instance;
             AudioManager.Instance?.PlayLobbyMusic();
@@ -72,6 +82,7 @@ namespace TrollArena.Client.UI.Room
             confirmModeButton.onClick.AddListener(HandleConfirmChangeMode);
             cancelModeButton.onClick.AddListener(HandleCancelChangeMode);
             readyButton.onClick.AddListener(HandleReadyClicked);
+            if (unReadyButton != null) unReadyButton.onClick.AddListener(HandleReadyClicked);
             startButton.onClick.AddListener(HandleStartClicked);
             ffaModeButton.onClick.AddListener(SelectFFA);
             team2V2ModeButton.onClick.AddListener(Select2V2);
@@ -97,6 +108,7 @@ namespace TrollArena.Client.UI.Room
             ffaModeButton.onClick.RemoveListener (SelectFFA);
             team2V2ModeButton.onClick.RemoveListener(Select2V2);
             readyButton.onClick.RemoveListener(HandleReadyClicked);
+            if (unReadyButton != null) unReadyButton.onClick.RemoveListener(HandleReadyClicked);
             leaveButton.onClick.RemoveListener(HandleLeaveClicked);
             currentMapButton.onClick.RemoveListener(HandleOpenChangeMap);
             winterMapButton.onClick.RemoveListener(SelectWinterMap);
@@ -126,21 +138,53 @@ namespace TrollArena.Client.UI.Room
                 MapId.Arena => arenaMapSprite,
                 _ => winterMapSprite
             };
+            if (lobbyBackgroundImage != null)
+            {
+                Sprite targetBg = snapshot.SelectedMapId switch
+                {
+                    MapId.Winter => winterBgSprite,
+                    MapId.Arena => arenaBgSprite,
+                    _ => winterBgSprite
+                };
+                if (targetBg != null)
+                {
+                    lobbyBackgroundImage.sprite = targetBg;
+                }
+            }
             currentMapButton.interactable = isHost && roomIsLobby;
             changeMode.gameObject.SetActive(isHost);
             startButton.gameObject.SetActive(isHost);
-            readyButton.gameObject.SetActive(!isHost);
-
-            changeMode.interactable = isHost &&(snapshot.RoomState == RoomState.LOBBY || snapshot.RoomState == RoomState.ENDED);
-
             startButton.interactable = isHost && roomIsLobby;
+            changeMode.interactable = isHost && (snapshot.RoomState == RoomState.LOBBY || snapshot.RoomState == RoomState.ENDED);
 
-            readyButton.interactable = !isHost && roomIsLobby;
-            foreach (RoomPlayerSnapshot player in snapshot.Players) 
+            if (isHost)
             {
-                if (player.ClientId != localClientId) continue;
-                readyButtonText.text = player.IsReady ? "CANCEL READY" : "READY";
-                break;
+                readyButton.gameObject.SetActive(false);
+                if (unReadyButton != null) unReadyButton.gameObject.SetActive(false);
+            }
+            else
+            {
+                bool isLocalReady = false;
+                if (snapshot.Players != null)
+                {
+                    foreach (RoomPlayerSnapshot player in snapshot.Players)
+                    {
+                        if (player != null && player.ClientId == localClientId)
+                        {
+                            isLocalReady = player.IsReady;
+                            break;
+                        }
+                    }
+                }
+
+                readyButton.gameObject.SetActive(!isLocalReady);
+                readyButton.interactable = roomIsLobby;
+
+                if (unReadyButton != null)
+                {
+                    unReadyButton.gameObject.SetActive(isLocalReady);
+                    unReadyButton.interactable = roomIsLobby;
+                }
             }
             UpdatePlayers(snapshot);
         }
@@ -154,10 +198,15 @@ namespace TrollArena.Client.UI.Room
             }
             foreach (LobbyPlayerSlotUI slot in playerSlots)
             {
-                slot.Clear();
+                if (slot != null)
+                {
+                    slot.Clear();
+                }
             }
             for (int i = 0; i < snapshot.Players.Length && i < playerSlots.Length; i++)
             {
+                if (playerSlots[i] == null) continue;
+
                 RoomPlayerSnapshot player = snapshot.Players[i];
 
                 bool isHost = player.ClientId == snapshot.HostClientId;
@@ -166,7 +215,7 @@ namespace TrollArena.Client.UI.Room
 
                 string avatarId = !string.IsNullOrEmpty(player.AvatarId)
                     ? player.AvatarId
-                    : (isLocalPlayer ? TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.avatar : "avatar_01");
+                    : (isLocalPlayer ? (TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.equippedSkin ?? TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.avatar) : "avatar_01");
 
                 playerSlots[i].SetPlayer(
                     player.PlayerId,
@@ -182,7 +231,7 @@ namespace TrollArena.Client.UI.Room
                 else
                 {
                     playerSlots[i].SetStatus(
-                        player.IsReady ? "READY" : "NOT READY"
+                        player.IsReady ? "READY" : "WAITING"
                     );
                 }
             }
@@ -191,7 +240,7 @@ namespace TrollArena.Client.UI.Room
         {
             if (roomClientController == null)
                 return;
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPlayerReady();
             roomClientController.ToggleReady();
         }
 
@@ -199,6 +248,45 @@ namespace TrollArena.Client.UI.Room
         {
             if (roomClientController == null)
                 return;
+
+            RoomStateSnapshot snapshot = roomClientController.CurrentRoomState;
+            if (snapshot != null)
+            {
+                int playerCount = snapshot.Players != null ? snapshot.Players.Length : 0;
+
+                if (snapshot.GameMode == GameMode.TEAM_2V2 && playerCount < 4)
+                {
+                    NotificationPopupUI.ShowError("2vs2 mode requires 4 players to start!");
+                    return;
+                }
+
+                if (snapshot.GameMode == GameMode.FFA && playerCount < 2)
+                {
+                    NotificationPopupUI.ShowError("At least 2 players are required to start the match!");
+                    return;
+                }
+
+                if (snapshot.Players != null)
+                {
+                    foreach (RoomPlayerSnapshot player in snapshot.Players)
+                    {
+                        if (player == null) continue;
+
+                        if (player.Phase == RoomPlayerPhase.VIEWING_RESULT)
+                        {
+                            NotificationPopupUI.ShowError("Waiting for all players to return to the lobby.");
+                            return;
+                        }
+
+                        if (player.ClientId != snapshot.HostClientId && !player.IsReady)
+                        {
+                            NotificationPopupUI.ShowError("All players must be ready to start the match!");
+                            return;
+                        }
+                    }
+                }
+            }
+
             AudioManager.Instance?.PlayButtonClick();
             roomClientController.StartGame();
         }
@@ -243,8 +331,16 @@ namespace TrollArena.Client.UI.Room
         {
             AudioManager.Instance?.PlayButtonClick();
             changeGameModeCanvas.SetActive(true);
-            ffaSelectedVisual.SetActive(true);
-            team2V2SelectedVisual.SetActive(false);
+
+            GameMode currentMode = roomClientController != null && roomClientController.CurrentRoomState != null
+                ? roomClientController.CurrentRoomState.GameMode
+                : GameMode.FFA;
+
+            selectedGameMode = currentMode;
+            bool isFFA = currentMode == GameMode.FFA;
+            ffaSelectedVisual.SetActive(isFFA);
+            team2V2SelectedVisual.SetActive(!isFFA);
+
             lobbyCanvasGroup.interactable = false;
             lobbyCanvasGroup.blocksRaycasts = false;
             lobbyCanvasGroup.alpha = 0.5f;
@@ -299,6 +395,7 @@ namespace TrollArena.Client.UI.Room
 
             changeMapCanvas.SetActive(true);
             SetLobbyInteraction(false);
+            StartCoroutine(FetchActiveMapsRoutine());
         }
 
         private void SelectWinterMap()
@@ -341,6 +438,84 @@ namespace TrollArena.Client.UI.Room
             lobbyCanvasGroup.interactable = enabled;
             lobbyCanvasGroup.blocksRaycasts = enabled;
             lobbyCanvasGroup.alpha = enabled ? 1f : 0.5f;
+        }
+
+        [Serializable]
+        private class ActiveMapItemDto
+        {
+            public int id;
+            public string code;
+            public string name;
+        }
+
+        [Serializable]
+        private class ActiveMapsResponseWrapper
+        {
+            public ActiveMapItemDto[] items;
+        }
+
+        private IEnumerator FetchActiveMapsRoutine()
+        {
+            string baseUrl = "http://localhost:3000";
+            if (TrollArena.Client.Auth.AuthManager.Instance != null &&
+                TrollArena.Client.Auth.AuthManager.Instance.ApiClient != null &&
+                !string.IsNullOrEmpty(TrollArena.Client.Auth.AuthManager.Instance.ApiClient.BaseUrl))
+            {
+                baseUrl = TrollArena.Client.Auth.AuthManager.Instance.ApiClient.BaseUrl;
+            }
+
+            string url = $"{baseUrl.TrimEnd('/')}/api/maps";
+
+            using UnityWebRequest request = UnityWebRequest.Get(url);
+            yield return request.SendWebRequest();
+
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                try
+                {
+                    string rawJson = request.downloadHandler.text;
+                    string wrappedJson = "{\"items\":" + rawJson + "}";
+                    ActiveMapsResponseWrapper wrapper = JsonUtility.FromJson<ActiveMapsResponseWrapper>(wrappedJson);
+
+                    if (wrapper != null && wrapper.items != null)
+                    {
+                        bool hasWinter = false;
+                        bool hasArena = false;
+
+                        foreach (var m in wrapper.items)
+                        {
+                            if (m.id == (int)MapId.Winter || string.Equals(m.code, "WINTER", StringComparison.OrdinalIgnoreCase))
+                            {
+                                hasWinter = true;
+                            }
+                            if (m.id == (int)MapId.Arena || string.Equals(m.code, "ARENA", StringComparison.OrdinalIgnoreCase))
+                            {
+                                hasArena = true;
+                            }
+                        }
+
+                        if (winterMapButton != null)
+                        {
+                            winterMapButton.gameObject.SetActive(hasWinter);
+                        }
+
+                        if (arenaMapButton != null)
+                        {
+                            arenaMapButton.gameObject.SetActive(hasArena);
+                        }
+
+                        Debug.Log($"[LOBBY] Fetched active maps successfully. Winter={hasWinter}, Arena={hasArena}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[LOBBY] Parse active maps failed: {ex.Message}");
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"[LOBBY] Failed to fetch active maps from {url}: {request.error}");
+            }
         }
 
     }
