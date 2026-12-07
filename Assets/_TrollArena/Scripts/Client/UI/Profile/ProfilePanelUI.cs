@@ -262,7 +262,7 @@ namespace TrollArena.Client.UI.Profile
             }
             if (emailText != null)
             {
-                emailText.text = !string.IsNullOrEmpty(user.email) ? user.email : "Chưa liên kết email";
+                emailText.text = !string.IsNullOrEmpty(user.email) ? user.email : "No email linked";
             }
 
             currentSelectedAvatarId = !string.IsNullOrEmpty(user.avatar) ? user.avatar : "avatar_01";
@@ -377,14 +377,14 @@ namespace TrollArena.Client.UI.Profile
 
             if (string.IsNullOrEmpty(newName))
             {
-                ShowError("Tên hiển thị không được để trống.");
+                ShowError("Display name cannot be empty.");
                 return;
             }
 
             // Email giữ nguyên của người chơi hiện tại (không cho sửa email)
             string currentEmail = AuthManager.Instance?.CurrentUser?.email;
 
-            ShowStatus("Đang lưu thay đổi...");
+            ShowStatus("Saving changes...");
             AuthManager.Instance.UpdateProfile(newName, currentEmail, currentSelectedAvatarId);
         }
 
@@ -396,7 +396,7 @@ namespace TrollArena.Client.UI.Profile
         private void HandleProfileUpdated(UserData user)
         {
             UpdateUIFromCurrentUser();
-            ShowStatus("Cập nhật hồ sơ thành công!");
+            ShowStatus("Profile updated.");
         }
 
         private void HandleProfileUpdateFailed(string error)

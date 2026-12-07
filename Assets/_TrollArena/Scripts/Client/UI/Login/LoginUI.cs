@@ -430,13 +430,13 @@ namespace TrollArena.Client.UI.Login
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager is not initialized.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
             if (usernameInput == null || passwordInput == null)
             {
-                ShowError("Username or password field is missing.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 

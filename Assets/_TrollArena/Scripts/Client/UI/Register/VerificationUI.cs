@@ -302,7 +302,7 @@ namespace TrollArena.Client.UI.Register
             AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -311,13 +311,13 @@ namespace TrollArena.Client.UI.Register
 
             if (string.IsNullOrWhiteSpace(currentEmail))
             {
-                ShowError("Không tìm thấy thông tin email đăng ký.");
+                ShowError("Registration email not found. Please go back and try again.");
                 return;
             }
 
             if (currentOtp.Length != 6)
             {
-                ShowError("Vui lòng nhập đủ 6 chữ số mã OTP.");
+                ShowError("Enter all six digits of the verification code.");
                 return;
             }
 
@@ -346,7 +346,7 @@ namespace TrollArena.Client.UI.Register
         {
             if (errorText != null)
             {
-                errorText.ShowAnimatedError("Đăng ký thành công! Đang chuyển về màn hình đăng nhập...", Color.green);
+                errorText.ShowAnimatedError("Registration successful. Returning to the login screen...", Color.green);
             }
 
             yield return new WaitForSeconds(1.2f);
@@ -392,13 +392,13 @@ namespace TrollArena.Client.UI.Register
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(currentEmail))
             {
-                ShowError("Không tìm thấy email đăng ký.");
+                ShowError("Registration email not found. Please go back and try again.");
                 return;
             }
 
@@ -412,7 +412,7 @@ namespace TrollArena.Client.UI.Register
 
             if (errorText != null)
             {
-                errorText.ShowAnimatedError("Mã OTP mới đã được gửi tới email của bạn!", Color.cyan);
+                errorText.ShowAnimatedError("A new verification code has been sent to your email.", Color.cyan);
             }
 
             // Đặt lại thời gian đếm ngược 60 giây
