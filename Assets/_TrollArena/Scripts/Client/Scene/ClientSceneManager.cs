@@ -1,4 +1,5 @@
 using System.Collections;
+using TrollArena.Client.Network;
 using TrollArena.Shared.Combat;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -15,6 +16,44 @@ namespace TrollArena.Client.Scene
         private const string LOBBY_SCENE = "Lobby";
         private const string GAMEPLAY_SCENE = "Gameplay";
         private const string TEST_SCENE = "TestScene";
+        private int diagnosticNextRoute;
+        private readonly System.Collections.Generic.Dictionary<int, string> diagnosticPending = new();
+        private bool isLoadingGameplay;
+        public string DiagnosticSceneState
+        {
+            get
+            {
+                string loaded = "";
+                for (int i = 0; i < SceneManager.sceneCount; i++)
+                { var scene = SceneManager.GetSceneAt(i); loaded += scene.name + ":" + scene.isLoaded + ","; }
+                return $"Active={SceneManager.GetActiveScene().name} | Loaded={loaded} | Pending={string.Join(",", diagnosticPending.Values)} | LoadingLobby={isLoadingLobby} | LoadingMenu={isLoadingRoomMenu}";
+            }
+        }
+        private void DiagnosticRoute(string detail) => TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("SCENE_ROUTE", detail + " | " + DiagnosticSceneState);
+        private AsyncOperation DiagnosticLoad(string scene, LoadSceneMode mode)
+        {
+            var operation = SceneManager.LoadSceneAsync(scene, mode);
+            DiagnosticObserve(operation, "Load:" + scene);
+            return operation;
+        }
+        private AsyncOperation DiagnosticUnload(string scene)
+        {
+            var operation = SceneManager.UnloadSceneAsync(scene);
+            DiagnosticObserve(operation, "Unload:" + scene);
+            return operation;
+        }
+        private void DiagnosticObserve(AsyncOperation operation, string description)
+        {
+            int id = ++diagnosticNextRoute;
+            if (operation == null) { DiagnosticRoute($"Operation={id} | Request={description} | Phase=NullOperation"); return; }
+            diagnosticPending[id] = description;
+            DiagnosticRoute($"Operation={id} | Request={description} | Phase=Start");
+            operation.completed += _ =>
+            {
+                diagnosticPending.Remove(id);
+                DiagnosticRoute($"Operation={id} | Request={description} | Phase=Completed");
+            };
+        }
 
         private void Awake()
         {
@@ -28,6 +67,15 @@ namespace TrollArena.Client.Scene
 
         public void ShowRoomMenu()
         {
+            if (IsReconnectInProgress())
+            {
+                Debug.LogWarning(
+                    "[RECONNECT-SCENE] ShowRoomMenu blocked during reconnect"
+                );
+
+                return;
+            }
+            DiagnosticRoute("Request=RoomMenu | Phase=RouteRequested");
             if (isLoadingRoomMenu || SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
                 Debug.LogWarning(
@@ -42,7 +90,7 @@ namespace TrollArena.Client.Scene
                 $"[CLIENT SCENE] Loading {ROOM_MENU_SCENE}."
             );
 
-            AsyncOperation op = SceneManager.LoadSceneAsync(
+            AsyncOperation op = DiagnosticLoad(
                 ROOM_MENU_SCENE,
                 LoadSceneMode.Additive
             );
@@ -50,7 +98,14 @@ namespace TrollArena.Client.Scene
             op.completed += _ =>
             {
                 isLoadingRoomMenu = false;
+                if (IsReconnectInProgress())
+                {
+                    Debug.LogWarning(
+                        "[RECONNECT-SCENE] Stale RoomMenu callback ignored"
+                    );
 
+                    return;
+                }
                 // Luôn giữ Bootstrap làm Active Scene để các đối tượng mạng không bị hủy khi nạp/dỡ Menu và Lobby
                 UnityEngine.SceneManagement.Scene bootstrapScene = SceneManager.GetSceneByName("Bootstrap");
                 if (bootstrapScene.isLoaded)
@@ -72,15 +127,16 @@ namespace TrollArena.Client.Scene
 
                 // Dọn dẹp triệt để các đối tượng 3D của trận đấu để không lọt vào màn hình Menu
                 CleanupOrphanedGameplayObjects();
+                DiagnosticRoute("Request=RoomMenu | Phase=RouteCompleted");
             };
 
             if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
             {
-                SceneManager.UnloadSceneAsync(LOBBY_SCENE);
+                DiagnosticUnload(LOBBY_SCENE);
             }
             else if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
             {
-                SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
+                DiagnosticUnload(GAMEPLAY_SCENE);
             }
 
             CleanupOrphanedGameplayObjects();
@@ -88,6 +144,7 @@ namespace TrollArena.Client.Scene
 
         public void ShowLobby()
         {
+            DiagnosticRoute("Request=Lobby | Phase=RouteRequested");
             if (isLoadingLobby)
                 return;
             StartCoroutine(ShowLobbyRoutine());
@@ -101,7 +158,7 @@ namespace TrollArena.Client.Scene
             {
                 Debug.Log($"[CLIENT SCENE] Loading {LOBBY_SCENE}.");
 
-                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+                AsyncOperation loadOperation = DiagnosticLoad(
                     LOBBY_SCENE,
                     LoadSceneMode.Additive
                 );
@@ -125,58 +182,156 @@ namespace TrollArena.Client.Scene
 
             if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
             {
-                yield return SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
+                yield return DiagnosticUnload(ROOM_MENU_SCENE);
             }
 
             if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
             {
-                yield return SceneManager.UnloadSceneAsync(GAMEPLAY_SCENE);
+                yield return DiagnosticUnload(GAMEPLAY_SCENE);
             }
 
             CleanupOrphanedGameplayObjects();
 
             isLoadingLobby = false;
+            DiagnosticRoute("Request=Lobby | Phase=RouteCompleted");
         }
+
+        
 
         public void ShowGameplay()
         {
+            DiagnosticRoute("Request=Gameplay | Phase=RouteRequested");
             if (SceneManager.GetSceneByName(GAMEPLAY_SCENE).isLoaded)
+            if (isLoadingGameplay)
             {
-                Debug.LogWarning(
-                    $"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded."
-                );
                 return;
             }
-
-            Debug.Log(
-                $"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}."
-            );
 
             StartCoroutine(ShowGameplayRoutine());
         }
 
+        //        private IEnumerator ShowGameplayRoutine()
+        //        {
+        //<<<<<<< HEAD
+        //            AsyncOperation loadOperation = DiagnosticLoad(
+        //                GAMEPLAY_SCENE,
+        //                LoadSceneMode.Additive
+        //            );
+
+        //            yield return loadOperation;
+        //=======
+        //            isLoadingGameplay = true;
+        //>>>>>>> develop
+
+        //            UnityEngine.SceneManagement.Scene gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+        //            if (!gameplayScene.isLoaded)
+        //            {
+        //                Debug.Log($"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}.");
+
+        //                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+        //                    GAMEPLAY_SCENE,
+        //                    LoadSceneMode.Additive
+        //                );
+
+        //                if (loadOperation != null)
+        //                {
+        //                    yield return loadOperation;
+        //                }
+
+        //                gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+        //            }
+        //            else
+        //            {
+        //                Debug.LogWarning($"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded. Ensuring Menu/Lobby scenes are unloaded.");
+        //            }
+
+        //            if (gameplayScene.isLoaded)
+        //            {
+        //                SceneManager.SetActiveScene(gameplayScene);
+        //            }
+
+        //            // Luôn dỡ sạch cả Lobby và RoomMenu (không dùng else if để tránh kẹt UI RoomMenu đè lên Gameplay)
+        //            if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
+        //            {
+        //                yield return DiagnosticUnload(LOBBY_SCENE);
+        //            }
+
+        //            if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+        //            {
+        //                yield return DiagnosticUnload(ROOM_MENU_SCENE);
+        //            }
+        //<<<<<<< HEAD
+        //            DiagnosticRoute("Request=Gameplay | Phase=RouteCompleted");
+        //=======
+
+        //            isLoadingGameplay = false;
+        //>>>>>>> develop
+        //        }
         private IEnumerator ShowGameplayRoutine()
         {
-            AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
-                GAMEPLAY_SCENE,
-                LoadSceneMode.Additive
-            );
+            isLoadingGameplay = true;
 
-            yield return loadOperation;
-
-            UnityEngine.SceneManagement.Scene gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
-            if (gameplayScene.isLoaded)
+            try
             {
+                UnityEngine.SceneManagement.Scene gameplayScene =
+                    SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+
+                if (!gameplayScene.isLoaded)
+                {
+                    Debug.Log(
+                        $"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}."
+                    );
+
+                    AsyncOperation loadOperation = DiagnosticLoad(
+                        GAMEPLAY_SCENE,
+                        LoadSceneMode.Additive
+                    );
+
+                    if (loadOperation != null)
+                    {
+                        yield return loadOperation;
+                    }
+
+                    gameplayScene =
+                        SceneManager.GetSceneByName(GAMEPLAY_SCENE);
+                }
+                else
+                {
+                    Debug.Log(
+                        $"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded."
+                    );
+                }
+
+                if (!gameplayScene.isLoaded)
+                {
+                    Debug.LogError(
+                        "[CLIENT SCENE] Failed to load Gameplay."
+                    );
+
+                    yield break;
+                }
+
                 SceneManager.SetActiveScene(gameplayScene);
-            }
 
-            if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
-            {
-                yield return SceneManager.UnloadSceneAsync(LOBBY_SCENE);
+                // Unload Lobby.
+                if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
+                {
+                    yield return DiagnosticUnload(LOBBY_SCENE);
+                }
+
+                // Unload RoomMenu independently.
+                if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+                {
+                    yield return DiagnosticUnload(ROOM_MENU_SCENE);
+                }
+
+                DiagnosticRoute(
+                    "Request=Gameplay | Phase=RouteCompleted"
+                );
             }
-            else if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
+            finally
             {
-                yield return SceneManager.UnloadSceneAsync(ROOM_MENU_SCENE);
+                isLoadingGameplay = false;
             }
         }
 
@@ -207,6 +362,14 @@ namespace TrollArena.Client.Scene
 
         public void CleanupOrphanedGameplayObjects()
         {
+            if (IsReconnectInProgress())
+            {
+                Debug.LogWarning(
+                    "[RECONNECT-SCENE] Gameplay cleanup skipped during reconnect"
+                );
+
+                return;
+            }
             try
             {
                 // 1. Quét scene Bootstrap và ẩn / hủy các object gameplay bị vương vãi
@@ -313,6 +476,18 @@ namespace TrollArena.Client.Scene
             {
                 Debug.LogWarning($"[CLIENT SCENE] Cleanup error: {ex.Message}");
             }
+        }
+        private bool IsReconnectInProgress()
+        {
+            var reconnect = ClientReconnectManager.Instance;
+
+            if (reconnect == null || reconnect.Context == null)
+                return false;
+
+            return reconnect.State == ClientReconnectState.Disconnected ||
+                   reconnect.State == ClientReconnectState.Reconnecting ||
+                   reconnect.State == ClientReconnectState.WaitingToRetry ||
+                   reconnect.State == ClientReconnectState.Synchronizing;
         }
     }
 }

@@ -88,6 +88,7 @@ namespace TrollArena.Client.UI.MatchHistory
 
         private readonly List<MatchPlayerDetailRowUI> spawnedPlayerRows = new();
         private Action onBackCallback;
+        private bool isOpening;
 
         private void Awake()
         {
@@ -123,8 +124,11 @@ namespace TrollArena.Client.UI.MatchHistory
                 }
             }
 
-            // Mặc định ẩn khi mới vào game
-            gameObject.SetActive(false);
+            // Mặc định ẩn khi mới vào game (chỉ ẩn nếu không phải đang được mở bởi Open())
+            if (!isOpening)
+            {
+                gameObject.SetActive(false);
+            }
         }
 
         private void EnsureButtonsAndRaycasts()
@@ -176,8 +180,10 @@ namespace TrollArena.Client.UI.MatchHistory
         /// </summary>
         public void Open(MatchRecordData match, Action onBack = null)
         {
+            isOpening = true;
             onBackCallback = onBack;
             gameObject.SetActive(true);
+            isOpening = false;
 
             if (TryGetComponent<RectTransform>(out var panelRect))
                 panelRect.anchoredPosition = Vector2.zero;

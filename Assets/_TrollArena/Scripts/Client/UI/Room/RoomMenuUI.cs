@@ -427,7 +427,7 @@ namespace TrollArena.Client.UI.Room
                 Debug.LogWarning(
                     "[ROOM MENU UI] Room ID is empty."
                 );
-                ShowRoomError("Vui lòng nhập mã phòng!", false);
+                ShowRoomError("Enter a room code.", false);
                 return;
             }
 
@@ -470,10 +470,15 @@ namespace TrollArena.Client.UI.Room
     $"[ROOM DEBUG] MultiplayerBootstrap found = " +
     $"{multiplayerBootstrap != null}"
 );
-            if (serverManagerApi == null)
-                serverManagerApi =
-                    FindFirstObjectByType<ServerManagerApi>();
+            if (multiplayerBootstrap != null)
+            {
+                serverManagerApi = multiplayerBootstrap.GetComponent<ServerManagerApi>();
+            }
 
+            if (serverManagerApi == null)
+            {
+                serverManagerApi = FindFirstObjectByType<ServerManagerApi>();
+            }
             if (roomClientController == null)
                 roomClientController = RoomClientController.Instance;
 
@@ -485,7 +490,7 @@ namespace TrollArena.Client.UI.Room
                 networkManager == null)
             {
                 ShowRoomError(
-                    "Missing multiplayer components.",
+                    "Unable to connect right now. Please restart the game and try again.",
                     createRoom
                 );
                 FinishRoomRequest();
@@ -547,7 +552,7 @@ namespace TrollArena.Client.UI.Room
                 managedRoom.relayTicket))
             {
                 ShowRoomError(
-                    "Failed to configure game server endpoint.",
+                    "Unable to connect to the game server. Please try again.",
                     createRoom
                 );
                 FinishRoomRequest();
@@ -591,7 +596,7 @@ namespace TrollArena.Client.UI.Room
                 if (Time.realtimeSinceStartup - startTime >= connectionTimeout)
                 {
                     ShowRoomError(
-                        "Connection timed out. Game server may not be ready.",
+                        "Connection timed out. Please try again.",
                         createRoom
                     );
 
@@ -655,16 +660,23 @@ namespace TrollArena.Client.UI.Room
         }
         private void ShowRoomError(string error, bool isCreate)
         {
-            string actionName = isCreate ? "Tạo phòng" : "Vào phòng";
-            Debug.LogError($"[ROOM MENU UI] {actionName} thất bại: {error}");
+            string actionName = isCreate ? "Create room" : "Join room";
+            Debug.LogError($"[ROOM MENU UI] {actionName} failed: {error}");
+
+            string displayError = !string.IsNullOrWhiteSpace(error)
+                ? error
+                : (isCreate ? "Create room failed." : "Failed to join room.");
+
+            NotificationPopupUI.ShowError(displayError);
+
             TMP_Text target = isCreate
                 ? createRoomErrorText
                 : joinRoomErrorText;
 
-            if (target != null)
+            if (target != null && NotificationPopupUI.Instance == null)
             {
                 target.gameObject.SetActive(true);
-                target.ShowAnimatedError(error);
+                target.ShowAnimatedError(displayError);
             }
         }
 
@@ -714,15 +726,20 @@ namespace TrollArena.Client.UI.Room
             }
 
             // Nếu người chơi nhập mã vào phòng (Join / Rejoin trận đang diễn ra)
-            StartCoroutine(RouteEnteredRoomRoutine());
+            StartCoroutine(RouteEnteredRoomRoutine(roomId));
         }
 
-        private IEnumerator RouteEnteredRoomRoutine()
+        private IEnumerator RouteEnteredRoomRoutine(string enteredRoomId)
         {
-            // Chờ một chút nếu snapshot trạng thái phòng từ Server đang trên đường gửi tới
+            // Chờ snapshot trạng thái đúng của phòng vừa vào từ Server gửi tới (tối đa 2 giây)
             float waitTimer = 0f;
-            while (roomClientController != null && roomClientController.CurrentRoomState == null && waitTimer < 0.5f)
+            while (roomClientController != null && waitTimer < 2.0f)
             {
+                var snap = roomClientController.CurrentRoomState;
+                if (snap != null && (string.IsNullOrEmpty(enteredRoomId) || string.Equals(snap.RoomId, enteredRoomId, System.StringComparison.OrdinalIgnoreCase)))
+                {
+                    break;
+                }
                 waitTimer += Time.unscaledDeltaTime;
                 yield return null;
             }

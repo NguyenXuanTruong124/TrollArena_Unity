@@ -28,6 +28,8 @@ namespace TrollArena.Client.Player
 
         private readonly List<RemoteMovementSnapshot> snapshotBuffer = new();
         private float maxFrameDelta;
+        private void DiagnosticOwnership(string eventName) => TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent(eventName,
+            $"Component=RemotePlayerMovementInterpolation | CharacterObjectId={NetworkObjectId} | OwnerClientId={OwnerClientId} | IsOwner={IsOwner} | Enabled={enabled} | SnapshotBuffer={snapshotBuffer.Count} | Root={transform.position:F3}");
 
         private void Awake()
         {
@@ -62,6 +64,7 @@ namespace TrollArena.Client.Player
         public override void OnGainedOwnership()
         {
             base.OnGainedOwnership();
+            DiagnosticOwnership("OWNERSHIP_GAINED");
             if (networkMovement != null)
             {
                 networkMovement.RemoteMovementStateReceived -= HandleRemoteMovementState;
@@ -73,6 +76,7 @@ namespace TrollArena.Client.Player
         public override void OnLostOwnership()
         {
             base.OnLostOwnership();
+            DiagnosticOwnership("OWNERSHIP_LOST");
             snapshotBuffer.Clear();
             lastSnapshotReceiveTime = -1;
             if (networkMovement != null)

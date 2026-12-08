@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using TrollArena.Client.Audio;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
@@ -111,6 +111,51 @@ namespace TrollArena.Client.Player
         private NetworkPlayerPickupController networkPickup;
 
 
+        public bool ReconcileReconnectActions()
+        {
+            if (!IsSpawned || !IsOwner || animator == null || !animator.isInitialized) { DiagnosticAnimator("OwnerSpawnOrAnimatorUninitialized"); return false; }
+            CancelPickup(); CancelBombThrow(); OnPlaceFinished();
+            // Let existing clips finish naturally. No old action marker may survive into a new local action.
+            for (int layer = 0; layer < animator.layerCount; layer++)
+            {
+                if (HasReconnectActionMarker(animator.GetCurrentAnimatorClipInfo(layer))) { DiagnosticAnimator("CurrentClipActionMarker"); return false; }
+                if (animator.IsInTransition(layer) && HasReconnectActionMarker(animator.GetNextAnimatorClipInfo(layer))) { DiagnosticAnimator("NextClipActionMarker"); return false; }
+            }
+            return true;
+        }
+        private string diagnosticAnimatorReason;
+        private void DiagnosticAnimator(string reason)
+        {
+            string clips = "";
+            if (animator != null && animator.isInitialized)
+                for (int layer = 0; layer < animator.layerCount; layer++)
+                {
+                    clips += $" Layer={layer},CurrentHash={animator.GetCurrentAnimatorStateInfo(layer).fullPathHash},NextHash={animator.GetNextAnimatorStateInfo(layer).fullPathHash},Transition={animator.IsInTransition(layer)}";
+                    foreach (var info in animator.GetCurrentAnimatorClipInfo(layer)) clips += DiagnosticClip("Current", info);
+                    foreach (var info in animator.GetNextAnimatorClipInfo(layer)) clips += DiagnosticClip("Next", info);
+                }
+            string key = $"{TrollArena.Client.Network.ClientReconnectManager.DiagnosticExpectedCharacter}:{reason}:{clips}";
+            if (diagnosticAnimatorReason == key) return;
+            diagnosticAnimatorReason = key;
+            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("ANIMATOR_BLOCKED", $"CharacterObjectId={NetworkObjectId} | Reason={reason} | Initialized={animator?.isInitialized} | Enabled={animator?.enabled} | Active={animator?.gameObject.activeInHierarchy} | Culling={animator?.cullingMode} | {clips}");
+        }
+        private static string DiagnosticClip(string label, AnimatorClipInfo info)
+        {
+            if (info.clip == null) return "";
+            string markers = "";
+            foreach (var marker in info.clip.events)
+                if (marker.functionName == "OnPickup" || marker.functionName == "OnBombRelease" || marker.functionName == "OnPlaceItem") markers += marker.functionName + ",";
+            return $" {label}Clip={info.clip.name},Markers={markers}";
+        }
+        private static bool HasReconnectActionMarker(AnimatorClipInfo[] clips)
+        {
+            foreach (var info in clips)
+                if (info.clip != null)
+                    foreach (var marker in info.clip.events)
+                        if (marker.functionName == "OnPickup" || marker.functionName == "OnBombRelease" || marker.functionName == "OnPlaceItem")
+                            return true;
+            return false;
+        }
         public void SetSprinting(bool sprinting)
         {
             isSprinting = sprinting;
@@ -763,6 +808,7 @@ namespace TrollArena.Client.Player
 
         public void OnBombRelease()
         {
+            if (IsOwner && (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false)) return;
             if (GameplayAnimationBlocked) return;
             if (!isThrowingBomb || bombReleaseTriggered)
                 return;
@@ -791,6 +837,7 @@ namespace TrollArena.Client.Player
 
         public void OnPlaceItem()
         {
+            if (IsOwner && (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false)) return;
             if (GameplayAnimationBlocked) return;
             if (!isPlacingItem || placeItemTriggered) return;
 
@@ -819,6 +866,7 @@ namespace TrollArena.Client.Player
 
         public void OnPickup()
         {
+            if (IsOwner && (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false)) return;
             if (GameplayAnimationBlocked) return;
             if (!isPickingUp || pickupTriggered) return;
 
@@ -859,7 +907,7 @@ namespace TrollArena.Client.Player
 
         private void HandlePickupReached()
         {
-            if (!IsOwner || networkPickup == null)
+            if (!IsOwner || networkPickup == null || (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false))
                 return;
             Debug.Log("[PICKUP CLIENT] Sending CompletePickupRpc");
 

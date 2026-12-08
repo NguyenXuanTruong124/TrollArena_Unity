@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Common;
 
@@ -110,9 +111,10 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         private void HandleSendOtpClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager is not initialized.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -163,6 +165,7 @@ namespace TrollArena.Client.UI.ForgotPassword
 
         public void HandleBackToLoginClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (forgotPasswordPanel != null)
                 forgotPasswordPanel.SetActive(false);
 

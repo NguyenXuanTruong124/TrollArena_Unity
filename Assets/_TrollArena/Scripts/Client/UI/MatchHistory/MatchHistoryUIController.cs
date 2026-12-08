@@ -167,6 +167,7 @@ namespace TrollArena.Client.UI.MatchHistory
         {
             AudioManager.Instance?.PlayButtonClick();
 
+            if (!gameObject.activeSelf) gameObject.SetActive(true);
             if (matchHistoryPanel != null) matchHistoryPanel.SetActive(true);
             if (matchHistoryPanel != null && matchHistoryPanel.TryGetComponent<RectTransform>(out var panelRect))
                 panelRect.anchoredPosition = Vector2.zero;
@@ -179,6 +180,17 @@ namespace TrollArena.Client.UI.MatchHistory
         public void LoadHistoryPage(int page)
         {
             currentPage = Mathf.Max(1, page);
+
+            if (!gameObject.activeInHierarchy)
+            {
+                gameObject.SetActive(true);
+            }
+
+            if (!isActiveAndEnabled)
+            {
+                Debug.LogWarning("[MATCH-UI] Cannot load history while MatchHistoryUIController is inactive.");
+                return;
+            }
 
             StartCoroutine(ApiClient.FetchMatchHistory(
                 currentPage,

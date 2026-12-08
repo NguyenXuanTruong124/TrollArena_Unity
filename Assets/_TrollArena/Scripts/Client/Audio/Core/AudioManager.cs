@@ -179,6 +179,51 @@ namespace TrollArena.Client.Audio
                 PlayMusic(audioLibrary.resultMusic);
         }
 
+        public void PlayWinMusic()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.winMusic != null ? audioLibrary.winMusic : audioLibrary.resultMusic;
+            if (clip != null) PlayMusic(clip);
+        }
+
+        public void PlayLoseMusic()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.loseMusic != null ? audioLibrary.loseMusic : audioLibrary.resultMusic;
+            if (clip != null) PlayMusic(clip);
+        }
+
+        public void PlayFirework()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.fireworkSfx);
+        }
+
+        public void PlayCountdown()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.countdown);
+        }
+
+        public void PlayTimerTick()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.timerTick);
+        }
+
+        public void PlayShopPurchaseSuccess()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.shopPurchaseSuccess);
+        }
+
+        public void PlayEquipItem()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.equipItem != null ? audioLibrary.equipItem : audioLibrary.buttonClick;
+            if (clip != null) PlaySFX(clip);
+        }
+
         public void PlayButtonClick()
         {
             if (audioLibrary != null)

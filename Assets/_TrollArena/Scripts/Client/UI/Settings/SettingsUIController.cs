@@ -1,11 +1,12 @@
 using System;
+using TrollArena.Client.Audio;
+using TrollArena.Client.Chat;
+using TrollArena.Client.Scene;
+using TrollArena.Shared.Room;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using TrollArena.Client.Audio;
-using TrollArena.Client.Scene;
-using TrollArena.Shared.Room;
 
 namespace TrollArena.Client.UI.Settings
 {
@@ -65,7 +66,7 @@ namespace TrollArena.Client.UI.Settings
 
         private Vector3 bgmHandleBaseScale = Vector3.one;
         private Vector3 sfxHandleBaseScale = Vector3.one;
-
+        public bool IsSettingsShowing => settingPanel != null && settingPanel.activeSelf;
         private void Awake()
         {
             if (bgmHandle != null && bgmHandle.localScale != Vector3.zero)
@@ -123,6 +124,8 @@ namespace TrollArena.Client.UI.Settings
         private void Update()
         {
             // Khi bảng Setting đang mở, bấm ESC sẽ đóng bảng lại
+            if (ClientChatInputLock.IsInputBlocked) return;
+            if (settingPanel == null || !settingPanel.activeSelf) return;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 CloseSetting();
@@ -194,6 +197,7 @@ namespace TrollArena.Client.UI.Settings
 
         public void OpenSetting()
         {
+            if (ClientChatInputLock.IsInputBlocked) return;
             if (settingPanel != null)
             {
                 settingPanel.SetActive(true);
