@@ -51,6 +51,7 @@ namespace TrollArena.Client.UI.MatchHistory
         [SerializeField] private MatchApiClient matchApiClient;
 
         // Runtime states
+        private bool isInitialized;
         private int currentPage = 1;
         private int totalPages = 1;
         private const int itemsPerPage = 6;
@@ -70,22 +71,26 @@ namespace TrollArena.Client.UI.MatchHistory
                 return matchApiClient;
             }
         }
-
         private void Awake()
         {
-            if (Instance == null)
-            {
-                Instance = this;
-            }
-            else if (Instance != this)
+            EnsureInitialized();
+        }
+
+        private bool EnsureInitialized()
+        {
+            if (isInitialized) return true;
+
+            if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
-                return;
+                return false;
             }
+
+            Instance = this;
+            isInitialized = true;
 
             SetupButtons();
 
-            // Cấu hình VerticalLayoutGroup: Không kéo dãn khoảng cách khi trang không đủ 6 dòng, xếp từ trên xuống
             if (historyRowsContainer != null && historyRowsContainer.TryGetComponent<VerticalLayoutGroup>(out var vlg))
             {
                 vlg.childForceExpandHeight = false;
@@ -96,6 +101,7 @@ namespace TrollArena.Client.UI.MatchHistory
             if (historyRowsContainer != null)
             {
                 var existing = historyRowsContainer.GetComponentsInChildren<MatchHistoryRowUI>(true);
+
                 foreach (var r in existing)
                 {
                     if (r != null && !spawnedHistoryRows.Contains(r))
@@ -107,9 +113,11 @@ namespace TrollArena.Client.UI.MatchHistory
             }
 
             if (matchHistoryPanel == null) matchHistoryPanel = gameObject;
-            matchHistoryPanel.SetActive(false);
-        }
 
+            matchHistoryPanel.SetActive(false);
+
+            return true;
+        }
         private void Start()
         {
             UpdatePaginationVisuals();
@@ -159,23 +167,27 @@ namespace TrollArena.Client.UI.MatchHistory
                 }
             }
         }
-
-        /// <summary>
-        /// Mở bảng Lịch sử đấu (MATCH HISTORY) từ Menu hoặc Profile
-        /// </summary>
         public void OpenMatchHistory()
         {
+            if (!EnsureInitialized()) return;
+
             AudioManager.Instance?.PlayButtonClick();
 
-            if (matchHistoryPanel != null) matchHistoryPanel.SetActive(true);
-            if (matchHistoryPanel != null && matchHistoryPanel.TryGetComponent<RectTransform>(out var panelRect))
+            matchHistoryPanel.SetActive(true);
+
+            if (matchHistoryPanel.TryGetComponent<RectTransform>(out var panelRect))
+            {
                 panelRect.anchoredPosition = Vector2.zero;
-            if (detailsController != null) detailsController.Close();
+            }
+
+            if (detailsController != null)
+            {
+                detailsController.Close();
+            }
 
             currentPage = 1;
             LoadHistoryPage(currentPage);
         }
-
         public void LoadHistoryPage(int page)
         {
             currentPage = Mathf.Max(1, page);
@@ -412,6 +424,13 @@ namespace TrollArena.Client.UI.MatchHistory
             AudioManager.Instance?.PlayButtonClick();
             if (matchHistoryPanel != null) matchHistoryPanel.SetActive(false);
             if (detailsController != null) detailsController.Close();
+        }
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
         }
     }
 }

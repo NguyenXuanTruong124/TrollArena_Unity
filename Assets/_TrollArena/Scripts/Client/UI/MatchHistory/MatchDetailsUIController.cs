@@ -85,25 +85,29 @@ namespace TrollArena.Client.UI.MatchHistory
         public Sprite Rank2Sprite => rank2Sprite;
         public Sprite Rank3Sprite => rank3Sprite;
         public Sprite Rank4Sprite => rank4Sprite;
-
+        private bool isInitialized;
         private readonly List<MatchPlayerDetailRowUI> spawnedPlayerRows = new();
         private Action onBackCallback;
-
         private void Awake()
         {
-            if (Instance == null)
-            {
-                Instance = this;
-            }
-            else if (Instance != this)
+            EnsureInitialized();
+        }
+
+        private bool EnsureInitialized()
+        {
+            if (isInitialized) return true;
+
+            if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
-                return;
+                return false;
             }
+
+            Instance = this;
+            isInitialized = true;
 
             EnsureButtonsAndRaycasts();
 
-            // Cấu hình VerticalLayoutGroup: Không kéo dãn khoảng cách các dòng người chơi, xếp sát nhau từ trên xuống
             if (gridContainer != null && gridContainer.TryGetComponent<VerticalLayoutGroup>(out var vlg))
             {
                 vlg.childForceExpandHeight = false;
@@ -113,6 +117,7 @@ namespace TrollArena.Client.UI.MatchHistory
             if (gridContainer != null)
             {
                 var existing = gridContainer.GetComponentsInChildren<MatchPlayerDetailRowUI>(true);
+
                 foreach (var r in existing)
                 {
                     if (r != null && !spawnedPlayerRows.Contains(r))
@@ -123,10 +128,10 @@ namespace TrollArena.Client.UI.MatchHistory
                 }
             }
 
-            // Mặc định ẩn khi mới vào game
             gameObject.SetActive(false);
-        }
 
+            return true;
+        }
         private void EnsureButtonsAndRaycasts()
         {
             // 1. Tự động tìm Button_back nếu chưa gán trong Inspector
@@ -176,6 +181,7 @@ namespace TrollArena.Client.UI.MatchHistory
         /// </summary>
         public void Open(MatchRecordData match, Action onBack = null)
         {
+            if (!EnsureInitialized()) return;
             onBackCallback = onBack;
             gameObject.SetActive(true);
 
@@ -312,6 +318,15 @@ namespace TrollArena.Client.UI.MatchHistory
             if (normalized == "red" || normalized == "team_a") return 0;
             if (normalized == "blue" || normalized == "team_b") return 1;
             return 99;
+        }
+        private void OnDestroy()
+        {
+            if (Instance == this)
+            {
+                Instance = null;
+            }
+
+            onBackCallback = null;
         }
     }
 }
