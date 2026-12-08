@@ -56,6 +56,6 @@ MonoBehaviour:
   shieldImpact64: {fileID: 8300000, guid: 989af57d4f8fab440af8a6ef4f9cb72a, type: 3}
   playerScream: {fileID: 8300000, guid: 6f5bcbc51a047cd49b66b3e98d120463, type: 3}
   footstepWalk:
-  - {fileID: 8300000, guid: 9c6a8cdefe1c886499349f8f6fa97bcf, type: 3}
+  - {fileID: 8300000, guid: c0712ccba63e62c468d433d50d7b2f86, type: 3}
   footstepRun:
-  - {fileID: 8300000, guid: 8ea51e87ded8322499408a69c9c50f6b, type: 3}
+  - {fileID: 8300000, guid: 32cc52a53ee567d46a486a880c32d769, type: 3}

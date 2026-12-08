@@ -1,3 +1,5 @@
+using TrollArena.Client.Chat;
+using TrollArena.Client.Network;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -23,7 +25,7 @@ namespace TrollArena.Client.Player
 
         private bool jumpBuffered;
         private bool sprintHeld;
-        public bool IsSprintHeld => sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed());
+        public bool IsSprintHeld => !ClientChatInputLock.IsInputBlocked && (sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed()));
 
         [SerializeField]
         private ClientPlayerMovementPrediction movementPrediction;
@@ -116,12 +118,14 @@ namespace TrollArena.Client.Player
         private void HandleJumpPerformed(
             UnityEngine.InputSystem.InputAction.CallbackContext context)
         {
+            if (ClientChatInputLock.IsInputBlocked) return;
             jumpBuffered = true;
         }
 
         private void HandleSprintPerformed(
             UnityEngine.InputSystem.InputAction.CallbackContext context)
         {
+            if (ClientChatInputLock.IsInputBlocked) return;
             sprintHeld = true;
         }
 
@@ -134,7 +138,11 @@ namespace TrollArena.Client.Player
         private void Update()
         {
             if (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended == true)
-            { movementAccumulator = 0f; jumpBuffered = sprintHeld = false; return; }
+            { 
+                movementAccumulator = 0f; 
+                jumpBuffered = sprintHeld = false; 
+                return; 
+            }
             if (!IsOwner || !IsSpawned) return;
 
             if (NetworkManager.Singleton == null) return;
@@ -154,14 +162,19 @@ namespace TrollArena.Client.Player
                 jumpBuffered = false;
                 return;
             }
-
-            Vector2 movementInput = ReadMovementInput();
-            if (TrollArena.Client.Network.ClientReconnectManager.Instance?.State == TrollArena.Client.Network.ClientReconnectState.ConnectedAndRestored &&
-                diagnosticLocalInputOperation != TrollArena.Client.Network.ClientReconnectManager.DiagnosticOperationIdentity)
+            bool chatInputBlocked = ClientChatInputLock.IsInputBlocked;
+            if (chatInputBlocked)
             {
-                diagnosticLocalInputOperation = TrollArena.Client.Network.ClientReconnectManager.DiagnosticOperationIdentity;
+                jumpBuffered = false;
+                sprintHeld = false;
+            }
+            Vector2 movementInput = ReadMovementInput();
+            if (ClientReconnectManager.Instance?.State == ClientReconnectState.ConnectedAndRestored &&
+                diagnosticLocalInputOperation != ClientReconnectManager.DiagnosticOperationIdentity)
+            {
+                diagnosticLocalInputOperation = ClientReconnectManager.DiagnosticOperationIdentity;
                 DiagnosticInputState("FIRST_LOCAL_MOVEMENT_INPUT");
-                TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("LOCAL_MOVEMENT_SAMPLE", $"Input={movementInput} | Jump={jumpBuffered} | Sprint={sprintHeld}");
+                ClientReconnectManager.DiagnosticEvent("LOCAL_MOVEMENT_SAMPLE", $"Input={movementInput} | Jump={jumpBuffered} | Sprint={sprintHeld}");
             }
 
             movementAccumulator += Time.unscaledDeltaTime;
@@ -171,7 +184,7 @@ namespace TrollArena.Client.Player
                 movementAccumulator -= MovementConstants.TickDeltaTime;
                 bool jumpPressed = jumpBuffered;
                 jumpBuffered = false;
-                bool sprintPressed = sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed());
+                bool sprintPressed = !chatInputBlocked && IsSprintHeld;
                 SimulateMovementTick(movementInput, jumpPressed, sprintPressed);
             }
         }
@@ -230,6 +243,12 @@ namespace TrollArena.Client.Player
             bool jumpPressed,
             bool sprintPressed)
         {
+            if (ClientChatInputLock.IsInputBlocked)
+            {
+                movementInput = Vector2.zero;
+                jumpPressed = false;
+                sprintPressed = false;
+            }
             nextInputSequence++;
 
             MovementInputCommand command =
