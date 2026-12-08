@@ -174,19 +174,6 @@ namespace TrollArena.Client.Network
             diagnosticResponseKey = null;
 
             Debug.Log("[RECONNECT-AUTO] Previous restore state reset");
-
-            //SetState(ClientReconnectState.Disconnected);
-
-            //if (!AutomaticReconnectEnabled)
-            //{
-            //    Fail("SynchronizationUnavailable");
-            //    return;
-            //}
-
-            //localBudgetEnd = Time.realtimeSinceStartup + 60f;
-
-            //retryActive = true;
-            //retry = StartCoroutine(RetryLoop(++operation));
             CurrentAttempt = 0;
             nextRetryAt = 0f;
             retryNowRequested = false;
@@ -544,19 +531,6 @@ namespace TrollArena.Client.Network
                         $"Attempt={attempt} | " +
                         $"FailuresRemaining={debugFailedAttempts}"
                     );
-
-                    //SetState(ClientReconnectState.WaitingToRetry);
-
-                    //float debugRetryAt = Time.realtimeSinceStartup + 3f;
-
-                    //while (operation == token &&
-                    //       Time.realtimeSinceStartup < debugRetryAt &&
-                    //       Time.realtimeSinceStartup < localBudgetEnd)
-                    //{
-                    //    yield return null;
-                    //}
-
-                    //continue;
                     yield return WaitBeforeRetry(token);
                     continue;
                 }
@@ -578,26 +552,13 @@ namespace TrollArena.Client.Network
 
                 if (!credentialReady)
                 {
-                    //SetState(ClientReconnectState.WaitingToRetry);
-
-                    //float retryAt = Time.realtimeSinceStartup + 3f;
-
-                    //while (operation == token &&
-                    //       Time.realtimeSinceStartup < retryAt &&
-                    //       Time.realtimeSinceStartup < localBudgetEnd)
-                    //{
-                    //    yield return null;
-                    //}
-
-                    //continue;
                     yield return WaitBeforeRetry(token);
                     continue;
                 }
 
                 ManagedRoomInfo endpoint = null;
 
-                var api = bootstrap.GetComponent<ServerManagerApi>()
-                    ?? FindFirstObjectByType<ServerManagerApi>();
+                var api = bootstrap.GetComponent<ServerManagerApi>() ?? FindFirstObjectByType<ServerManagerApi>();
 
                 if (api == null)
                 {
@@ -817,8 +778,6 @@ namespace TrollArena.Client.Network
                 }
 
                 network.Shutdown();
-
-                //SetState(ClientReconnectState.WaitingToRetry);
                 yield return WaitBeforeRetry(token);
                 Debug.Log("[RECONNECT-AUTO] RetryingIn3Seconds");
 

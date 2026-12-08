@@ -1,4 +1,5 @@
-﻿using TrollArena.Shared.Item;
+﻿using TrollArena.Client.Chat;
+using TrollArena.Shared.Item;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -44,6 +45,7 @@ namespace TrollArena.Client.Item
         {
             if (!IsOwner || !IsSpawned || InputBlocked || !ownerBound)
                 return;
+            if (ClientChatInputLock.IsInputBlocked) return;
             if (playerState != null &&playerState.IsStunned.Value)
             {
                 return;

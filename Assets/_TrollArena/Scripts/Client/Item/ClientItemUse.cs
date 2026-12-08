@@ -1,4 +1,5 @@
-﻿using TrollArena.Client.Combat;
+﻿using TrollArena.Client.Chat;
+using TrollArena.Client.Combat;
 using TrollArena.Client.Player;
 using TrollArena.Shared.Item;
 using TrollArena.Shared.Player;
@@ -102,6 +103,15 @@ namespace TrollArena.Client.Item
         {
             if (!IsOwner || !IsSpawned || InputBlocked || !ownerBound)
                 return;
+            if (ClientChatInputLock.IsInputBlocked)
+            {
+                if (isCookingBomb && itemUse != null)
+                {
+                    CancelBombCook();
+                }
+
+                return;
+            }
 
             if (playerState != null && (!playerState.IsAlive.Value || playerState.IsStunned.Value))
             {
@@ -128,7 +138,6 @@ namespace TrollArena.Client.Item
                 return;
             }
 
-            // Các item khác vẫn cần hướng ngắm.
             if (aimController == null) return;
             Vector3 aimPoint = aimController.GetAimPoint();
             if (isWaitingPlaceItem || isWaitingBombRelease)

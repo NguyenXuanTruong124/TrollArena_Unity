@@ -1,3 +1,4 @@
+using TrollArena.Client.Chat;
 using TrollArena.Shared.Item;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
@@ -55,6 +56,16 @@ namespace TrollArena.Client.Item
         {
             if (!IsOwner || !IsSpawned || InputBlocked || !ownerBound)
                 return;
+            if (ClientChatInputLock.IsInputBlocked)
+            {
+                if (nearbyItem != null)
+                {
+                    nearbyItem = null;
+                    PickupPromptUI.Instance?.Hide(this);
+                }
+
+                return;
+            }
             UpdateNearbyItem();
             if (!inputActions.Player.Interact
                     .WasPressedThisFrame())
