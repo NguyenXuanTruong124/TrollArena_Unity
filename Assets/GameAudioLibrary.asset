@@ -25,7 +25,7 @@ MonoBehaviour:
   shopPurchaseSuccess: {fileID: 8300000, guid: f7fabe46244511c4e8737c1d972126cf, type: 3}
   equipItem: {fileID: 8300000, guid: ab250b5f17bf2bc489bb1010bdb30ea5, type: 3}
   playerReady: {fileID: 8300000, guid: c3e109ac9deb7c84fa113afc8c6eb8ff, type: 3}
-  countdown: {fileID: 8300000, guid: 2a7ef8494adf9954995e9c2ce0ff06bf, type: 3}
+  countdown: {fileID: 8300000, guid: a1a82418944c0c04f80d5f4c6643ea9b, type: 3}
   matchStart: {fileID: 0}
   timerTick: {fileID: 8300000, guid: 34d27aa191a371043b7981088e4ccc84, type: 3}
   fireworkSfx: {fileID: 8300000, guid: 05fcf9a10b20c5a428a8b71d7205dcde, type: 3}

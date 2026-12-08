@@ -3347,18 +3347,18 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 396598850}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0.05440193, y: 0.075715706, z: 0.004201779, w: 0.99563545}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 223607343}
-  m_Father: {fileID: 996209015}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0.00036621094, y: -0.00018310547}
+  m_SizeDelta: {x: 3840.0002, y: 2160}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &396598852
 MonoBehaviour:
@@ -3373,7 +3373,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 0.392}
+  m_Color: {r: 1, g: 1, b: 1, a: 0}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3410,9 +3410,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 92b25fd9f43680b48a783bb650488320, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.GameplayCountdownUI
-  countdownText: {fileID: 223607344}
-  playerPanel: {fileID: 0}
-  gameplayMapController: {fileID: 0}
+  countdownText: {fileID: 1113654966}
+  playerPanel: {fileID: 849154027}
+  gameplayMapController: {fileID: 1493800247}
 --- !u!43 &400949557
 Mesh:
   m_ObjectHideFlags: 0
@@ -5418,6 +5418,7 @@ RectTransform:
   - {fileID: 797982128}
   - {fileID: 1274611311}
   - {fileID: 849154028}
+  - {fileID: 1077914642}
   m_Father: {fileID: 404394819}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -10031,7 +10032,6 @@ RectTransform:
   - {fileID: 668978592}
   - {fileID: 486350903}
   - {fileID: 358656461}
-  - {fileID: 1077914642}
   - {fileID: 1446825344}
   - {fileID: 519474836}
   - {fileID: 847349928}
@@ -10140,6 +10140,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchTimerUI
   matchTimerText: {fileID: 1113654966}
+  countdownUI: {fileID: 396598854}
 --- !u!4 &857248860
 Transform:
   m_ObjectHideFlags: 0
@@ -11428,7 +11429,7 @@ Canvas:
   m_Enabled: 1
   serializedVersion: 3
   m_RenderMode: 1
-  m_Camera: {fileID: 0}
+  m_Camera: {fileID: 7103789471412991299}
   m_PlaneDistance: 100
   m_PixelPerfect: 0
   m_ReceivesEvents: 1
@@ -11453,7 +11454,6 @@ RectTransform:
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 396598851}
   - {fileID: 1045922381}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -11800,6 +11800,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.UI.MatchTimerUI
   matchTimerText: {fileID: 890056387}
+  countdownUI: {fileID: 0}
 --- !u!1 &1077914641
 GameObject:
   m_ObjectHideFlags: 0
@@ -11826,16 +11827,16 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1077914641}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0.0000418115}
+  m_LocalPosition: {x: 0, y: 0, z: -0.000027874336}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1113654965}
-  m_Father: {fileID: 849154028}
+  m_Father: {fileID: 528340615}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -0.000041007996, y: 440.0001}
+  m_AnchoredPosition: {x: 0, y: -50}
   m_SizeDelta: {x: 500, y: 172}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1077914643
@@ -25836,6 +25837,7 @@ MonoBehaviour:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 396598851}
   - {fileID: 996209015}
   - {fileID: 404394819}
   - {fileID: 72368530}
