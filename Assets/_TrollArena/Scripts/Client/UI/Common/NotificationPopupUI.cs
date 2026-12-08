@@ -1,4 +1,5 @@
 using System.Collections;
+using TrollArena.Client.Audio;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -262,6 +263,16 @@ namespace TrollArena.Client.UI.Common
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
 
+            // Phát âm thanh thông báo: màu đỏ -> ErrorSound, màu xanh / thường -> SuccessSound
+            if (resolvedColor == errorTextColor)
+            {
+                AudioManager.Instance?.PlayErrorSound();
+            }
+            else
+            {
+                AudioManager.Instance?.PlaySuccessSound();
+            }
+
             if (activeAnimationCoroutine != null)
             {
                 StopCoroutine(activeAnimationCoroutine);
@@ -367,6 +378,7 @@ namespace TrollArena.Client.UI.Common
 
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
+            AudioManager.Instance?.PlayErrorSound();
 
             if (canvasGroup != null)
             {

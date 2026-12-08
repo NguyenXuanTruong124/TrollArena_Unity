@@ -760,7 +760,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleOpenCreateRoomClicked()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
             selectedMode = GameMode.FFA;
             UpdateGameModeVisual();
             mainPanel.SetActive(false);
@@ -769,7 +769,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleOpenShopClicked()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
             if (shopPanel != null)
             {
                 shopPanel.SetActive(true);
@@ -778,7 +778,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleOpenInventoryClicked()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
             if (inventoryPanel != null)
             {
                 inventoryPanel.SetActive(true);
@@ -787,7 +787,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleBackToMainCanvasClicked()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             ClearRoomCodeDisplay();
             createRoomPanel.SetActive(false);
             joinRoomPanel.SetActive(false);
@@ -797,7 +797,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleOpenJoinRoomClicked()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
             ClearRoomCodeDisplay();
             mainPanel.SetActive(false);
             joinRoomPanel.SetActive(true);

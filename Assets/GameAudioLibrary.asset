@@ -13,15 +13,17 @@ MonoBehaviour:
   m_Name: GameAudioLibrary
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Audio.AudioLibrary
   menuMusic: {fileID: 8300000, guid: 8f34923935dbea3459604f221b52f7e9, type: 3}
-  lobbyMusic: {fileID: 8300000, guid: 8f34923935dbea3459604f221b52f7e9, type: 3}
+  lobbyMusic: {fileID: 8300000, guid: 2c0511aead5f809408ba2017c180ff66, type: 3}
   gameplayMusic: {fileID: 8300000, guid: b0056f963891e5747acbc7c080e8f799, type: 3}
   resultMusic: {fileID: 8300000, guid: 63d0f241b923efd4282adbcd3929a84b, type: 3}
   winMusic: {fileID: 8300000, guid: 63d0f241b923efd4282adbcd3929a84b, type: 3}
   loseMusic: {fileID: 8300000, guid: a5a263702454da54b8ef572422e1560d, type: 3}
   buttonHover: {fileID: 0}
   buttonClick: {fileID: 8300000, guid: a3be07e316b5a17488f98617d5591eaa, type: 3}
-  panelOpen: {fileID: 0}
-  panelClose: {fileID: 0}
+  panelOpen: {fileID: 8300000, guid: 27830d568420408498bc8421fa5b41a9, type: 3}
+  panelClose: {fileID: 8300000, guid: 861ffad23736bd04abc9d19ba9fb23a9, type: 3}
+  errorSound: {fileID: 8300000, guid: 6ec2f2bccca91ba459a88e160b095e18, type: 3}
+  successSound: {fileID: 8300000, guid: d0bb4359057d73e43835b14d7f746ad7, type: 3}
   shopPurchaseSuccess: {fileID: 8300000, guid: f7fabe46244511c4e8737c1d972126cf, type: 3}
   equipItem: {fileID: 8300000, guid: ab250b5f17bf2bc489bb1010bdb30ea5, type: 3}
   playerReady: {fileID: 8300000, guid: c3e109ac9deb7c84fa113afc8c6eb8ff, type: 3}

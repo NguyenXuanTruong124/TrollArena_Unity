@@ -592,7 +592,7 @@ namespace TrollArena.Client.UI.Inventory
 
         public void CloseInventory()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             gameObject.SetActive(false);
         }
     }

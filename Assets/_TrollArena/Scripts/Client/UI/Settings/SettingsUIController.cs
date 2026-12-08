@@ -1,4 +1,5 @@
 using System;
+using TMPro;
 using TrollArena.Client.Audio;
 using TrollArena.Client.Chat;
 using TrollArena.Client.Scene;
@@ -63,6 +64,11 @@ namespace TrollArena.Client.UI.Settings
 
         [Tooltip("Kéo InGameUI (có chứa GameCursorController) vào đây (ở Scene Menu để trống)")]
         [SerializeField] private GameCursorController cursorController;
+
+        [Tooltip("Text hiển thị mã phòng hiện tại trong trận (tự tìm Room_Code nếu để trống)")]
+        [SerializeField] private TMP_Text roomCodeText;
+
+        private bool roomCodeStyled;
 
         private Vector3 bgmHandleBaseScale = Vector3.one;
         private Vector3 sfxHandleBaseScale = Vector3.one;
@@ -198,6 +204,7 @@ namespace TrollArena.Client.UI.Settings
         public void OpenSetting()
         {
             if (ClientChatInputLock.IsInputBlocked) return;
+            AudioManager.Instance?.PlayPanelOpen();
             if (settingPanel != null)
             {
                 settingPanel.SetActive(true);
@@ -214,6 +221,7 @@ namespace TrollArena.Client.UI.Settings
 
         public void CloseSetting()
         {
+            AudioManager.Instance?.PlayPanelClose();
             ResetHandleScales();
 
             if (settingPanel != null)
@@ -313,7 +321,18 @@ namespace TrollArena.Client.UI.Settings
 
             Rect rect = referenceRect.rect;
             float maxPadding = Mathf.Max(0f, rect.width * 0.5f);
-            float padding = Mathf.Clamp(handleHorizontalPadding, 0f, maxPadding);
+
+            // Tự động tính bán kính nút tròn trong hệ tọa độ của thanh trượt để nút không nhô ra ngoài ở mốc 0% và 100%
+            float autoHalfHandleWidth = 0f;
+            float refScaleX = Mathf.Abs(referenceRect.lossyScale.x);
+            if (refScaleX > 0.0001f)
+            {
+                float handleWorldWidth = handle.rect.width * Mathf.Abs(handle.lossyScale.x);
+                autoHalfHandleWidth = (handleWorldWidth / refScaleX) * 0.32f;
+            }
+
+            float effectivePadding = handleHorizontalPadding > 0f ? handleHorizontalPadding : autoHalfHandleWidth;
+            float padding = Mathf.Clamp(effectivePadding, 0f, maxPadding);
 
             float localX = Mathf.Lerp(rect.xMin + padding, rect.xMax - padding, Mathf.Clamp01(normalizedValue));
             Vector3 worldPos = referenceRect.TransformPoint(new Vector3(localX, rect.center.y, 0f));
@@ -358,6 +377,72 @@ namespace TrollArena.Client.UI.Settings
                 sfxBarFill.fillAmount = sfxVol;
             }
             UpdateHandlePosition(sfxHandle, sfxBarFill, sfxTouchArea, sfxVol);
+
+            UpdateRoomCodeVisual();
+        }
+
+        private void ResolveAndStyleRoomCodeText()
+        {
+            if (roomCodeText == null)
+            {
+                Transform root = settingPanel != null ? settingPanel.transform : transform;
+                Transform found = root.Find("Table/Room_Code") ?? root.Find("Room_Code");
+                if (found != null)
+                {
+                    roomCodeText = found.GetComponent<TMP_Text>();
+                }
+            }
+
+            if (roomCodeText == null || roomCodeStyled)
+                return;
+
+            // Tự động đồng bộ font theo các chữ BGM / SFX / Title trong bảng Settings
+            Transform searchRoot = settingPanel != null ? settingPanel.transform : transform;
+            foreach (var candidate in searchRoot.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (candidate == null || candidate == roomCodeText || candidate.font == null)
+                    continue;
+
+                if (!candidate.font.name.Contains("LiberationSans"))
+                {
+                    roomCodeText.font = candidate.font;
+                    break;
+                }
+            }
+
+            roomCodeText.fontStyle = FontStyles.Bold;
+            roomCodeText.alignment = TextAlignmentOptions.Center;
+            roomCodeText.textWrappingMode = TextWrappingModes.NoWrap;
+            roomCodeText.overflowMode = TextOverflowModes.Overflow;
+            roomCodeText.enableAutoSizing = true;
+            roomCodeText.fontSizeMin = 22f;
+            roomCodeText.fontSizeMax = 34f;
+            roomCodeText.color = Color.white;
+            roomCodeStyled = true;
+        }
+
+        private void UpdateRoomCodeVisual()
+        {
+            ResolveAndStyleRoomCodeText();
+            if (roomCodeText == null)
+                return;
+
+            if (!isInGame)
+            {
+                roomCodeText.gameObject.SetActive(false);
+                return;
+            }
+
+            string roomId = RoomClientController.Instance?.CurrentRoomState?.RoomId;
+            if (!string.IsNullOrWhiteSpace(roomId))
+            {
+                roomCodeText.gameObject.SetActive(true);
+                roomCodeText.text = $"ROOM CODE: <color=#FFD476>{roomId.Trim().ToUpperInvariant()}</color>";
+            }
+            else
+            {
+                roomCodeText.gameObject.SetActive(false);
+            }
         }
 
         private void HandleLeaveMatch()

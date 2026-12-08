@@ -322,7 +322,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleChangeAvatarClicked()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
             if (changeAvatarPanelUI == null && changeAvatarPanel != null)
             {
                 changeAvatarPanelUI = changeAvatarPanel.GetComponent<ChangeAvatarPanelUI>();
@@ -445,7 +445,7 @@ namespace TrollArena.Client.UI.Profile
 
         public void ClosePanel()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             if (changeAvatarPanelUI != null) changeAvatarPanelUI.Close();
             else if (changeAvatarPanel != null) changeAvatarPanel.SetActive(false);
             gameObject.SetActive(false);

@@ -180,6 +180,7 @@ namespace TrollArena.Client.UI.MatchHistory
         /// </summary>
         public void Open(MatchRecordData match, Action onBack = null)
         {
+            AudioManager.Instance?.PlayPanelOpen();
             isOpening = true;
             onBackCallback = onBack;
             gameObject.SetActive(true);
@@ -284,7 +285,7 @@ namespace TrollArena.Client.UI.MatchHistory
 
         private void HandleBackClicked()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             gameObject.SetActive(false);
 
             if (onBackCallback != null)
@@ -307,7 +308,10 @@ namespace TrollArena.Client.UI.MatchHistory
 
         public void Close()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            if (gameObject.activeSelf)
+            {
+                AudioManager.Instance?.PlayPanelClose();
+            }
             gameObject.SetActive(false);
         }
 

@@ -21,6 +21,8 @@ namespace TrollArena.Client.Audio
         public AudioClip buttonClick;
         public AudioClip panelOpen;
         public AudioClip panelClose;
+        public AudioClip errorSound;
+        public AudioClip successSound;
         public AudioClip shopPurchaseSuccess;
         public AudioClip equipItem;
 
