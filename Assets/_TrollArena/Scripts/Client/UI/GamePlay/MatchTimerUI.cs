@@ -1,4 +1,5 @@
 using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Network;
 using TrollArena.Shared.Network;
 using TrollArena.Shared.Room;
@@ -9,77 +10,97 @@ namespace TrollArena.Client.UI
     public class MatchTimerUI : MonoBehaviour
     {
         [SerializeField] private TextMeshProUGUI matchTimerText;
+        [SerializeField] private GameplayCountdownUI countdownUI;
+
         private RoomClientController roomClientController;
         private NetworkTimeProvider networkTimeProvider;
+
         private double matchEndTime;
         private bool hasMatchEndTime;
+        private int lastTickSecond = -1;
 
         private void OnEnable()
         {
-            Debug.Log($"[MATCH TIMER] ENABLE | Object={gameObject.name}");
-            if (RoomClientController.Instance == null) return;
-            roomClientController = RoomClientController.Instance;
-            if(NetworkTimeProvider.Instance == null) return;
-            networkTimeProvider = NetworkTimeProvider.Instance;
-            roomClientController.RoomStateChanged += HandleRoomStateChanged;
-            if(!roomClientController.TryGetMatchEndTime(out double matchEndTime))
+            lastTickSecond = -1;
+            hasMatchEndTime = false;
+            matchEndTime = 0;
+
+            BindDependencies();
+        }
+
+        private void BindDependencies()
+        {
+            if (roomClientController != RoomClientController.Instance)
             {
-                return;
+                if (roomClientController != null)
+                {
+                    roomClientController.RoomStateChanged -= HandleRoomStateChanged;
+                }
+
+                roomClientController = RoomClientController.Instance;
+
+                if (roomClientController != null)
+                {
+                    roomClientController.RoomStateChanged += HandleRoomStateChanged;
+                }
+
+                hasMatchEndTime = false;
+                matchEndTime = 0;
             }
-            this.matchEndTime = matchEndTime;
-            hasMatchEndTime = true;
-            if (matchTimerText != null && matchTimerText.gameObject != null)
+
+            networkTimeProvider = NetworkTimeProvider.Instance;
+
+            if (roomClientController == null) return;
+
+            if (roomClientController.TryGetMatchEndTime(out double endTime))
             {
-                matchTimerText.gameObject.SetActive(true);
+                matchEndTime = endTime;
+                hasMatchEndTime = true;
             }
         }
 
         private void OnDisable()
         {
-            Debug.Log($"[MATCH TIMER] DISABLE | Object={gameObject.name}");
+            lastTickSecond = -1;
+            hasMatchEndTime = false;
+
             if (roomClientController != null)
             {
                 roomClientController.RoomStateChanged -= HandleRoomStateChanged;
             }
-            if (matchTimerText != null && matchTimerText.gameObject != null)
-            {
-                matchTimerText.gameObject.SetActive(false);
-            }
-        }
 
-        private void OnDestroy()
-        {
-            Debug.Log($"[MATCH TIMER] DESTROY | Object={gameObject.name}");
+            roomClientController = null;
+            networkTimeProvider = null;
         }
 
         private void HandleRoomStateChanged(RoomStateSnapshot roomStateSnapshot)
         {
-            if (roomStateSnapshot.MatchEndTime > 0)
-            {
-                matchEndTime = roomStateSnapshot.MatchEndTime;
-                hasMatchEndTime = true;
-            }
+            matchEndTime = roomStateSnapshot != null ? roomStateSnapshot.MatchEndTime : 0;
+            hasMatchEndTime = matchEndTime > 0;
         }
 
         private void Update()
         {
-            if (!hasMatchEndTime)
-            {
-                return;
-            }
+            if (countdownUI == null || !countdownUI.CanShowMatchTimer) return;
 
-            if (networkTimeProvider == null)
-            {
-                return;
-            }
+            BindDependencies();
 
-            if (!networkTimeProvider.TryGetCurrentServerTime(
-                out double currentServerTime))
-            {
-                return;
-            }
+            if (!hasMatchEndTime || networkTimeProvider == null) return;
+            if (roomClientController == null) return;
+
+            RoomStateSnapshot room = roomClientController.CurrentRoomState;
+
+            if (room == null) return;
+            if (room.RoomState != RoomState.IN_MATCH && room.RoomState != RoomState.ENDED) return;
+
+            if (!networkTimeProvider.TryGetCurrentServerTime(out double currentServerTime)) return;
 
             double remainingTime = matchEndTime - currentServerTime;
+
+            if (matchTimerText != null && !matchTimerText.gameObject.activeSelf)
+            {
+                matchTimerText.gameObject.SetActive(true);
+            }
 
             if (remainingTime > 0)
             {
@@ -90,6 +111,12 @@ namespace TrollArena.Client.UI
                 if (matchTimerText != null)
                 {
                     matchTimerText.text = $"{minutes:00}:{secondsLeft:00}";
+                }
+
+                if (seconds <= 10 && seconds != lastTickSecond)
+                {
+                    lastTickSecond = seconds;
+                    AudioManager.Instance?.PlayTimerTick();
                 }
             }
             else

@@ -31,6 +31,10 @@ namespace TrollArena.Client.UI.MatchHistory
         [Tooltip("Text thời lượng trận đấu (MM:SS)")]
         [SerializeField] private TextMeshProUGUI durationText;
 
+        [Tooltip("Tên map từ dữ liệu trận đấu; trận cũ thiếu dữ liệu hiển thị dấu gạch ngang")]
+        [SerializeField] private TextMeshProUGUI mapText;
+        [SerializeField] private TextMeshProUGUI rankText;
+
         [Tooltip("Nút click vào dòng để xem chi tiết trận")]
         [SerializeField] private Button rowButton;
 
@@ -183,6 +187,12 @@ namespace TrollArena.Client.UI.MatchHistory
 
             // 6. Thời lượng trận
             if (durationText != null) durationText.text = matchData.FormattedDuration;
+            if (mapText != null) mapText.text = matchData.MapDisplayName;
+            if (rankText != null)
+            {
+                rankText.text = "#" + matchData.MyRank;
+                if (rankImage != null) rankImage.enabled = false;
+            }
         }
 
         private void HandleClick()

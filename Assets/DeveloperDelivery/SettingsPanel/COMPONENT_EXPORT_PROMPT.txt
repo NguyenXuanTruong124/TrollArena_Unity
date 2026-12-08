@@ -1,0 +1,16 @@
+Use Settings-Approved-Concept.png as the visual reference. Recreate its compact Settings panel as ten separate production-ready UI assets for Unity. Preserve the warm wood, restrained gold border, soft bevels, rounded shapes, subtle snow and small holly accents. Match lighting and border thickness across components.
+
+Export each component as a separate PNG with a truly transparent background and symmetrical padding. Do not combine the assets into a sprite sheet. Do not clip any component.
+
+1. Settings_Panel.png: empty rounded wooden panel body and thin golden border, subtle snow at the top corners. No title tab, close button, text, icons, sliders or action button. Canvas 1200x600.
+2. Settings_TitleFrame.png: compact wooden title plaque, golden trim and small holly decorations. Blank center; no SETTINGS text. Canvas 560x140.
+3. Settings_Close.png: round red close button, gold rim, centered ivory X symbol. Canvas 128x128.
+4. Settings_Icon_BGM.png: ivory musical note, no background or text. Canvas 96x96.
+5. Settings_Icon_SFX.png: ivory speaker with sound waves, same apparent size and visual weight as the music icon. No background or text. Canvas 96x96.
+6. Settings_Slider_Track.png: empty dark wooden channel, thin gold outline, rounded ends. No fill or handle. Canvas 600x64.
+7. Settings_Slider_Fill.png: full-width golden slider fill with gentle shading, same alignment and canvas as the track. No handle or track background. Canvas 600x64.
+8. Settings_Slider_Handle.png: centered circular cream-and-gold knob. No track or fill. Canvas 96x96.
+9. Settings_LeaveMatch_Background.png: compact rounded red button with gold rim and small snowy accents. No text or exit icon. Canvas 600x140.
+10. Settings_Icon_Exit.png: ivory exit-door-and-arrow icon, no background or text. Canvas 96x96.
+
+Do not bake words into the images. Unity will render SETTINGS, BGM, SFX and LEAVE MATCH separately using Baloo 2 ExtraBold through TextMeshPro. Reuse the identical slider assets for BGM and SFX. Keep ornamentation light and legibility high. Exclude the game world, character, HUD, scoreboard and inventory. No watermarks, asset names, dimension labels or annotations inside the images.

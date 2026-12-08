@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using TrollArena.Client.Audio;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -26,7 +27,26 @@ namespace TrollArena.Client.Player
         [SerializeField] private float walkThreshold = 0.5f;
         [SerializeField] private float runSpeedThreshold = 6f;
         [SerializeField] private float speedSmoothTime = 0.1f;
+        [Header("Magnet VFX")]
+        [SerializeField] private GameObject magnetActiveVfx;
+        [Header("Footstep Audio")]
 
+        [SerializeField, Range(0f, 1f)]
+        private float footstepVolume = 0.35f;
+
+        [SerializeField] private float walkFootstepInterval = 0.45f;
+        [SerializeField] private float runFootstepInterval = 0.25f;
+        [SerializeField] private float footstepMinSpeed = 0.15f;
+        [SerializeField] private float footstepTeleportDistance = 8f;
+        [SerializeField] private float footstepMaxRemoteSpeed = 25f;
+
+        private CharacterController characterController;
+        private float nextFootstepTime;
+        private float footstepSuppressedUntil;
+
+        private float lastFootstepSnapshotTime =
+            float.NegativeInfinity;
+        private ParticleSystem[] magnetParticles;
         private float remoteHorizontalSpeed;
         private float remoteVerticalVelocity;
 
@@ -91,6 +111,51 @@ namespace TrollArena.Client.Player
         private NetworkPlayerPickupController networkPickup;
 
 
+        public bool ReconcileReconnectActions()
+        {
+            if (!IsSpawned || !IsOwner || animator == null || !animator.isInitialized) { DiagnosticAnimator("OwnerSpawnOrAnimatorUninitialized"); return false; }
+            CancelPickup(); CancelBombThrow(); OnPlaceFinished();
+            // Let existing clips finish naturally. No old action marker may survive into a new local action.
+            for (int layer = 0; layer < animator.layerCount; layer++)
+            {
+                if (HasReconnectActionMarker(animator.GetCurrentAnimatorClipInfo(layer))) { DiagnosticAnimator("CurrentClipActionMarker"); return false; }
+                if (animator.IsInTransition(layer) && HasReconnectActionMarker(animator.GetNextAnimatorClipInfo(layer))) { DiagnosticAnimator("NextClipActionMarker"); return false; }
+            }
+            return true;
+        }
+        private string diagnosticAnimatorReason;
+        private void DiagnosticAnimator(string reason)
+        {
+            string clips = "";
+            if (animator != null && animator.isInitialized)
+                for (int layer = 0; layer < animator.layerCount; layer++)
+                {
+                    clips += $" Layer={layer},CurrentHash={animator.GetCurrentAnimatorStateInfo(layer).fullPathHash},NextHash={animator.GetNextAnimatorStateInfo(layer).fullPathHash},Transition={animator.IsInTransition(layer)}";
+                    foreach (var info in animator.GetCurrentAnimatorClipInfo(layer)) clips += DiagnosticClip("Current", info);
+                    foreach (var info in animator.GetNextAnimatorClipInfo(layer)) clips += DiagnosticClip("Next", info);
+                }
+            string key = $"{TrollArena.Client.Network.ClientReconnectManager.DiagnosticExpectedCharacter}:{reason}:{clips}";
+            if (diagnosticAnimatorReason == key) return;
+            diagnosticAnimatorReason = key;
+            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("ANIMATOR_BLOCKED", $"CharacterObjectId={NetworkObjectId} | Reason={reason} | Initialized={animator?.isInitialized} | Enabled={animator?.enabled} | Active={animator?.gameObject.activeInHierarchy} | Culling={animator?.cullingMode} | {clips}");
+        }
+        private static string DiagnosticClip(string label, AnimatorClipInfo info)
+        {
+            if (info.clip == null) return "";
+            string markers = "";
+            foreach (var marker in info.clip.events)
+                if (marker.functionName == "OnPickup" || marker.functionName == "OnBombRelease" || marker.functionName == "OnPlaceItem") markers += marker.functionName + ",";
+            return $" {label}Clip={info.clip.name},Markers={markers}";
+        }
+        private static bool HasReconnectActionMarker(AnimatorClipInfo[] clips)
+        {
+            foreach (var info in clips)
+                if (info.clip != null)
+                    foreach (var marker in info.clip.events)
+                        if (marker.functionName == "OnPickup" || marker.functionName == "OnBombRelease" || marker.functionName == "OnPlaceItem")
+                            return true;
+            return false;
+        }
         public void SetSprinting(bool sprinting)
         {
             isSprinting = sprinting;
@@ -104,12 +169,18 @@ namespace TrollArena.Client.Player
             combatAnimation = GetComponent<NetworkPlayerCombatAnimation>();
             networkPickup = GetComponent<NetworkPlayerPickupController>();
             playerHealth = GetComponent<NetworkPlayerHealth>();
+            characterController = GetComponent<CharacterController>();
+            if (magnetActiveVfx != null)
+            {
+                magnetParticles = magnetActiveVfx.GetComponentsInChildren<ParticleSystem>(true);
+                ClearMagnetVfx();
+            }
         }
 
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
-
+            SuppressFootsteps();
             if (!IsOwner && networkPlayerMovement != null)
             {
                 networkPlayerMovement.RemoteMovementStateReceived += HandleRemoteMovementSnapshot;
@@ -129,6 +200,7 @@ namespace TrollArena.Client.Player
             if (combatAnimation != null)
             {
                 combatAnimation.HitReceived += PlayHit;
+                combatAnimation.PunchReceived += PlayBoxingGloveAnimation;
             }
             if (networkPickup != null)
             {
@@ -156,10 +228,14 @@ namespace TrollArena.Client.Player
 
                 RefreshDeathPresentation(true);
             }
+            RefreshMagnetVfx();
         }
 
         public override void OnNetworkDespawn()
         {
+            SuppressFootsteps();
+            ClearMagnetVfx();
+            GetComponent<BoxingGloveVfxHandler>()?.ResetEffects();
             if (playerState != null)
             {
                 playerState.IsAlive.OnValueChanged -= HandleAliveChanged;
@@ -172,9 +248,7 @@ namespace TrollArena.Client.Player
 
             if (animator != null && magnetLayerIndex >= 0)
             {
-                animator.SetLayerWeight(
-                    magnetLayerIndex,
-                    aliveMagnetLayerWeight);
+                animator.SetLayerWeight(magnetLayerIndex, aliveMagnetLayerWeight);
             }
 
             deathPresentationInitialized = false;
@@ -193,6 +267,7 @@ namespace TrollArena.Client.Player
             if (combatAnimation != null)
             {
                 combatAnimation.HitReceived -= PlayHit;
+                combatAnimation.PunchReceived -= PlayBoxingGloveAnimation;
             }
             if (networkPickup != null)
             {
@@ -207,7 +282,9 @@ namespace TrollArena.Client.Player
         }
         private void HandleAliveChanged(bool previous, bool current)
         {
+            SuppressFootsteps();
             RefreshDeathPresentation(false);
+            RefreshMagnetVfx();
         }
         private void HandleHealthChanged(int previous, int current)
         {
@@ -302,9 +379,27 @@ namespace TrollArena.Client.Player
                 animator.Play(LocomotionStateHash, 0, 0f);
             }
         }
+        private void OnEnable()
+        {
+            if (IsSpawned)
+            {
+                RefreshMagnetVfx();
+            }
+        }
+
+        private void OnDisable()
+        {
+            SuppressFootsteps();
+            ClearMagnetVfx();
+        }
         private void Update()
         {
-            if (!IsSpawned || animator == null) return;
+            if (!IsSpawned) return;
+
+            RefreshMagnetVfx();
+
+            if (animator == null) return;
+            UpdateFootstepAudio();
             if (GameplayAnimationBlocked)
             {
                 animator.SetFloat(SpeedHash, 0f);
@@ -380,25 +475,43 @@ namespace TrollArena.Client.Player
                 return;
             }
 
-            double deltaTime =
-                snapshot.ServerTime - lastRemoteServerTime;
+            double deltaTime = snapshot.ServerTime - lastRemoteServerTime;
 
-            if (deltaTime <= 0.000001)
+            if (deltaTime <= 0.000001) return;
+
+            Vector3 delta = snapshot.Position - lastRemotePosition;
+
+            Vector3 horizontalDelta = delta;
+            horizontalDelta.y = 0f;
+
+            float snapshotSpeed =
+                horizontalDelta.magnitude / (float)deltaTime;
+
+            // Bỏ qua dịch chuyển bất thường.
+            if (delta.magnitude >= footstepTeleportDistance ||
+                snapshotSpeed > footstepMaxRemoteSpeed)
+            {
+                ResetRemoteState();
+
+                lastRemotePosition = snapshot.Position;
+                lastRemoteServerTime = snapshot.ServerTime;
+
+                remoteIsGrounded = snapshot.IsGrounded;
+                hasRemotePosition = true;
+
+                SuppressFootsteps();
                 return;
-
-            Vector3 delta =
-                snapshot.Position - lastRemotePosition;
+            }
 
             lastRemotePosition = snapshot.Position;
             lastRemoteServerTime = snapshot.ServerTime;
+            lastFootstepSnapshotTime = Time.time;
 
-            remoteVerticalVelocity =
-                delta.y / (float)deltaTime;
+            remoteVerticalVelocity = delta.y / (float)deltaTime;
 
             delta.y = 0f;
 
-            remoteHorizontalSpeed =
-                delta.magnitude / (float)deltaTime;
+            remoteHorizontalSpeed = delta.magnitude / (float)deltaTime;
 
             if (remoteHorizontalSpeed > remoteMovementThreshold)
             {
@@ -433,10 +546,12 @@ namespace TrollArena.Client.Player
            ForcedMovementPhase previous,
            ForcedMovementPhase current)
         {
+            SuppressFootsteps();
             ApplyMovementPhase(current);
         }
         private void ResetRemoteState()
         {
+            lastFootstepSnapshotTime = float.NegativeInfinity;
             hasRemotePosition = false;
             lastRemotePosition = Vector3.zero;
             lastRemoteMovementTime = 0f;
@@ -449,9 +564,9 @@ namespace TrollArena.Client.Player
 
         private void HandleStunnedChanged(bool previous, bool current)
         {
+            if (current) SuppressFootsteps();
             if (animator == null) return;
             animator.SetBool(IsStunnedHash, current && !GameplayAnimationBlocked);
-            //animator.SetBool(IsStunnedHash, current);
         }
 
         public void PlayHit()
@@ -466,27 +581,210 @@ namespace TrollArena.Client.Player
             animator.ResetTrigger(HitHash);
             animator.SetTrigger(HitHash);
         }
+        private void UpdateFootstepAudio()
+        {
+            if (!CanPlayFootstep())
+            {
+                nextFootstepTime = 0f;
+                return;
+            }
+
+            if (Time.time < nextFootstepTime)
+                return;
+
+            AudioManager audioManager = AudioManager.Instance;
+
+            if (audioManager == null)
+                return;
+
+            bool running = animator.GetFloat(SpeedHash) >= 0.75f;
+
+            float interval = running
+                ? runFootstepInterval
+                : walkFootstepInterval;
+
+            nextFootstepTime =
+                Time.time + Mathf.Max(0.05f, interval);
+
+            audioManager.PlayFootstep(
+                animator.transform.position,
+                running,
+                footstepVolume
+            );
+        }
+        private bool CanPlayFootstep()
+        {
+            if (!IsClient ||
+                !IsSpawned ||
+                !isActiveAndEnabled)
+                return false;
+
+            if (animator == null || playerState == null)
+                return false;
+
+            if (!playerState.IsAlive.Value ||
+                playerState.IsStunned.Value ||
+                playerState.IsThunderShocked.Value ||
+                playerState.IsInForcedMovement)
+                return false;
+
+            if (Time.time < footstepSuppressedUntil) return false;
+
+            AnimatorStateInfo currentState =
+                animator.GetCurrentAnimatorStateInfo(0);
+
+            if (currentState.fullPathHash != LocomotionStateHash)
+                return false;
+
+            if (animator.IsInTransition(0))
+            {
+                AnimatorStateInfo nextState =
+                    animator.GetNextAnimatorStateInfo(0);
+
+                if (nextState.fullPathHash != LocomotionStateHash)
+                    return false;
+            }
+
+            if (IsOwner)
+            {
+                if (movementSimulation == null ||
+                    characterController == null ||
+                    !characterController.enabled)
+                    return false;
+
+                if (networkPlayerMovement != null &&
+                    networkPlayerMovement.IsForcedMovementLocked)
+                    return false;
+
+                if (!movementSimulation.IsGrounded ||
+                    movementSimulation.IsSlipping ||
+                    movementSimulation.IsKnockback ||
+                    movementSimulation.VerticalVelocity > 0.1f)
+                    return false;
+
+                if (movementSimulation.LastMovementInput.sqrMagnitude
+                    <= movementThreshold * movementThreshold)
+                    return false;
+
+                Vector3 velocity = characterController.velocity;
+                velocity.y = 0f;
+
+                return velocity.sqrMagnitude >=
+                    footstepMinSpeed * footstepMinSpeed;
+            }
+
+            // Remote Player.
+            return hasRemotePosition &&
+                   remoteIsGrounded &&
+                   remoteVerticalVelocity <= 0.1f &&
+                   remoteHorizontalSpeed >= footstepMinSpeed &&
+                   remoteHorizontalSpeed <= footstepMaxRemoteSpeed &&
+                   Time.time - lastFootstepSnapshotTime
+                       <= remoteMovementGraceTime;
+        }
+        public void SuppressFootsteps(float duration = 0.15f)
+        {
+            footstepSuppressedUntil = Mathf.Max(
+                footstepSuppressedUntil,
+                Time.time + duration
+            );
+
+            nextFootstepTime = 0f;
+        }
+        private void PlayBoxingGloveAnimation()
+        {
+            if (!IsClient || !IsSpawned)
+                return;
+
+            if (GameplayAnimationBlocked || animator == null) return;
+            CancelPickup();
+            animator.ResetTrigger(PickupHash);
+            animator.SetTrigger(PickupHash);
+        }
 
         private void HandleThunderShockChanged(bool previous, bool current)
         {
+            if (current) SuppressFootsteps();
             if (animator == null) return;
             animator.SetBool(ThunderShockHash, current && !GameplayAnimationBlocked);
-            //animator.SetBool(ThunderShockHash, current);
 
             Debug.Log(
                 $"[THUNDER ANIM] Player={OwnerClientId} | Shock={current}"
             );
         }
+        private void RefreshMagnetVfx()
+        {
+            if (magnetActiveVfx == null) return;
 
+            bool shouldShow =
+                IsClient &&
+                IsSpawned &&
+                isActiveAndEnabled &&
+                playerState != null &&
+                playerState.IsAlive.Value &&
+                playerState.IsUsingMagnet.Value;
+
+            if (!shouldShow)
+            {
+                if (magnetActiveVfx.activeSelf)
+                    ClearMagnetVfx();
+
+                return;
+            }
+
+            Transform parent = magnetActiveVfx.transform.parent;
+
+            if (parent != null &&
+                !parent.gameObject.activeInHierarchy)
+            {
+                if (magnetActiveVfx.activeSelf)
+                    ClearMagnetVfx();
+
+                return;
+            }
+
+            if (magnetActiveVfx.activeSelf)
+                return;
+
+            magnetActiveVfx.SetActive(true);
+
+            if (magnetParticles == null) return;
+
+            foreach (ParticleSystem ps in magnetParticles)
+            {
+                if (ps == null) continue;
+
+                ps.Stop(
+                    false,
+                    ParticleSystemStopBehavior.StopEmittingAndClear);
+
+                ps.Play(false);
+            }
+        }
+
+        private void ClearMagnetVfx()
+        {
+            if (magnetActiveVfx == null) return;
+
+            if (magnetParticles != null)
+            {
+                foreach (ParticleSystem ps in magnetParticles)
+                {
+                    if (ps == null) continue;
+
+                    ps.Stop(
+                        false,
+                        ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+            }
+
+            magnetActiveVfx.SetActive(false);
+        }
         private void HandleMagnetChanged(bool previous, bool current)
         {
+            RefreshMagnetVfx();
             if (animator == null) return;
             animator.SetBool(MagnetHash, current && !GameplayAnimationBlocked);
-            //animator.SetBool(MagnetHash, current);
-
-            Debug.Log(
-                $"[MAGNET ANIM] Player={OwnerClientId} | Active={current}"
-            );
         }
 
         public void PlayThrowBomb()
@@ -510,6 +808,7 @@ namespace TrollArena.Client.Player
 
         public void OnBombRelease()
         {
+            if (IsOwner && (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false)) return;
             if (GameplayAnimationBlocked) return;
             if (!isThrowingBomb || bombReleaseTriggered)
                 return;
@@ -538,6 +837,7 @@ namespace TrollArena.Client.Player
 
         public void OnPlaceItem()
         {
+            if (IsOwner && (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false)) return;
             if (GameplayAnimationBlocked) return;
             if (!isPlacingItem || placeItemTriggered) return;
 
@@ -566,6 +866,7 @@ namespace TrollArena.Client.Player
 
         public void OnPickup()
         {
+            if (IsOwner && (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false)) return;
             if (GameplayAnimationBlocked) return;
             if (!isPickingUp || pickupTriggered) return;
 
@@ -606,7 +907,7 @@ namespace TrollArena.Client.Player
 
         private void HandlePickupReached()
         {
-            if (!IsOwner || networkPickup == null)
+            if (!IsOwner || networkPickup == null || (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false))
                 return;
             Debug.Log("[PICKUP CLIENT] Sending CompletePickupRpc");
 

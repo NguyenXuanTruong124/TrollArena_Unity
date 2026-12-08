@@ -51,6 +51,11 @@ namespace TrollArena.Client.UI.Room
         [SerializeField] private Button arenaMapButton;
         [SerializeField] private Button cancelMapButton;
 
+        [Header("Lobby Background")]
+        [SerializeField] private Image lobbyBackgroundImage;
+        [SerializeField] private Sprite winterBgSprite;
+        [SerializeField] private Sprite arenaBgSprite;
+
 
         [SerializeField] private CanvasGroup lobbyCanvasGroup;
 
@@ -133,6 +138,19 @@ namespace TrollArena.Client.UI.Room
                 MapId.Arena => arenaMapSprite,
                 _ => winterMapSprite
             };
+            if (lobbyBackgroundImage != null)
+            {
+                Sprite targetBg = snapshot.SelectedMapId switch
+                {
+                    MapId.Winter => winterBgSprite,
+                    MapId.Arena => arenaBgSprite,
+                    _ => winterBgSprite
+                };
+                if (targetBg != null)
+                {
+                    lobbyBackgroundImage.sprite = targetBg;
+                }
+            }
             currentMapButton.interactable = isHost && roomIsLobby;
             changeMode.gameObject.SetActive(isHost);
             startButton.gameObject.SetActive(isHost);
@@ -222,7 +240,7 @@ namespace TrollArena.Client.UI.Room
         {
             if (roomClientController == null)
                 return;
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPlayerReady();
             roomClientController.ToggleReady();
         }
 
@@ -232,13 +250,40 @@ namespace TrollArena.Client.UI.Room
                 return;
 
             RoomStateSnapshot snapshot = roomClientController.CurrentRoomState;
-            if (snapshot != null && snapshot.GameMode == GameMode.TEAM_2V2)
+            if (snapshot != null)
             {
                 int playerCount = snapshot.Players != null ? snapshot.Players.Length : 0;
-                if (playerCount < 4)
+
+                if (snapshot.GameMode == GameMode.TEAM_2V2 && playerCount < 4)
                 {
                     NotificationPopupUI.ShowError("2vs2 mode requires 4 players to start!");
                     return;
+                }
+
+                if (snapshot.GameMode == GameMode.FFA && playerCount < 2)
+                {
+                    NotificationPopupUI.ShowError("At least 2 players are required to start the match!");
+                    return;
+                }
+
+                if (snapshot.Players != null)
+                {
+                    foreach (RoomPlayerSnapshot player in snapshot.Players)
+                    {
+                        if (player == null) continue;
+
+                        if (player.Phase == RoomPlayerPhase.VIEWING_RESULT)
+                        {
+                            NotificationPopupUI.ShowError("Waiting for all players to return to the lobby.");
+                            return;
+                        }
+
+                        if (player.ClientId != snapshot.HostClientId && !player.IsReady)
+                        {
+                            NotificationPopupUI.ShowError("All players must be ready to start the match!");
+                            return;
+                        }
+                    }
                 }
             }
 

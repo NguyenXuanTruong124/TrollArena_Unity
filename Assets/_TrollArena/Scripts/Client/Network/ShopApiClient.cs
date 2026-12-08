@@ -188,16 +188,24 @@ namespace TrollArena.Client.Network
 
         private string ExtractErrorMessage(UnityWebRequest request)
         {
-            if (request == null) return "Lỗi không xác định.";
+            if (request == null) return "Something went wrong. Please try again.";
             string body = request.downloadHandler?.text;
-            if (string.IsNullOrWhiteSpace(body))
+            Debug.LogWarning($"[SHOP-API] HTTP {request.responseCode}: {request.error} | {body}");
+
+            if (request.responseCode == 0 || string.IsNullOrWhiteSpace(body))
             {
-                return $"Lỗi kết nối máy chủ (Mã: {request.responseCode})";
+                return "Unable to connect to the server. Please check your internet connection and try again.";
             }
 
             if (request.responseCode == 401 && body.Contains("SESSION_TERMINATED"))
             {
                 Auth.AuthManager.Instance?.NotifySessionTerminated();
+                return "Your account has been logged in from another device!";
+            }
+
+            if (request.responseCode >= 500)
+            {
+                return "Could not complete the request. Please try again later.";
             }
 
             try
@@ -210,7 +218,13 @@ namespace TrollArena.Client.Network
             }
             catch { }
 
-            return body;
+            return request.responseCode switch
+            {
+                401 => "Your session has expired. Please log in again.",
+                403 => "You do not have permission to perform this action.",
+                404 => "Item not found.",
+                _ => "Could not complete the request. Please try again."
+            };
         }
 
         private string GetEffectiveBaseUrl()
@@ -236,7 +250,7 @@ namespace TrollArena.Client.Network
             string token = GetAccessToken();
             if (string.IsNullOrEmpty(token))
             {
-                onError?.Invoke("Chưa đăng nhập tài khoản.");
+                onError?.Invoke("Please log in to continue.");
                 yield break;
             }
 
@@ -250,7 +264,8 @@ namespace TrollArena.Client.Network
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                onError?.Invoke($"Lỗi tải kho đồ ({request.responseCode}): {request.error}");
+                Debug.LogWarning($"[SHOP-API] FetchMyInventory failed ({request.responseCode}): {request.error}");
+                onError?.Invoke("Unable to load inventory. Please try again.");
                 yield break;
             }
 
@@ -337,7 +352,8 @@ namespace TrollArena.Client.Network
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                onError?.Invoke($"Lỗi tải danh mục shop ({request.responseCode}): {request.error}");
+                Debug.LogWarning($"[SHOP-API] FetchShopItems failed ({request.responseCode}): {request.error}");
+                onError?.Invoke("Unable to load shop items. Please try again.");
                 yield break;
             }
 
@@ -365,7 +381,8 @@ namespace TrollArena.Client.Network
             }
             catch (Exception ex)
             {
-                onError?.Invoke($"Parse shop items error: {ex.Message}");
+                Debug.LogWarning($"[SHOP-API] Parse shop items error: {ex.Message}");
+                onError?.Invoke("Unable to load shop items. Please try again.");
             }
         }
 
@@ -377,7 +394,7 @@ namespace TrollArena.Client.Network
             string token = GetAccessToken();
             if (string.IsNullOrEmpty(token))
             {
-                onError?.Invoke("Vui lòng đăng nhập để mua hàng.");
+                onError?.Invoke("Please log in to make a purchase.");
                 yield break;
             }
 
@@ -433,7 +450,7 @@ namespace TrollArena.Client.Network
             string token = GetAccessToken();
             if (string.IsNullOrEmpty(token))
             {
-                onError?.Invoke("Chưa đăng nhập tài khoản.");
+                onError?.Invoke("Please log in to continue.");
                 yield break;
             }
 

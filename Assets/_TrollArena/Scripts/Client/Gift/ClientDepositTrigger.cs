@@ -1,4 +1,4 @@
-﻿
+
 using TrollArena.Client.Player;
 using TrollArena.Shared.Gift;
 using UnityEngine;
@@ -8,6 +8,8 @@ namespace TrollArena.Client.Gift
 {
     public class ClientDepositTrigger : MonoBehaviour
     {
+        private const string DepositPromptMessage = "<color=#FFD476>[F]</color>   Hold to deliver gifts";
+
         private bool localPlayerInside;
         private bool depositRequested;
         private bool waitForRelease;
@@ -32,6 +34,7 @@ namespace TrollArena.Client.Gift
                 HandleDepositFinished;
 
             CancelDepositIfNeeded();
+            PickupPromptUI.Instance?.Hide(this);
 
             localPlayerInside = false;
             localPlayerColliderCount = 0;
@@ -80,6 +83,11 @@ namespace TrollArena.Client.Gift
             localPlayerColliderCount++;
             localPlayerInside = true;
 
+            if (!depositRequested)
+            {
+                PickupPromptUI.Instance?.Show(this, DepositPromptMessage);
+            }
+
             Debug.Log(
                 "[DEPOSIT CLIENT] Entered Santa Base");
         }
@@ -98,6 +106,7 @@ namespace TrollArena.Client.Gift
             localPlayerInside = false;
 
             CancelDepositIfNeeded();
+            PickupPromptUI.Instance?.Hide(this);
 
             Keyboard keyboard = Keyboard.current;
 
@@ -142,6 +151,7 @@ namespace TrollArena.Client.Gift
             bridge.DepositGiftRequestRpc();
 
             depositRequested = true;
+            PickupPromptUI.Instance?.Hide(this);
 
             Debug.Log(
                 "[DEPOSIT CLIENT] Holding F - Deposit requested");
@@ -162,6 +172,11 @@ namespace TrollArena.Client.Gift
 
             depositRequested = false;
 
+            if (localPlayerInside)
+            {
+                PickupPromptUI.Instance?.Show(this, DepositPromptMessage);
+            }
+
             Debug.Log(
                 "[DEPOSIT CLIENT] Deposit cancel requested");
         }
@@ -177,6 +192,11 @@ namespace TrollArena.Client.Gift
 
             waitForRelease =
                 keyboard != null && keyboard.fKey.isPressed;
+
+            if (localPlayerInside)
+            {
+                PickupPromptUI.Instance?.Show(this, DepositPromptMessage);
+            }
         }
     }
 }

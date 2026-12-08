@@ -16,4 +16,5 @@ MonoBehaviour:
   displayName: Forest Reiny
   material: {fileID: 2100000, guid: 0e80965c4adbd714e867ddb8be5b29f5, type: 2}
   thumbnail: {fileID: 21300000, guid: 93f4741898929d844baddf5d2b2bdc2f, type: 3}
+  shopThumbnail: {fileID: 21300000, guid: b70de32f0b4185644a5e96dc290e32ca, type: 3}
   previewPrefab: {fileID: 3320972781233984088, guid: c50b107e72cc4934eb3b69079cf55af6, type: 3}

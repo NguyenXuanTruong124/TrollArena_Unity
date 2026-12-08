@@ -41,6 +41,8 @@ namespace TrollArena.Client.UI
         [SerializeField]
         private AnimationCurve moveCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
+        private uint rankingEpoch;
+        private uint teamRankingEpoch;
         private Coroutine rankingCoroutine;
         private Coroutine teamRankingCoroutine;
 
@@ -48,12 +50,191 @@ namespace TrollArena.Client.UI
         private Vector2 teamSecondPosition;
 
         private bool teamPositionsCached;
+        private string lastReconnectScoreBlock;
+
+        private void CancelReconnectRankingAnimations()
+        {
+            rankingEpoch++; teamRankingEpoch++;
+            if (rankingCoroutine != null) StopCoroutine(rankingCoroutine);
+            if (teamRankingCoroutine != null) StopCoroutine(teamRankingCoroutine);
+            rankingCoroutine = teamRankingCoroutine = null;
+        }
+        private List<ulong> CurrentPlayerRanking()
+        {
+            var ranking = new List<ulong>(matchPlayers.Keys);
+            ranking.Sort((a, b) => {
+                int result = playerScores[b].CompareTo(playerScores[a]);
+                return result != 0 ? result : initialOrder[a].CompareTo(initialOrder[b]);
+            });
+            return ranking;
+        }
+        public bool RefreshReconnectScores(RoomStateSnapshot room, Dictionary<ulong, int> scores,
+            Dictionary<PlayerTeam, int> teams)
+        {
+            if (!isActiveAndEnabled)
+                return ReconnectScoreBlocked("ScoreUIInactive");
+
+            if (room?.Players == null)
+                return ReconnectScoreBlocked("RoomPlayersMissing");
+
+            if (scores == null || teams == null)
+                return ReconnectScoreBlocked("ScoreDataMissing");
+
+            if (playerScoreContainer == null)
+                return ReconnectScoreBlocked("PlayerScoreContainerMissing");
+
+            if (teamScoreContainer == null)
+                return ReconnectScoreBlocked("TeamScoreContainerMissing");
+            CancelReconnectRankingAnimations();
+            if (room.GameMode == GameMode.FFA)
+            {
+                if (matchPlayerScoreSlotUIs == null)
+                    return ReconnectScoreBlocked("PlayerSlotsMissing");
+
+                if (room.Players.Length > matchPlayerScoreSlotUIs.Length)
+                    return ReconnectScoreBlocked(
+                        $"NotEnoughSlots Players={room.Players.Length}" +
+                        $" Slots={matchPlayerScoreSlotUIs.Length}"
+                    );
+
+                var ids = new HashSet<ulong>();
+
+                foreach (var member in room.Players)
+                {
+                    if (member == null)
+                        return ReconnectScoreBlocked("RoomMemberNull");
+
+                    if (string.IsNullOrEmpty(member.PlayerId))
+                        return ReconnectScoreBlocked("PlayerIdMissing");
+
+                    if (!ids.Add(member.ClientId))
+                        return ReconnectScoreBlocked(
+                            $"DuplicateClientId={member.ClientId}"
+                        );
+                }
+
+                for (int i = 0; i < room.Players.Length; i++)
+                {
+                    var slot = matchPlayerScoreSlotUIs[i];
+
+                    if (slot == null)
+                        return ReconnectScoreBlocked($"SlotMissing Index={i}");
+
+                    if (!slot.HasReconnectPresentation)
+                        return ReconnectScoreBlocked(
+                            $"SlotPresentationMissing Index={i} Name={slot.name}"
+                        );
+
+                    if (slot.GetComponent<RectTransform>() == null)
+                        return ReconnectScoreBlocked(
+                            $"SlotRectTransformMissing Index={i}"
+                        );
+                }
+                var oldOrder = new Dictionary<string, int>();
+                foreach (var pair in matchPlayers)
+                    if (pair.Value != null && pair.Value.CurrentPlayerId != null && initialOrder.TryGetValue(pair.Key, out int order))
+                        oldOrder[pair.Value.CurrentPlayerId] = order;
+                InitializePlayerSlots(room);
+                foreach (var member in room.Players)
+                {
+                    if (oldOrder.TryGetValue(member.PlayerId, out int order)) initialOrder[member.ClientId] = order;
+                    playerScores[member.ClientId] = scores.TryGetValue(member.ClientId, out int score) ? score : 0;
+                }
+                var ranking = CurrentPlayerRanking();
+                for (int i = 0; i < ranking.Count; i++)
+                {
+                    //var slot = matchPlayers[ranking[i]];
+                    //slot.SetScoreText(playerScores[ranking[i]]); slot.SetRankText(i + 1);
+                    ulong clientId = ranking[i];
+
+                    var slot = matchPlayers[clientId];
+
+                    int playerNumber = initialOrder[clientId] + 1;
+
+                    slot.SetScoreText(playerScores[clientId]);
+                    slot.SetRankText(playerNumber);
+                    var rect = slot.GetComponent<RectTransform>();
+                    rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, firstSlotY - i * (slotHeight + slotSpacing));
+                    slot.transform.SetSiblingIndex(i);
+                    if (slot.CurrentClientId != ranking[i])
+                    {
+                        return ReconnectScoreBlocked(
+                            $"SlotClientIdMismatch Index={i}" +
+                            $" Expected={ranking[i]}" +
+                            $" Actual={slot.CurrentClientId}"
+                        );
+                    }
+
+                    if (!slot.IsReconnectScoreReady(
+                        playerScores[clientId], playerNumber))
+                    {
+                        return ReconnectScoreBlocked(
+                            $"SlotScoreOrRankMismatch Index={i}" +
+                            $" ExpectedScore={playerScores[clientId]}" +
+                            $" ExpectedRank={playerNumber}"
+                        );
+                    }
+
+                    float expectedY =
+                        firstSlotY - i * (slotHeight + slotSpacing);
+
+                    if (!Mathf.Approximately(
+                        rect.anchoredPosition.y, expectedY))
+                    {
+                        return ReconnectScoreBlocked(
+                            $"SlotPositionMismatch Index={i}" +
+                            $" Expected={expectedY}" +
+                            $" Actual={rect.anchoredPosition.y}"
+                        );
+                    }
+                }
+                initMap = true;
+
+                if (matchPlayers.Count != room.Players.Length)
+                    return ReconnectScoreBlocked("PlayerCountMismatch");
+
+                if (rankingCoroutine != null)
+                    return ReconnectScoreBlocked("RankingAnimationPending");
+
+                if (lastReconnectScoreBlock != null)
+                {
+                    Debug.Log("[RECONNECT-SCORE][READY]");
+                    lastReconnectScoreBlock = null;
+                }
+
+                return true;
+            }
+            if (room.GameMode != GameMode.TEAM_2V2 || matchTeamScoreSlotUIs == null || matchTeamScoreSlotUIs.Length < 2) return false;
+            for (int i = 0; i < 2; i++)
+                if (matchTeamScoreSlotUIs[i] == null || !matchTeamScoreSlotUIs[i].HasReconnectPresentation ||
+                    matchTeamScoreSlotUIs[i].GetComponent<RectTransform>() == null) return false;
+            InitializeTeamSlots(room);
+            teams.TryGetValue(PlayerTeam.TEAM_A, out int a); teams.TryGetValue(PlayerTeam.TEAM_B, out int b);
+            teamPlayers[PlayerTeam.TEAM_A].SetTeamScore(a); teamPlayers[PlayerTeam.TEAM_B].SetTeamScore(b);
+            var rectA = teamPlayers[PlayerTeam.TEAM_A].GetComponent<RectTransform>();
+            var rectB = teamPlayers[PlayerTeam.TEAM_B].GetComponent<RectTransform>();
+            rectA.anchoredPosition = a >= b ? teamFirstPosition : teamSecondPosition;
+            rectB.anchoredPosition = a >= b ? teamSecondPosition : teamFirstPosition;
+            initMap = true;
+            return teamPlayers.Count == 2 && teamRankingCoroutine == null &&
+                teamPlayers[PlayerTeam.TEAM_A].IsReconnectScoreReady(PlayerTeam.TEAM_A, a) &&
+                teamPlayers[PlayerTeam.TEAM_B].IsReconnectScoreReady(PlayerTeam.TEAM_B, b) &&
+                rectA.anchoredPosition == (a >= b ? teamFirstPosition : teamSecondPosition) &&
+                rectB.anchoredPosition == (a >= b ? teamSecondPosition : teamFirstPosition);
+        }
 
         private void OnEnable()
         {
+            if (clientScoreState == null)
+            {
+                clientScoreState = FindFirstObjectByType<ClientScoreState>();
+            }
+
             if (clientScoreState != null)
             {
+                clientScoreState.ScoreChanged -= MapPlayerScore;
                 clientScoreState.ScoreChanged += MapPlayerScore;
+                clientScoreState.TeamScoreChanged -= MapTeamScore;
                 clientScoreState.TeamScoreChanged += MapTeamScore;
             }
 
@@ -61,13 +242,44 @@ namespace TrollArena.Client.UI
 
             if (roomClientController != null)
             {
+                roomClientController.RoomStateChanged -= MapPlayerSlot;
                 roomClientController.RoomStateChanged += MapPlayerSlot;
                 MapPlayerSlot(roomClientController.CurrentRoomState);
+            }
+
+            RequestInitialScoreSync();
+        }
+
+        private void Start()
+        {
+            RequestInitialScoreSync();
+        }
+
+        private void RequestInitialScoreSync()
+        {
+            if (clientScoreState == null)
+            {
+                clientScoreState = FindFirstObjectByType<ClientScoreState>();
+                if (clientScoreState != null)
+                {
+                    clientScoreState.ScoreChanged -= MapPlayerScore;
+                    clientScoreState.ScoreChanged += MapPlayerScore;
+                    clientScoreState.TeamScoreChanged -= MapTeamScore;
+                    clientScoreState.TeamScoreChanged += MapTeamScore;
+                }
+            }
+
+            var bridge = FindFirstObjectByType<GiftNetworkBridge>();
+            if (bridge != null && bridge.IsSpawned)
+            {
+                bridge.RequestScoreSyncRpc();
+                Debug.Log("[SCORE UI] Requested initial score sync from server.");
             }
         }
 
         private void OnDisable()
         {
+            CancelReconnectRankingAnimations();
             if (clientScoreState != null)
             {
                 clientScoreState.ScoreChanged -= MapPlayerScore;
@@ -98,36 +310,96 @@ namespace TrollArena.Client.UI
 
         private void MapPlayerSlot(RoomStateSnapshot roomStateSnapshot)
         {
-            if (initMap || roomStateSnapshot == null)
+            if (roomStateSnapshot == null || roomStateSnapshot.Players == null || roomStateSnapshot.Players.Length == 0)
                 return;
 
-            if (roomStateSnapshot.Players == null ||
-                roomStateSnapshot.Players.Length == 0)
-                return;
+            if (!initMap)
+            {
+                if (roomStateSnapshot.GameMode == GameMode.FFA)
+                {
+                    InitializePlayerSlots(roomStateSnapshot);
+                }
+                else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
+                {
+                    InitializeTeamSlots(roomStateSnapshot);
+                }
+                else
+                {
+                    return;
+                }
 
-            if (roomStateSnapshot.GameMode == GameMode.FFA)
-            {
-                InitializePlayerSlots(roomStateSnapshot);
-            }
-            else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
-            {
-                InitializeTeamSlots(roomStateSnapshot);
+                initMap = true;
+
+                if (clientScoreState != null)
+                {
+                    if (roomStateSnapshot.GameMode == GameMode.FFA)
+                    {
+                        MapPlayerScore(clientScoreState.CarriedScore);
+                    }
+                    else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
+                    {
+                        MapTeamScore(clientScoreState.TeamScores);
+                    }
+                }
             }
             else
             {
-                return;
-            }
+                // Khi phòng đã khởi tạo bảng điểm nhưng có người chơi đổi ClientId (ví dụ Rejoin):
+                // Cập nhật lại mapping ClientId theo PlayerId
+                bool mappingChanged = false;
+                if (roomStateSnapshot.GameMode == GameMode.FFA)
+                {
+                    foreach (RoomPlayerSnapshot playerSnapshot in roomStateSnapshot.Players)
+                    {
+                        ulong newClientId = playerSnapshot.ClientId;
+                        string targetPlayerId = playerSnapshot.PlayerId;
 
-            initMap = true;
+                        // Tìm trong matchPlayers xem có slot nào ứng với PlayerId này
+                        ulong oldClientIdKey = ulong.MaxValue;
+                        MatchPlayerScoreSlotUI matchedSlot = null;
 
-            if (clientScoreState != null) return;
-            if(roomStateSnapshot.GameMode == GameMode.FFA)
-            {
-                MapPlayerScore(clientScoreState.CarriedScore);
-            }
-            else if (roomStateSnapshot.GameMode == GameMode.TEAM_2V2)
-            {
-                MapTeamScore(clientScoreState.TeamScores);
+                        foreach (var kvp in matchPlayers)
+                        {
+                            if (kvp.Value != null && kvp.Value.CurrentPlayerId == targetPlayerId)
+                            {
+                                oldClientIdKey = kvp.Key;
+                                matchedSlot = kvp.Value;
+                                break;
+                            }
+                        }
+
+                        if (matchedSlot != null && oldClientIdKey != newClientId)
+                        {
+                            clientScoreState?.RebindScoreIdentity(oldClientIdKey, newClientId);
+                            matchPlayers.Remove(oldClientIdKey);
+                            matchPlayers[newClientId] = matchedSlot;
+
+                            if (playerScores.TryGetValue(oldClientIdKey, out int s))
+                            {
+                                playerScores.Remove(oldClientIdKey);
+                                playerScores[newClientId] = s;
+                            }
+                            if (initialOrder.TryGetValue(oldClientIdKey, out int o))
+                            {
+                                initialOrder.Remove(oldClientIdKey);
+                                initialOrder[newClientId] = o;
+                            }
+
+                            matchedSlot.SetClientIdText(newClientId);
+                            ulong localClientId = GetLocalClientId();
+                            matchedSlot.SetGlow(newClientId == localClientId);
+
+                            Debug.Log($"[SCORE UI] Remapped player '{targetPlayerId}': ClientId {oldClientIdKey} -> {newClientId}");
+                            mappingChanged = true;
+                        }
+                    }
+
+                    if (mappingChanged && clientScoreState != null)
+                    {
+                        RequestInitialScoreSync();
+                        MapPlayerScore(clientScoreState.CarriedScore);
+                    }
+                }
             }
         }
 
@@ -286,7 +558,7 @@ namespace TrollArena.Client.UI
             }
 
             rankingCoroutine = StartCoroutine(
-                AnimateRanking(ranking)
+                AnimateRanking(ranking, ++rankingEpoch)
             );
         }
 
@@ -307,20 +579,6 @@ namespace TrollArena.Client.UI
             }
 
             UpdateTeamRanking(teamScores);
-            //foreach (PlayerTeam team in teamScores.Keys)
-            //{
-            //    if (!teamPlayers.TryGetValue(
-            //        team,
-            //        out MatchTeamScoreSlotUI slot))
-            //    {
-            //        continue;
-            //    }
-
-            //    if (!teamScores.TryGetValue(team, out int score))
-            //        continue;
-
-            //    slot.SetTeamScore(score);
-            //}
         }
         private void UpdateTeamRanking(
     Dictionary<PlayerTeam, int> teamScores)
@@ -346,11 +604,12 @@ namespace TrollArena.Client.UI
             }
 
             teamRankingCoroutine = StartCoroutine(
-                AnimateTeamRanking(teamAFirst)
+                AnimateTeamRanking(teamAFirst, ++teamRankingEpoch)
             );
         }
-        private IEnumerator AnimateTeamRanking(bool teamAFirst)
+        private IEnumerator AnimateTeamRanking(bool teamAFirst, uint epoch)
         {
+            if (epoch != teamRankingEpoch) yield break;
             RectTransform rectA =
                 teamPlayers[PlayerTeam.TEAM_A]
                 .GetComponent<RectTransform>();
@@ -372,7 +631,7 @@ namespace TrollArena.Client.UI
 
             float elapsed = 0f;
 
-            while (elapsed < moveDuration)
+            while (elapsed < moveDuration && epoch == teamRankingEpoch)
             {
                 elapsed += Time.unscaledDeltaTime;
 
@@ -390,13 +649,15 @@ namespace TrollArena.Client.UI
                 yield return null;
             }
 
+            if (epoch != teamRankingEpoch) yield break;
             rectA.anchoredPosition = targetA;
             rectB.anchoredPosition = targetB;
 
             teamRankingCoroutine = null;
         }
-        private IEnumerator AnimateRanking(List<ulong> ranking)
+        private IEnumerator AnimateRanking(List<ulong> ranking, uint epoch)
         {
+            if (epoch != rankingEpoch) yield break;
             Dictionary<RectTransform, Vector2> startPositions = new();
             Dictionary<RectTransform, Vector2> targetPositions = new();
 
@@ -405,7 +666,7 @@ namespace TrollArena.Client.UI
             for (int i = 0; i < ranking.Count; i++)
             {
                 MatchPlayerScoreSlotUI slot = matchPlayers[ranking[i]];
-                slot.SetRankText(i + 1);
+                //slot.SetRankText(i + 1);
                 RectTransform rect = slot.GetComponent<RectTransform>();
 
                 startPositions[rect] = rect.anchoredPosition;
@@ -416,7 +677,7 @@ namespace TrollArena.Client.UI
 
             float elapsed = 0f;
 
-            while (elapsed < moveDuration)
+            while (elapsed < moveDuration && epoch == rankingEpoch)
             {
                 elapsed += Time.unscaledDeltaTime;
 
@@ -437,12 +698,26 @@ namespace TrollArena.Client.UI
                 yield return null;
             }
 
+            if (epoch != rankingEpoch) yield break;
             foreach (var entry in targetPositions)
             {
                 entry.Key.anchoredPosition = entry.Value;
             }
 
             rankingCoroutine = null;
+        }
+        private bool ReconnectScoreBlocked(string reason)
+        {
+            if (lastReconnectScoreBlock != reason)
+            {
+                lastReconnectScoreBlock = reason;
+
+                Debug.LogWarning(
+                    $"[RECONNECT-SCORE][BLOCKED] {reason}"
+                );
+            }
+
+            return false;
         }
     }
 }

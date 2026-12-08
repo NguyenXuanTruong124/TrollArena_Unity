@@ -119,7 +119,7 @@ namespace TrollArena.Shared.Item
             SendTo.Server,
             RequireOwnership = true
         )]
-        public void UseEquippedItemRpc(Vector3 aimPoint)
+        public void UseEquippedItemRpc(Vector3 aimPoint, RpcParams rpcParams = default)
         {
             if (!ServerValidateItemUse() || !IsFiniteAimPoint(aimPoint))
                 return;
@@ -152,7 +152,7 @@ namespace TrollArena.Shared.Item
             SendTo.Server,
             RequireOwnership = true
         )]
-        public void StartBombCookRpc(Vector3 aimPoint)
+        public void StartBombCookRpc(Vector3 aimPoint, RpcParams rpcParams = default)
         {
             if (!IsServer || !IsSpawned) return;
             if (!ServerValidateItemUse() || !IsFiniteAimPoint(aimPoint))
@@ -294,7 +294,7 @@ namespace TrollArena.Shared.Item
             SendTo.Server,
             RequireOwnership = true
         )]
-        public void ThrowBombRpc(Vector3 aimPoint)
+        public void ThrowBombRpc(Vector3 aimPoint, RpcParams rpcParams = default)
         {
             if (!IsServer || !IsSpawned) return;
             if (!ServerValidateItemUse() || !IsFiniteAimPoint(aimPoint))
@@ -399,7 +399,7 @@ namespace TrollArena.Shared.Item
             SendTo.Server,
             RequireOwnership = true
         )]
-        public void CancelBombCookRpc()
+        public void CancelBombCookRpc(RpcParams rpcParams = default)
         {
             if (!IsServer)
                 return;
@@ -444,7 +444,7 @@ namespace TrollArena.Shared.Item
     SendTo.Server,
     RequireOwnership = true
 )]
-        public void ToggleEquipSlotWithBombCancelRpc(int slot)
+        public void ToggleEquipSlotWithBombCancelRpc(int slot, RpcParams rpcParams = default)
         {
             if (!IsServer) return;
             ServerCancelBombCook();
@@ -1163,7 +1163,7 @@ namespace TrollArena.Shared.Item
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        public void RequestBombThrowAnimationRpc()
+        public void RequestBombThrowAnimationRpc(RpcParams rpcParams = default)
         {
             if (!ServerValidateItemUse())
                 return;

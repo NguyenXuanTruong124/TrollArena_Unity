@@ -13,17 +13,23 @@ namespace TrollArena.Client.Audio
         public AudioClip lobbyMusic;
         public AudioClip gameplayMusic;
         public AudioClip resultMusic;
+        public AudioClip winMusic;
+        public AudioClip loseMusic;
 
         [Header("UI")]
         public AudioClip buttonHover;
         public AudioClip buttonClick;
         public AudioClip panelOpen;
         public AudioClip panelClose;
+        public AudioClip shopPurchaseSuccess;
+        public AudioClip equipItem;
 
-        [Header("Lobby")]
+        [Header("Lobby & Match Flow")]
         public AudioClip playerReady;
         public AudioClip countdown;
         public AudioClip matchStart;
+        public AudioClip timerTick;
+        public AudioClip fireworkSfx;
 
         [Header("Gameplay")]
         public AudioClip giftPickup;
@@ -60,6 +66,9 @@ namespace TrollArena.Client.Audio
 
         [Header("Player Voice")]
         public AudioClip playerScream;
+        [Header("Footstep")]
+        public AudioClip[] footstepWalk;
+        public AudioClip[] footstepRun;
 
     }
 }

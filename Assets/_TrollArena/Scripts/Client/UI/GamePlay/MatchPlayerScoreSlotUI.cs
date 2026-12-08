@@ -35,6 +35,33 @@ namespace TrollArena.Client.UI
         private Color defaultNameColor = Color.white;
         private bool nameColorCached;
 
+        //public bool HasReconnectPresentation => scoreText != null && rankText != null;
+        public bool HasReconnectPresentation
+        {
+            get
+            {
+                AutoFindComponents();
+
+                return scoreText != null;
+            }
+        }
+        public bool IsReconnectScoreReady(int score, int rank)
+        {
+            if (!HasReconnectPresentation)
+                return false;
+
+            if (scoreText.text != score.ToString())
+                return false;
+
+            if (rankText != null &&
+                rankText.text != rank.ToString())
+                return false;
+
+            return true;
+        }
+        public string CurrentPlayerId { get; private set; }
+        public ulong CurrentClientId { get; private set; }
+
         private static readonly Color TeamAColor = new Color32(207, 29, 38, 255);
 
         private static readonly Color TeamBColor = new Color32(0, 88, 239, 255);
@@ -122,6 +149,7 @@ namespace TrollArena.Client.UI
 
         public void SetPlayerInfo(string playerName, string avatarId)
         {
+            CurrentPlayerId = playerName;
             AutoFindComponents();
             CacheDefaultNameColor();
             if (nameText != null)
@@ -158,6 +186,7 @@ namespace TrollArena.Client.UI
 
         public void SetClientIdText(ulong clientId)
         {
+            CurrentClientId = clientId;
             if (clientIdText != null && clientIdText != nameText)
                 clientIdText.text = clientId.ToString();
         }
@@ -166,6 +195,40 @@ namespace TrollArena.Client.UI
         {
             if (scoreText == null) return;
             scoreText.text = score.ToString();
+        }
+
+        public void ApplyEndGameResultStyle(int score, bool is2v2)
+        {
+            AutoFindComponents();
+
+            if (nameText != null)
+            {
+                nameText.fontStyle = FontStyles.Bold;
+                nameText.enableAutoSizing = true;
+                nameText.fontSizeMin = 18f;
+                nameText.fontSizeMax = 26f;
+                nameText.textWrappingMode = TextWrappingModes.NoWrap;
+                nameText.overflowMode = TextOverflowModes.Ellipsis;
+                nameText.alignment = TextAlignmentOptions.Center;
+                nameText.color = is2v2
+                    ? Color.white
+                    : new Color32(75, 40, 16, 255); // Nâu đậm rõ nét trên nền kem FFA
+            }
+
+            if (scoreText != null)
+            {
+                scoreText.text = $"{score:N0} pts";
+                scoreText.fontStyle = FontStyles.Bold;
+                scoreText.enableAutoSizing = true;
+                scoreText.fontSizeMin = 16f;
+                scoreText.fontSizeMax = 22f;
+                scoreText.textWrappingMode = TextWrappingModes.NoWrap;
+                scoreText.overflowMode = TextOverflowModes.Ellipsis;
+                scoreText.alignment = TextAlignmentOptions.Center;
+                scoreText.color = is2v2
+                    ? new Color32(255, 244, 196, 255) // Vàng kem sáng nổi bật trên nền Đỏ/Xanh 2vs2
+                    : new Color32(138, 66, 12, 255);  // Nâu cam đậm phân tách rõ với tên trên nền kem FFA
+            }
         }
 
         public void SetResult(
@@ -183,14 +246,23 @@ namespace TrollArena.Client.UI
                 SetPlayerInfo(playerName, avatarId);
             }
         }
-        public void SetTeamWinner(PlayerTeam team)
+        public void SetTeamWinner(PlayerTeam team, Sprite teamAvatarSprite = null)
         {
             AutoFindComponents();
             CacheDefaultNameColor();
-            if (avatarImage != null &&
-                avatarImage.gameObject != gameObject)
+
+            if (avatarImage != null)
             {
-                avatarImage.gameObject.SetActive(false);
+                if (teamAvatarSprite != null)
+                {
+                    avatarImage.sprite = teamAvatarSprite;
+                    avatarImage.preserveAspect = true;
+                    avatarImage.gameObject.SetActive(true);
+                }
+                else if (avatarImage.gameObject != gameObject)
+                {
+                    avatarImage.gameObject.SetActive(false);
+                }
             }
 
             if (nameText == null)

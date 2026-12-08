@@ -1,5 +1,4 @@
 using TrollArena.Shared.Combat;
-using TrollArena.Shared.Item;
 using UnityEngine;
 
 namespace TrollArena.Client.Audio
