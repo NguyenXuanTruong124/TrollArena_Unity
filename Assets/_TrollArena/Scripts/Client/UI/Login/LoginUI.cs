@@ -231,7 +231,7 @@ namespace TrollArena.Client.UI.Login
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
             if (profilePanel != null) profilePanel.SetActive(false);
-            HideRoomMenuSubPanels();
+            HideRoomMenuSubPanels(includeSettings: true);
 
             if (errorText != null) errorText.ClearAnimatedError();
             if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
@@ -240,7 +240,7 @@ namespace TrollArena.Client.UI.Login
             }
         }
 
-        private void HideRoomMenuSubPanels()
+        private void HideRoomMenuSubPanels(bool includeSettings = false)
         {
             if (transform.parent == null) return;
 
@@ -260,6 +260,9 @@ namespace TrollArena.Client.UI.Login
 
             foreach (string panelName in subPanelNames)
             {
+                if (!includeSettings && panelName == "Setting_panel")
+                    continue;
+
                 Transform found = transform.parent.Find(panelName);
                 if (found == null) continue;
 

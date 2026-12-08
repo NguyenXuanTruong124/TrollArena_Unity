@@ -329,7 +329,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleOpenChangeMode()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
             changeGameModeCanvas.SetActive(true);
 
             GameMode currentMode = roomClientController != null && roomClientController.CurrentRoomState != null
@@ -348,7 +348,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleCancelChangeMode()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             changeGameModeCanvas.SetActive(false);
             lobbyCanvasGroup.interactable = true;
             lobbyCanvasGroup.blocksRaycasts = true;
@@ -391,7 +391,7 @@ namespace TrollArena.Client.UI.Room
             if (snapshot.HostClientId != localClientId)
                 return;
 
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
 
             changeMapCanvas.SetActive(true);
             SetLobbyInteraction(false);
@@ -421,7 +421,7 @@ namespace TrollArena.Client.UI.Room
 
         private void HandleCancelChangeMap()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             CloseChangeMap();
         }
 

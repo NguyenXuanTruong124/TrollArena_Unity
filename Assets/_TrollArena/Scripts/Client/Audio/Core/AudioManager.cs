@@ -260,6 +260,18 @@ namespace TrollArena.Client.Audio
                 PlaySFX(audioLibrary.panelClose);
         }
 
+        public void PlayErrorSound()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.errorSound);
+        }
+
+        public void PlaySuccessSound()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.successSound);
+        }
+
         public void PlayPlayerReady()
         {
             if (audioLibrary != null)

@@ -1,4 +1,4 @@
-﻿using TrollArena.Client.Audio;
+using TrollArena.Client.Audio;
 using TrollArena.Shared.Item;
 using Unity.Netcode;
 using UnityEngine;
@@ -148,6 +148,8 @@ namespace TrollArena.Client.UI
 
         private void PlayPickupAnimation(ItemType itemType, Image icon)
         {
+            AudioManager.Instance?.PlayItemPickup();
+
             if (icon == null || PickupIconDatabase.Instance == null)
                 return;
 
@@ -162,7 +164,6 @@ namespace TrollArena.Client.UI
                 return;
             }
             PickupFlyAnimationUI.Instance?.Play(sprite, icon.rectTransform);
-            AudioManager.Instance?.PlayItemPickup();
             Debug.Log(
                 $"[INVENTORY HUD] Pickup animation: {itemType}"
             );

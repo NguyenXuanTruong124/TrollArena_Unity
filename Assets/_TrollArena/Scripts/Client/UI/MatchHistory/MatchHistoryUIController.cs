@@ -165,7 +165,7 @@ namespace TrollArena.Client.UI.MatchHistory
         /// </summary>
         public void OpenMatchHistory()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
 
             if (!gameObject.activeSelf) gameObject.SetActive(true);
             if (matchHistoryPanel != null) matchHistoryPanel.SetActive(true);
@@ -421,7 +421,7 @@ namespace TrollArena.Client.UI.MatchHistory
 
         public void Close()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             if (matchHistoryPanel != null) matchHistoryPanel.SetActive(false);
             if (detailsController != null) detailsController.Close();
         }

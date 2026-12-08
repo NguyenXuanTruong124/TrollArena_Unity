@@ -1,4 +1,5 @@
-﻿
+
+using TMPro;
 using TrollArena.Shared.Gift;
 using Unity.Netcode;
 using UnityEngine;
@@ -74,7 +75,11 @@ public class DepositProgressUI : MonoBehaviour
         isDepositing = true;
 
         if (progressPanel != null)
+        {
             progressPanel.SetActive(true);
+            TMP_Text label = progressPanel.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = "Delivering gifts...";
+        }
 
         if (progressSlider != null)
             progressSlider.value = 0f;

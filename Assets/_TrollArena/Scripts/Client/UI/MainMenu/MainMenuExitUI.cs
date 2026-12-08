@@ -39,7 +39,7 @@ namespace TrollArena.Client.UI.MainMenu
 
         private void ShowPopup()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
             if (confirmPopup != null)
             {
                 confirmPopup.SetActive(true);
@@ -49,7 +49,7 @@ namespace TrollArena.Client.UI.MainMenu
 
         private void HidePopup()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             confirmPopup.SetActive(false);
         }
 

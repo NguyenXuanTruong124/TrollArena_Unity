@@ -717,7 +717,6 @@ namespace TrollArena.Client.UI.Shop
                 res =>
                 {
                     Debug.Log($"[SHOP] Mua thành công món: {item.DisplayName}!");
-                    AudioManager.Instance?.PlayShopPurchaseSuccess();
                     NotificationPopupUI.ShowSuccess($"Purchased {item.DisplayName} successfully!");
                     ownedItemIds.Add(item.ItemId);
                     currentlySelectedSlot.UpdateOwnershipState(true);
@@ -748,7 +747,7 @@ namespace TrollArena.Client.UI.Shop
 
         public void CloseShop()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             gameObject.SetActive(false);
         }
     }

@@ -1,4 +1,4 @@
-﻿
+
 using System.Collections.Generic;
 using TrollArena.Client.Audio;
 using TrollArena.Shared.Gift;
@@ -147,7 +147,7 @@ namespace TrollArena.Client.UI
                 Sprite sprite = PickupIconDatabase.Instance != null ? PickupIconDatabase.Instance.GetGiftIcon(giftType) : null;
 
                 slots[slotIndex].SetData(giftType, 1, sprite);
-                if (hasReceivedSnapshot && !silentReplay && !(TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false) && !previousGifts.ContainsKey(giftId))
+                if (!silentReplay && !(TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false) && !previousGifts.ContainsKey(giftId))
                 {
                     if (sprite != null)
                     {
