@@ -16,6 +16,7 @@ public class FrostEffect : MonoBehaviour
 
     private void Update()
     {
+#if UNITY_EDITOR
         if (Keyboard.current == null) return;
 
         if (Keyboard.current.tKey.wasPressedThisFrame)
@@ -27,6 +28,7 @@ public class FrostEffect : MonoBehaviour
         {
             TriggerFrost(false);
         }
+#endif
     }
 
     public void TriggerFrost(bool isFreezing)

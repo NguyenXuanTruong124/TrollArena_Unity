@@ -12,6 +12,7 @@ namespace TrollArena.Client.Audio
 
         private void Update()
         {
+#if UNITY_EDITOR
             if (Keyboard.current == null)
                 return;
 
@@ -26,6 +27,7 @@ namespace TrollArena.Client.Audio
 
             if (Keyboard.current.digit4Key.wasPressedThisFrame)
                 AudioManager.Instance?.PlayButtonClick();
+#endif
         }
     }
 }
