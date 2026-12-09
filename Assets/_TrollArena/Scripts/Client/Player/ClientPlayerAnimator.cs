@@ -57,7 +57,7 @@ namespace TrollArena.Client.Player
         private NetworkPlayerMovement networkPlayerMovement;
         private ClientPlayerInput playerInput;
         private NetworkPlayerCombatAnimation combatAnimation;
-
+        private NetworkPlayerStamina playerStamina;
         private Vector3 lastRemotePosition;
         private bool hasRemotePosition;
         private float lastRemoteMovementTime;
@@ -164,6 +164,7 @@ namespace TrollArena.Client.Player
         private void Awake()
         {
             playerState = GetComponent<NetworkPlayerState>();
+            playerStamina = GetComponent<NetworkPlayerStamina>();
             playerInput = GetComponent<ClientPlayerInput>();
             networkPlayerMovement = GetComponent<NetworkPlayerMovement>();
             combatAnimation = GetComponent<NetworkPlayerCombatAnimation>();
@@ -420,7 +421,36 @@ namespace TrollArena.Client.Player
                 UpdateRemoteAnimator();
             }
         }
+        private bool ResolveLocalSprint()
+        {
+            Vector2 movementInput = movementSimulation != null ? movementSimulation.LastMovementInput : Vector2.zero;
+            bool sprintRequested = playerInput != null && playerInput.IsSprintHeld;
+            bool actionDisabled = playerState != null && playerState.IsActionDisabled;
+            float stateSpeedMultiplier = playerState != null ? playerState.MovementSpeedMultiplier.Value : 1f;
+            bool canSprint = playerStamina != null && playerStamina.CanSprint;
 
+            MovementSpeedRule.ApplyMovementSpeedRule(movementInput, sprintRequested, actionDisabled, stateSpeedMultiplier, canSprint, out _, out bool sprinting);
+
+            return sprinting;
+        }
+        private bool ResolveRemoteSprint()
+        {
+            if (playerStamina == null || !playerStamina.CanSprint) return false;
+
+            if (playerState != null && playerState.IsActionDisabled) return false;
+
+            if (movementSimulation == null) return false;
+
+            float walkSpeed = movementSimulation.WalkSpeed;
+
+            if (walkSpeed <= 0f) return false;
+
+            float stateSpeedMultiplier = playerState != null ? playerState.MovementSpeedMultiplier.Value : 1f;
+            float expectedWalkSpeed = walkSpeed * stateSpeedMultiplier;
+            float expectedRunThreshold = runSpeedThreshold * stateSpeedMultiplier;
+
+            return expectedWalkSpeed > 0f && remoteHorizontalSpeed >= expectedRunThreshold;
+        }
         private void UpdateLocalAnimator()
         {
             bool isStunned = playerState != null && playerState.IsStunned.Value;
@@ -431,7 +461,7 @@ namespace TrollArena.Client.Player
 
             float verticalVelocity = movementSimulation != null ? movementSimulation.VerticalVelocity : 0f;
 
-            bool isSprinting = playerInput != null && playerInput.IsSprintHeld;
+            bool sprinting = ResolveLocalSprint();
 
             float targetSpeed = 0f;
 
@@ -455,7 +485,7 @@ namespace TrollArena.Client.Player
 
             if (isMoving && !isStunned)
             {
-                targetSpeed = remoteHorizontalSpeed >= runSpeedThreshold ? 1f : 0.5f;
+                targetSpeed = ResolveRemoteSprint() ? 1f : 0.5f;
             }
 
             animator.SetFloat(SpeedHash, targetSpeed, speedSmoothTime, Time.deltaTime);
@@ -597,7 +627,7 @@ namespace TrollArena.Client.Player
             if (audioManager == null)
                 return;
 
-            bool running = animator.GetFloat(SpeedHash) >= 0.75f;
+            bool running = ResolveEffectiveSprint();
 
             float interval = running
                 ? runFootstepInterval
@@ -912,6 +942,10 @@ namespace TrollArena.Client.Player
             Debug.Log("[PICKUP CLIENT] Sending CompletePickupRpc");
 
             networkPickup.CompletePickupRpc();
+        }
+        private bool ResolveEffectiveSprint()
+        {
+            return IsOwner ? ResolveLocalSprint() : ResolveRemoteSprint();
         }
     }
 }

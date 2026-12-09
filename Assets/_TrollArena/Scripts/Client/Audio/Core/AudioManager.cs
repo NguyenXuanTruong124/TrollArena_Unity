@@ -289,7 +289,12 @@ namespace TrollArena.Client.Audio
             if (audioLibrary != null)
                 PlaySFX(audioLibrary.giftDeposit);
         }
+        public void PlayJump()
+        {
+            if (audioLibrary == null) return;
 
+            PlaySFX(audioLibrary.jump);
+        }
         public void PlaySFX3D(
     AudioClip clip,
     Vector3 position,
