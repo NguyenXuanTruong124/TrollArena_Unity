@@ -115,13 +115,12 @@ namespace TrollArena.Client.Gift
             var roster = RoomClientController.Instance?.CurrentRoomState?.Players;
             if (roster != null && !System.Array.Exists(roster, player => player != null && player.ClientId == clientId)) return;
             int newScore = playerScoreSnapshot.TotalScore;
-            bool hasPreviousScore = carriedScore.TryGetValue(clientId, out int previousScore);
+            carriedScore.TryGetValue(clientId, out int previousScore);
             carriedScore[clientId] = newScore;
             if (NetworkManager.Singleton != null &&
-        clientId == NetworkManager.Singleton.LocalClientId &&
-        !(ClientReconnectManager.Instance?.InputSuspended ?? false) &&
-        hasPreviousScore &&
-        newScore > previousScore)
+                clientId == NetworkManager.Singleton.LocalClientId &&
+                !(ClientReconnectManager.Instance?.InputSuspended ?? false) &&
+                newScore > previousScore)
             {
                 AudioManager.Instance?.PlayGiftDeposit();
             }

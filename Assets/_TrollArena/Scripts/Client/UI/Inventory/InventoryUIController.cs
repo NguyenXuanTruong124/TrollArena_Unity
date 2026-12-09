@@ -95,6 +95,7 @@ namespace TrollArena.Client.UI.Inventory
         private List<InventoryItemSlotUI> spawnedSlots = new List<InventoryItemSlotUI>();
         private InventoryItemSlotUI currentlySelectedSlot;
         private HashSet<string> ownedItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private ShopItemData runtimeDefaultSkinItem;
 
         // Events
         public event Action<ShopItemData> OnEquipRequested;
@@ -304,18 +305,10 @@ namespace TrollArena.Client.UI.Inventory
 
             if (catalog != null)
             {
-                allItems = catalog.GetItemsByCategory(currentCategory);
+                allItems = new List<ShopItemData>(catalog.GetItemsByCategory(currentCategory));
             }
             else if (currentCategory == ShopItemCategory.Character)
             {
-                // Chỉ thêm skin gốc Reiny Default nếu có ảnh đại diện (defaultSkinThumbnail)
-                if (defaultSkinThumbnail != null)
-                {
-                    var defaultItem = ScriptableObject.CreateInstance<ShopItemData>();
-                    defaultItem.InitializeDefaultSkin(defaultSkinThumbnail);
-                    allItems.Add(defaultItem);
-                }
-
                 if (reinySkinCatalog != null)
                 {
                     foreach (var skin in reinySkinCatalog.Skins)
@@ -325,6 +318,31 @@ namespace TrollArena.Client.UI.Inventory
                         item.InitializeFromSkin(skin, 0, ShopCurrencyType.Gems);
                         allItems.Add(item);
                     }
+                }
+            }
+
+            // Luôn đảm bảo skin nhân vật mặc định (reiny_default) xuất hiện ở đầu tab Character
+            if (currentCategory == ShopItemCategory.Character)
+            {
+                bool hasDefaultSkin = false;
+                for (int i = 0; i < allItems.Count; i++)
+                {
+                    if (allItems[i] != null &&
+                        string.Equals(allItems[i].ItemId, "reiny_default", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasDefaultSkin = true;
+                        break;
+                    }
+                }
+
+                if (!hasDefaultSkin)
+                {
+                    if (runtimeDefaultSkinItem == null)
+                    {
+                        runtimeDefaultSkinItem = ScriptableObject.CreateInstance<ShopItemData>();
+                        runtimeDefaultSkinItem.InitializeDefaultSkin(defaultSkinThumbnail);
+                    }
+                    allItems.Insert(0, runtimeDefaultSkinItem);
                 }
             }
 
