@@ -48,6 +48,7 @@ namespace TrollArena.Client.Test
 
         private void Update()
         {
+#if UNITY_EDITOR
             if (!IsOwner || !IsSpawned || Keyboard.current == null)
                 return;
 
@@ -94,6 +95,7 @@ namespace TrollArena.Client.Test
             {
                 SpawnShieldBuffTestRpc();
             }
+#endif
         }
         [Rpc(SendTo.Server, RequireOwnership = true)]
         private void SpawnSpeedUpTestRpc(RpcParams rpcParams = default)
