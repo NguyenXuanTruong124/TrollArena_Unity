@@ -3,6 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.InputSystem;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Login;
 using TrollArena.Client.UI.Common;
@@ -12,7 +13,7 @@ namespace TrollArena.Client.UI.Register
     public class VerificationUI : MonoBehaviour
     {
         [Header("Header Info")]
-        [SerializeField] private TMP_Text descriptionText; // "We've sent a 6-digit code to example@gmail.com"
+        [SerializeField] private TMP_Text descriptionText;
         [Tooltip("Màu chữ hiển thị email (chọn trực tiếp bằng bảng màu trên Inspector)")]
         [SerializeField] private Color emailTextColor = new Color(0.08f, 0.45f, 0.95f, 1f);
 
@@ -25,9 +26,9 @@ namespace TrollArena.Client.UI.Register
 
         [Header("Action Buttons")]
         [SerializeField] private Button verifyButton;
-        [SerializeField] private Button resendButton;           // text_resentCode
-        [SerializeField] private GameObject resendButtonObject; // Fallback nếu user kéo trực tiếp GameObject TextMeshPro
-        [SerializeField] private Button backButton;             // Button_back
+        [SerializeField] private Button resendButton;
+        [SerializeField] private GameObject resendButtonObject;
+        [SerializeField] private Button backButton;
 
         [Header("Status & Error")]
         [SerializeField] private TMP_Text errorText;
@@ -149,7 +150,6 @@ namespace TrollArena.Client.UI.Register
 
         private void Update()
         {
-            // Cập nhật bộ đếm thời gian gửi lại mã OTP
             if (resendCooldown > 0f)
             {
                 resendCooldown -= Time.deltaTime;
@@ -173,7 +173,6 @@ namespace TrollArena.Client.UI.Register
                 }
             }
 
-            // Hỗ trợ gõ trực tiếp qua New Input System (khi chưa focus vào InputField riêng)
             if (gameObject.activeInHierarchy && (otpInputField == null || !otpInputField.isFocused))
             {
                 HandleNewInputSystemKeyboard();
@@ -185,7 +184,6 @@ namespace TrollArena.Client.UI.Register
             var kb = Keyboard.current;
             if (kb == null) return;
 
-            // Kiểm tra các phím số (hàng phím số trên và Numpad)
             if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) AddDigit('0');
             else if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) AddDigit('1');
             else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) AddDigit('2');
@@ -238,7 +236,6 @@ namespace TrollArena.Client.UI.Register
 
             ClearOtpDisplay();
 
-            // Khởi động đếm ngược 60 giây gửi lại mã
             resendCooldown = 60f;
             if (resendButton != null) resendButton.interactable = false;
 
@@ -298,9 +295,10 @@ namespace TrollArena.Client.UI.Register
 
         private void HandleVerifyClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -309,13 +307,13 @@ namespace TrollArena.Client.UI.Register
 
             if (string.IsNullOrWhiteSpace(currentEmail))
             {
-                ShowError("Không tìm thấy thông tin email đăng ký.");
+                ShowError("Registration email not found. Please go back and try again.");
                 return;
             }
 
             if (currentOtp.Length != 6)
             {
-                ShowError("Vui lòng nhập đủ 6 chữ số mã OTP.");
+                ShowError("Enter all six digits of the verification code.");
                 return;
             }
 
@@ -344,7 +342,7 @@ namespace TrollArena.Client.UI.Register
         {
             if (errorText != null)
             {
-                errorText.ShowAnimatedError("Đăng ký thành công! Đang chuyển về màn hình đăng nhập...", Color.green);
+                errorText.ShowAnimatedError("Registration successful. Returning to the login screen...", Color.green);
             }
 
             yield return new WaitForSeconds(1.2f);
@@ -354,7 +352,6 @@ namespace TrollArena.Client.UI.Register
 
         private void GoToLoginImmediately()
         {
-            // Quay về màn hình Login theo đúng yêu cầu
             if (verificationPanel != null)
                 verificationPanel.SetActive(false);
 
@@ -384,18 +381,19 @@ namespace TrollArena.Client.UI.Register
 
         private void HandleResendClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (resendCooldown > 0f)
                 return;
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager chưa được khởi tạo.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(currentEmail))
             {
-                ShowError("Không tìm thấy email đăng ký.");
+                ShowError("Registration email not found. Please go back and try again.");
                 return;
             }
 
@@ -409,10 +407,9 @@ namespace TrollArena.Client.UI.Register
 
             if (errorText != null)
             {
-                errorText.ShowAnimatedError("Mã OTP mới đã được gửi tới email của bạn!", Color.cyan);
+                errorText.ShowAnimatedError("A new verification code has been sent to your email.", Color.cyan);
             }
 
-            // Đặt lại thời gian đếm ngược 60 giây
             resendCooldown = 60f;
             if (resendButton != null) resendButton.interactable = false;
 
@@ -426,6 +423,7 @@ namespace TrollArena.Client.UI.Register
 
         private void HandleBackClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (verificationPanel != null)
                 verificationPanel.SetActive(false);
 

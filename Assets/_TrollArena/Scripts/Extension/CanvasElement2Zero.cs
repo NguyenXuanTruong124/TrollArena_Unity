@@ -7,7 +7,6 @@ namespace Ecc
     {
         private void Awake()
         {
-            // Set the canvas element's position to zero
             if (TryGetComponent<RectTransform>(out var rectTransform))
             {
                 rectTransform.anchoredPosition = Vector2.zero;
@@ -20,7 +19,6 @@ namespace Ecc
 
         private void OnDrawGizmos()
         {
-            // Draw the camera aspect in Gizmos
             Camera camera = Camera.main;
             if (camera != null)
             {
@@ -31,7 +29,6 @@ namespace Ecc
                 Gizmos.DrawWireCube(transform.position, new Vector3(camWidth, camHeight, 0));
 
 #if UNITY_EDITOR
-                // Calculate top right position in world space
                 Vector3 topRight = transform.position + new Vector3(-camWidth / 2 + .2f, camHeight / 2 - .5f, 0);
                 Handles.Label(topRight, name);
 #endif

@@ -13,22 +13,31 @@ namespace TrollArena.Client.Audio
         public AudioClip lobbyMusic;
         public AudioClip gameplayMusic;
         public AudioClip resultMusic;
+        public AudioClip winMusic;
+        public AudioClip loseMusic;
 
         [Header("UI")]
         public AudioClip buttonHover;
         public AudioClip buttonClick;
         public AudioClip panelOpen;
         public AudioClip panelClose;
+        public AudioClip errorSound;
+        public AudioClip successSound;
+        public AudioClip shopPurchaseSuccess;
+        public AudioClip equipItem;
 
-        [Header("Lobby")]
+        [Header("Lobby & Match Flow")]
         public AudioClip playerReady;
         public AudioClip countdown;
         public AudioClip matchStart;
+        public AudioClip timerTick;
+        public AudioClip fireworkSfx;
 
         [Header("Gameplay")]
         public AudioClip giftPickup;
         public AudioClip itemPickup;
         public AudioClip giftDeposit;
+        public AudioClip jump;
 
         [Header("Combat")]
         public AudioClip bombExplosion;

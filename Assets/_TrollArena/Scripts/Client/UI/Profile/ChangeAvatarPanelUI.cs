@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Profile;
 using TrollArena.Shared.Room;
@@ -97,7 +98,6 @@ namespace TrollArena.Client.UI.Profile
 
             if (avatarSlotPrefab == null && avatarGridContainer != null)
             {
-                // Nếu trong Avatar_Grid đã có sẵn GameObject Avatar mẫu
                 Transform template = avatarGridContainer.Find("Avatar");
                 if (template != null)
                 {
@@ -151,7 +151,6 @@ namespace TrollArena.Client.UI.Profile
             AvatarDatabaseSO db = avatarDatabase != null ? avatarDatabase : AvatarDatabaseSO.Instance;
             if (db == null || db.Avatars == null) return;
 
-            // Nếu avatarSlotPrefab là con của avatarGridContainer, giữ nó lại làm template ẩn
             GameObject template = null;
             if (avatarSlotPrefab != null && avatarSlotPrefab.transform.parent == avatarGridContainer)
             {
@@ -159,7 +158,6 @@ namespace TrollArena.Client.UI.Profile
                 template.SetActive(false);
             }
 
-            // Xóa các slot đã spawn trước đó (trừ template)
             for (int i = avatarGridContainer.childCount - 1; i >= 0; i--)
             {
                 Transform child = avatarGridContainer.GetChild(i);
@@ -170,7 +168,6 @@ namespace TrollArena.Client.UI.Profile
             }
             spawnedSlots.Clear();
 
-            // Sinh các slot
             for (int i = 0; i < db.Avatars.Count; i++)
             {
                 AvatarItem item = db.Avatars[i];
@@ -224,6 +221,7 @@ namespace TrollArena.Client.UI.Profile
 
         public void SelectAvatar(string avatarId)
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedAvatarId = avatarId;
 
             for (int i = 0; i < spawnedSlots.Count; i++)
@@ -237,6 +235,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleSaveClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (!string.IsNullOrEmpty(selectedAvatarId))
             {
                 if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
@@ -258,6 +257,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleCancelClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             selectedAvatarId = originalAvatarId;
             onCancelledCallback?.Invoke();
             OnCancelled?.Invoke();

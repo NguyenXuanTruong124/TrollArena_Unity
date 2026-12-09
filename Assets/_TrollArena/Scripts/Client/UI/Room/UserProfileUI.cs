@@ -89,7 +89,6 @@ namespace TrollArena.Client.UI.Room
         {
             if (profilePanel == null)
             {
-                // Tự động tìm Profile_Panel trong Canvas nếu chưa gán
                 Transform canvas = transform.root.Find("Canvas");
                 if (canvas == null && transform.parent != null && transform.parent.parent != null)
                 {
@@ -124,7 +123,6 @@ namespace TrollArena.Client.UI.Room
         {
             if (nameText == null)
             {
-                // Tự động tìm Text_Name ở con của Table_Profile
                 Transform foundName = transform.Find("Text_Name");
                 if (foundName != null)
                 {
@@ -136,7 +134,6 @@ namespace TrollArena.Client.UI.Room
                 }
             }
 
-            // Tự động tìm avatar Image nếu chưa gán
             if (avatarImage == null)
             {
                 Transform foundAvatar = transform.Find("Avatar");
@@ -145,7 +142,6 @@ namespace TrollArena.Client.UI.Room
                 if (foundAvatar != null) avatarImage = foundAvatar.GetComponent<Image>();
             }
 
-            // Tự động tìm Gems và Coins ở các Table lân cận (nếu chưa gán)
             if (transform.parent != null)
             {
                 if (gemsText == null)

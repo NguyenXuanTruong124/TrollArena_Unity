@@ -1,3 +1,5 @@
+using TrollArena.Client.Chat;
+using TrollArena.Client.Network;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -14,10 +16,16 @@ namespace TrollArena.Client.Player
 
         private float movementAccumulator;
         private uint nextInputSequence;
+        private string diagnosticLocalInputOperation;
+        private string diagnosticRpcOperation;
+        public void DiagnosticInputState(string eventName)
+        {
+            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent(eventName, $"Component=ClientPlayerInput | CharacterObjectId={NetworkObjectId} | OwnerClientId={OwnerClientId} | IsOwner={IsOwner} | Enabled={enabled} | ActionMapEnabled={inputActions?.Player.enabled} | PredictionPresent={movementPrediction != null} | PredictionReady={movementPrediction?.DiagnosticReady} | Sequence={nextInputSequence} | InputEpoch={networkPlayerMovement?.MovementEpoch} | Alive={playerState?.IsAlive.Value} | Forced={networkPlayerMovement?.IsForcedMovementLocked} | RespawnAckPending={networkPlayerMovement?.IsWaitingForRespawnAck}");
+        }
 
         private bool jumpBuffered;
         private bool sprintHeld;
-        public bool IsSprintHeld => sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed());
+        public bool IsSprintHeld => !ClientChatInputLock.IsInputBlocked && (sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed()));
 
         [SerializeField]
         private ClientPlayerMovementPrediction movementPrediction;
@@ -51,12 +59,14 @@ namespace TrollArena.Client.Player
         public override void OnGainedOwnership()
         {
             base.OnGainedOwnership();
+            DiagnosticInputState("OWNERSHIP_GAINED");
             Debug.Log($"[PLAYER INPUT] OnGainedOwnership ClientId={OwnerClientId}");
             EnableInput();
         }
 
         public override void OnLostOwnership()
         {
+            DiagnosticInputState("OWNERSHIP_LOST");
             DisableInput();
             base.OnLostOwnership();
         }
@@ -108,12 +118,14 @@ namespace TrollArena.Client.Player
         private void HandleJumpPerformed(
             UnityEngine.InputSystem.InputAction.CallbackContext context)
         {
+            if (ClientChatInputLock.IsInputBlocked) return;
             jumpBuffered = true;
         }
 
         private void HandleSprintPerformed(
             UnityEngine.InputSystem.InputAction.CallbackContext context)
         {
+            if (ClientChatInputLock.IsInputBlocked) return;
             sprintHeld = true;
         }
 
@@ -125,6 +137,12 @@ namespace TrollArena.Client.Player
 
         private void Update()
         {
+            if (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended == true)
+            { 
+                movementAccumulator = 0f; 
+                jumpBuffered = sprintHeld = false; 
+                return; 
+            }
             if (!IsOwner || !IsSpawned) return;
 
             if (NetworkManager.Singleton == null) return;
@@ -144,8 +162,20 @@ namespace TrollArena.Client.Player
                 jumpBuffered = false;
                 return;
             }
-
+            bool chatInputBlocked = ClientChatInputLock.IsInputBlocked;
+            if (chatInputBlocked)
+            {
+                jumpBuffered = false;
+                sprintHeld = false;
+            }
             Vector2 movementInput = ReadMovementInput();
+            if (ClientReconnectManager.Instance?.State == ClientReconnectState.ConnectedAndRestored &&
+                diagnosticLocalInputOperation != ClientReconnectManager.DiagnosticOperationIdentity)
+            {
+                diagnosticLocalInputOperation = ClientReconnectManager.DiagnosticOperationIdentity;
+                DiagnosticInputState("FIRST_LOCAL_MOVEMENT_INPUT");
+                ClientReconnectManager.DiagnosticEvent("LOCAL_MOVEMENT_SAMPLE", $"Input={movementInput} | Jump={jumpBuffered} | Sprint={sprintHeld}");
+            }
 
             movementAccumulator += Time.unscaledDeltaTime;
 
@@ -154,9 +184,16 @@ namespace TrollArena.Client.Player
                 movementAccumulator -= MovementConstants.TickDeltaTime;
                 bool jumpPressed = jumpBuffered;
                 jumpBuffered = false;
-                bool sprintPressed = sprintHeld || (inputActions != null && inputActions.Player.Sprint.IsPressed());
+                bool sprintPressed = !chatInputBlocked && IsSprintHeld;
                 SimulateMovementTick(movementInput, jumpPressed, sprintPressed);
             }
+        }
+        public void ClearReconnectBufferedInput()
+        {
+            nextInputSequence = 0;
+            movementAccumulator = 0f;
+            jumpBuffered = false;
+            sprintHeld = false;
         }
 
         private void RefreshMainCamera()
@@ -206,6 +243,12 @@ namespace TrollArena.Client.Player
             bool jumpPressed,
             bool sprintPressed)
         {
+            if (ClientChatInputLock.IsInputBlocked)
+            {
+                movementInput = Vector2.zero;
+                jumpPressed = false;
+                sprintPressed = false;
+            }
             nextInputSequence++;
 
             MovementInputCommand command =
@@ -218,6 +261,12 @@ namespace TrollArena.Client.Player
                 );
             movementPrediction.ReceiveInputCommand(command);
             networkPlayerMovement.SubmitMovementInputRpc(movementInput, jumpPressed, sprintPressed, nextInputSequence, networkPlayerMovement.MovementEpoch);
+            if (TrollArena.Client.Network.ClientReconnectManager.Instance?.State == TrollArena.Client.Network.ClientReconnectState.ConnectedAndRestored &&
+                diagnosticRpcOperation != TrollArena.Client.Network.ClientReconnectManager.DiagnosticOperationIdentity)
+            {
+                diagnosticRpcOperation = TrollArena.Client.Network.ClientReconnectManager.DiagnosticOperationIdentity;
+                DiagnosticInputState("FIRST_MOVEMENT_RPC_SENT");
+            }
         }
 
         private void OnDestroy()

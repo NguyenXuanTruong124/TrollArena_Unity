@@ -10,6 +10,17 @@ namespace TrollArena.Client.UI
 
         private NetworkPlayerInventory inventory;
 
+        public bool ReconcileReconnectOwner(ClientPlayerSetup player)
+        {
+            if (!isActiveAndEnabled || crosshair == null || player == null || !player.IsOwner || !player.IsSpawned ||
+                LocalPlayerProvider.LocalPlayer != player) return false;
+            inventory = player.GetComponent<NetworkPlayerInventory>();
+            if (inventory == null || !inventory.IsSpawned) return false;
+            Update();
+            bool expected = inventory.EquippedSlot.Value != NetworkPlayerInventory.NoSlotEquipped &&
+                inventory.GetEquippedItem() != ItemType.BoxingGlove;
+            return crosshair.activeSelf == expected;
+        }
         private void Start()
         {
             crosshair.SetActive(false);

@@ -23,6 +23,7 @@ namespace TrollArena.Client.Audio
         private float fadeDuration = 0.5f;
 
         private Coroutine musicFadeCoroutine;
+        private AudioClip pendingMusicClip;
 
         private const string PREF_MUSIC_VOLUME = "TrollArena_MusicVolume";
         private const string PREF_SFX_VOLUME = "TrollArena_SFXVolume";
@@ -84,23 +85,24 @@ namespace TrollArena.Client.Audio
             }
         }
 
-        public void PlayMusic(AudioClip clip)
+        public void PlayMusic(AudioClip clip, bool loop = true)
         {
             if (clip == null || musicSource == null)
                 return;
 
-            if (musicSource.clip == clip && musicSource.isPlaying)
+            if (musicSource.clip == clip && musicSource.isPlaying && musicSource.loop == loop)
                 return;
 
             if (musicFadeCoroutine != null)
                 StopCoroutine(musicFadeCoroutine);
 
+            pendingMusicClip = clip;
             musicFadeCoroutine = StartCoroutine(
-                FadeMusic(clip)
+                FadeMusic(clip, loop)
             );
         }
 
-        private IEnumerator FadeMusic(AudioClip nextClip)
+        private IEnumerator FadeMusic(AudioClip nextClip, bool loop)
         {
             if (musicSource.isPlaying)
             {
@@ -124,6 +126,7 @@ namespace TrollArena.Client.Audio
 
             musicSource.Stop();
             musicSource.clip = nextClip;
+            musicSource.loop = loop;
             musicSource.volume = 0f;
             musicSource.Play();
 
@@ -144,6 +147,7 @@ namespace TrollArena.Client.Audio
             }
 
             musicSource.volume = musicVolume;
+            pendingMusicClip = null;
             musicFadeCoroutine = null;
         }
 
@@ -177,6 +181,86 @@ namespace TrollArena.Client.Audio
         {
             if (audioLibrary != null)
                 PlayMusic(audioLibrary.resultMusic);
+        }
+
+        public void PlayWinMusic()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.winMusic != null ? audioLibrary.winMusic : audioLibrary.resultMusic;
+            if (clip != null) PlayMusic(clip, true);
+        }
+
+        public void PlayLoseMusic()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.loseMusic != null ? audioLibrary.loseMusic : audioLibrary.resultMusic;
+            if (clip != null) PlayMusic(clip, true);
+        }
+
+        public void StopAllResultAudio()
+        {
+            bool isResultClip = audioLibrary != null &&
+                ((musicSource != null &&
+                  (musicSource.clip == audioLibrary.winMusic ||
+                   musicSource.clip == audioLibrary.loseMusic ||
+                   musicSource.clip == audioLibrary.resultMusic)) ||
+                 pendingMusicClip == audioLibrary.winMusic ||
+                 pendingMusicClip == audioLibrary.loseMusic ||
+                 pendingMusicClip == audioLibrary.resultMusic);
+
+            if (isResultClip)
+            {
+                if (musicFadeCoroutine != null)
+                {
+                    StopCoroutine(musicFadeCoroutine);
+                    musicFadeCoroutine = null;
+                }
+
+                pendingMusicClip = null;
+                if (musicSource != null)
+                {
+                    musicSource.Stop();
+                    musicSource.clip = null;
+                    musicSource.loop = true;
+                    musicSource.volume = musicVolume;
+                }
+            }
+
+            if (sfxSource != null)
+            {
+                sfxSource.Stop();
+            }
+        }
+
+        public void PlayFirework()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.fireworkSfx);
+        }
+
+        public void PlayCountdown()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.countdown);
+        }
+
+        public void PlayTimerTick()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.timerTick);
+        }
+
+        public void PlayShopPurchaseSuccess()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.shopPurchaseSuccess);
+        }
+
+        public void PlayEquipItem()
+        {
+            if (audioLibrary == null) return;
+            AudioClip clip = audioLibrary.equipItem != null ? audioLibrary.equipItem : audioLibrary.buttonClick;
+            if (clip != null) PlaySFX(clip);
         }
 
         public void PlayButtonClick()
@@ -215,6 +299,18 @@ namespace TrollArena.Client.Audio
                 PlaySFX(audioLibrary.panelClose);
         }
 
+        public void PlayErrorSound()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.errorSound);
+        }
+
+        public void PlaySuccessSound()
+        {
+            if (audioLibrary != null)
+                PlaySFX(audioLibrary.successSound);
+        }
+
         public void PlayPlayerReady()
         {
             if (audioLibrary != null)
@@ -232,7 +328,12 @@ namespace TrollArena.Client.Audio
             if (audioLibrary != null)
                 PlaySFX(audioLibrary.giftDeposit);
         }
+        public void PlayJump()
+        {
+            if (audioLibrary == null) return;
 
+            PlaySFX(audioLibrary.jump);
+        }
         public void PlaySFX3D(
     AudioClip clip,
     Vector3 position,

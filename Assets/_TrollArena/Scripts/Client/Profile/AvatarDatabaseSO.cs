@@ -25,9 +25,6 @@ namespace TrollArena.Client.Profile
 
         private static AvatarDatabaseSO cachedInstance;
 
-        /// <summary>
-        /// Truy cập nhanh database từ Resources nếu có
-        /// </summary>
         public static AvatarDatabaseSO Instance
         {
             get
@@ -40,10 +37,6 @@ namespace TrollArena.Client.Profile
             }
         }
 
-        /// <summary>
-        /// Lấy Sprite tương ứng với avatarId theo định dạng Tròn (Circle) hoặc Vuông (Square).
-        /// Mặc định: Circle (dùng cho Menu & Lobby), Square (dùng cho Profile Panel).
-        /// </summary>
         public Sprite GetAvatarSprite(string avatarId, AvatarType type = AvatarType.Circle)
         {
             if (string.IsNullOrWhiteSpace(avatarId))
@@ -60,7 +53,6 @@ namespace TrollArena.Client.Profile
                 }
             }
 
-            // Fallback: Tìm avatar default
             for (int i = 0; i < avatars.Count; i++)
             {
                 if (avatars[i] != null && avatars[i].avatarId == defaultAvatarId)
@@ -70,7 +62,6 @@ namespace TrollArena.Client.Profile
                 }
             }
 
-            // Fallback: Lấy avatar đầu tiên có Sprite hợp lệ
             if (avatars.Count > 0 && avatars[0] != null)
             {
                 Sprite s = avatars[0].GetSprite(type);
@@ -84,9 +75,6 @@ namespace TrollArena.Client.Profile
         public Sprite GetSquareAvatar(string avatarId) => GetAvatarSprite(avatarId, AvatarType.Square);
         public Sprite GetFramedAvatar(string avatarId) => GetAvatarSprite(avatarId, AvatarType.Framed);
 
-        /// <summary>
-        /// Lấy toàn bộ thông tin AvatarItem theo avatarId
-        /// </summary>
         public AvatarItem GetAvatarItem(string avatarId)
         {
             if (string.IsNullOrWhiteSpace(avatarId))
@@ -105,9 +93,6 @@ namespace TrollArena.Client.Profile
             return null;
         }
 
-        /// <summary>
-        /// Kiểm tra xem avatarId có nằm trong danh sách avatar hợp lệ không
-        /// </summary>
         public bool Contains(string avatarId)
         {
             if (string.IsNullOrWhiteSpace(avatarId)) return false;

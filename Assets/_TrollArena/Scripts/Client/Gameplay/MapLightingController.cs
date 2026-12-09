@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -109,7 +108,6 @@ namespace TrollArena.Client.Gameplay
 
         private void ApplyEnvironment(MapLightingSettings settings)
         {
-            // Skybox
             if (settings.skybox != null)
             {
                 RenderSettings.skybox = settings.skybox;
@@ -121,7 +119,6 @@ namespace TrollArena.Client.Gameplay
                 );
             }
 
-            // Ambient Lighting
             RenderSettings.ambientMode = settings.ambientMode;
             RenderSettings.ambientIntensity =
                 settings.ambientIntensity;
@@ -143,7 +140,6 @@ namespace TrollArena.Client.Gameplay
                     settings.ambientFlatColor;
             }
 
-            // Fog
             RenderSettings.fog = settings.enableFog;
             RenderSettings.fogMode = settings.fogMode;
             RenderSettings.fogColor = settings.fogColor;

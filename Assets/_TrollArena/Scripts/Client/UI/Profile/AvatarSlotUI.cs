@@ -164,7 +164,6 @@ namespace TrollArena.Client.UI.Profile
 
             while (true)
             {
-                // Fade out
                 float elapsed = 0f;
                 while (elapsed < duration)
                 {
@@ -174,7 +173,6 @@ namespace TrollArena.Client.UI.Profile
                     yield return null;
                 }
 
-                // Fade in
                 elapsed = 0f;
                 while (elapsed < duration)
                 {

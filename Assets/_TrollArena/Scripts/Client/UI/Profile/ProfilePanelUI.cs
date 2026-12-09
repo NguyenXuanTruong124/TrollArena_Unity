@@ -2,6 +2,7 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Profile;
 using TrollArena.Client.UI.MatchHistory;
@@ -60,7 +61,6 @@ namespace TrollArena.Client.UI.Profile
         {
             AutoFindComponents();
 
-            // Mặc định ẩn ChangeAvatarPanel khi khởi động
             if (changeAvatarPanel != null) changeAvatarPanel.SetActive(false);
             else if (changeAvatarPanelUI != null) changeAvatarPanelUI.Close();
         }
@@ -69,7 +69,6 @@ namespace TrollArena.Client.UI.Profile
         {
             AutoFindComponents();
 
-            // Mặc định khi mở Profile_Panel: ChangeAvatarPanel luôn ẨN trước
             if (changeAvatarPanel != null)
             {
                 changeAvatarPanel.SetActive(false);
@@ -85,11 +84,9 @@ namespace TrollArena.Client.UI.Profile
                 AuthManager.Instance.OnProfileUpdated += HandleProfileUpdated;
                 AuthManager.Instance.OnProfileUpdateFailed += HandleProfileUpdateFailed;
 
-                // Tải thông tin mới nhất từ Server khi mở Panel
                 AuthManager.Instance.LoadMyProfile();
             }
 
-            // Hiển thị dữ liệu hiện tại ngay lập tức
             UpdateUIFromCurrentUser();
         }
 
@@ -108,7 +105,6 @@ namespace TrollArena.Client.UI.Profile
             SetupListeners();
             UpdateUIFromCurrentUser();
 
-            // Khi mới vào game chưa đăng nhập -> Đảm bảo ẩn Profile_Panel
             if (AuthManager.Instance == null || !AuthManager.Instance.IsLoggedIn)
             {
                 gameObject.SetActive(false);
@@ -235,7 +231,6 @@ namespace TrollArena.Client.UI.Profile
                 nameInputField.onEndEdit.AddListener(OnNameEndEdit);
             }
 
-            // Email là Read-Only nên không lắng nghe onEndEdit
         }
 
         public void UpdateUIFromCurrentUser()
@@ -257,11 +252,11 @@ namespace TrollArena.Client.UI.Profile
             if (emailInputField != null)
             {
                 emailInputField.text = user.email ?? "";
-                emailInputField.interactable = false; // KHÓA EMAIL: Không cho phép người dùng sửa
+                emailInputField.interactable = false;
             }
             if (emailText != null)
             {
-                emailText.text = !string.IsNullOrEmpty(user.email) ? user.email : "Chưa liên kết email";
+                emailText.text = !string.IsNullOrEmpty(user.email) ? user.email : "No email linked";
             }
 
             currentSelectedAvatarId = !string.IsNullOrEmpty(user.avatar) ? user.avatar : "avatar_01";
@@ -285,13 +280,13 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleRenameClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (nameInputField != null)
             {
                 string currentEnteredName = nameInputField.text.Trim();
                 var user = AuthManager.Instance?.CurrentUser;
                 string currentSavedName = user != null ? (!string.IsNullOrWhiteSpace(user.displayName) ? user.displayName : user.username) : "";
 
-                // Flow: Nếu người dùng đã nhập tên mới vào ô -> Bấm button Edit là LƯU LUÔN!
                 if (!string.IsNullOrEmpty(currentEnteredName) && currentEnteredName != currentSavedName)
                 {
                     SaveProfile();
@@ -299,7 +294,6 @@ namespace TrollArena.Client.UI.Profile
                     return;
                 }
 
-                // Nếu chưa nhập tên khác -> Kích hoạt ô nhập để người dùng gõ
                 nameInputField.interactable = true;
                 nameInputField.Select();
                 nameInputField.ActivateInputField();
@@ -320,6 +314,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleChangeAvatarClicked()
         {
+            AudioManager.Instance?.PlayPanelOpen();
             if (changeAvatarPanelUI == null && changeAvatarPanel != null)
             {
                 changeAvatarPanelUI = changeAvatarPanel.GetComponent<ChangeAvatarPanelUI>();
@@ -334,10 +329,8 @@ namespace TrollArena.Client.UI.Profile
                 AutoFindComponents();
             }
 
-            // Mở panel ChangeAvatarPanel riêng biệt
             if (changeAvatarPanelUI != null)
             {
-                // Tạm thời ẩn Profile_Panel để không bị đè lên ChangeAvatarPanel
                 gameObject.SetActive(false);
 
                 changeAvatarPanelUI.Open(
@@ -351,7 +344,6 @@ namespace TrollArena.Client.UI.Profile
                     },
                     onClosed: () =>
                     {
-                        // Khi ChangeAvatarPanel đóng (dù Lưu hay Hủy): Hiện lại Profile_Panel
                         gameObject.SetActive(true);
                         UpdateAvatarDisplay(currentSelectedAvatarId);
                     }
@@ -374,14 +366,13 @@ namespace TrollArena.Client.UI.Profile
 
             if (string.IsNullOrEmpty(newName))
             {
-                ShowError("Tên hiển thị không được để trống.");
+                ShowError("Display name cannot be empty.");
                 return;
             }
 
-            // Email giữ nguyên của người chơi hiện tại (không cho sửa email)
             string currentEmail = AuthManager.Instance?.CurrentUser?.email;
 
-            ShowStatus("Đang lưu thay đổi...");
+            ShowStatus("Saving changes...");
             AuthManager.Instance.UpdateProfile(newName, currentEmail, currentSelectedAvatarId);
         }
 
@@ -393,7 +384,7 @@ namespace TrollArena.Client.UI.Profile
         private void HandleProfileUpdated(UserData user)
         {
             UpdateUIFromCurrentUser();
-            ShowStatus("Cập nhật hồ sơ thành công!");
+            ShowStatus("Profile updated.");
         }
 
         private void HandleProfileUpdateFailed(string error)
@@ -421,6 +412,7 @@ namespace TrollArena.Client.UI.Profile
 
         private void HandleMatchHistoryClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (MatchHistoryUIController.Instance != null)
             {
                 MatchHistoryUIController.Instance.OpenMatchHistory();
@@ -441,6 +433,7 @@ namespace TrollArena.Client.UI.Profile
 
         public void ClosePanel()
         {
+            AudioManager.Instance?.PlayPanelClose();
             if (changeAvatarPanelUI != null) changeAvatarPanelUI.Close();
             else if (changeAvatarPanel != null) changeAvatarPanel.SetActive(false);
             gameObject.SetActive(false);

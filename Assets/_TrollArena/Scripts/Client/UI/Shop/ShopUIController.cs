@@ -9,12 +9,10 @@ using TrollArena.Client.Auth;
 using TrollArena.Cosmetics.ReinyV1;
 using TrollArena.Client.Network;
 using TrollArena.Client.Audio;
+using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Shop
 {
-    /// <summary>
-    /// Điều khiển toàn bộ màn hình Shop (Cửa hàng) và Túi đồ (Inventory).
-    /// </summary>
     public class ShopUIController : MonoBehaviour
     {
         [Header("Catalog & References")]
@@ -101,7 +99,6 @@ namespace TrollArena.Client.UI.Shop
         [SerializeField] private Sprite coinIconSprite;
         [SerializeField] private Sprite gemIconSprite;
 
-        // Runtime states
         private ShopItemCategory currentCategory = ShopItemCategory.Character;
         private List<ShopItemSlotUI> spawnedSlots = new List<ShopItemSlotUI>();
         private ShopItemSlotUI currentlySelectedSlot;
@@ -109,7 +106,6 @@ namespace TrollArena.Client.UI.Shop
         private Dictionary<string, ShopBackendItem> backendItemsMap = new Dictionary<string, ShopBackendItem>(StringComparer.OrdinalIgnoreCase);
         private bool isBackendLoaded = false;
 
-        // Events
         public event Action<ShopItemData> OnPurchaseRequested;
         public event Action<ShopItemData> OnEquipRequested;
 
@@ -140,14 +136,12 @@ namespace TrollArena.Client.UI.Shop
                 actionButton.onClick.AddListener(HandleActionButtonClick);
             }
 
-            // Tự tìm InAction_button nếu chưa kéo trong Inspector
             if (inActionButton == null && actionButton != null)
             {
                 var t = actionButton.transform.Find("InAction_button") ?? actionButton.transform.Find("InActionButton");
                 if (t != null) inActionButton = t.gameObject;
             }
 
-            // Tự tìm Tab Highlights nếu chưa kéo trong Inspector
             if (characterTabHighlight == null && characterTabButton != null)
             {
                 var t = characterTabButton.transform.Find("HighLigh") ?? characterTabButton.transform.Find("Highlight");
@@ -166,7 +160,6 @@ namespace TrollArena.Client.UI.Shop
                 if (t != null) emoteTabHighlight = t.gameObject;
             }
 
-            // Tự tìm addGemsButton nếu chưa kéo trong Inspector
             if (addGemsButton == null)
             {
                 foreach (var b in GetComponentsInChildren<Button>(true))
@@ -185,7 +178,6 @@ namespace TrollArena.Client.UI.Shop
                 addGemsButton.onClick.AddListener(HandleTopUpClicked);
             }
 
-            // Tự động liên kết previewStage với CharacterRotateHandler trên Model3D nếu có
             if (previewStage != null)
             {
                 var rotateHandler = GetComponentInChildren<CharacterRotateHandler>(true);
@@ -195,10 +187,8 @@ namespace TrollArena.Client.UI.Shop
                 }
             }
 
-            // Mặc định luôn sở hữu skin gốc
             ownedItemIds.Add("reiny_default");
 
-            // Tự động ẩn panel khi khởi động game
             if (AuthManager.Instance == null || !AuthManager.Instance.IsLoggedIn)
             {
                 gameObject.SetActive(false);
@@ -221,7 +211,6 @@ namespace TrollArena.Client.UI.Shop
                 AuthManager.Instance.OnProfileUpdated += HandleProfileUpdated;
             }
 
-            // ⚡ 1. NẠP NGAY DỮ LIỆU TỪ RAM (0ms tức thì, không bắt người chơi chờ mạng)
             if (ShopApiClient.IsShopItemsLoaded)
             {
                 backendItemsMap.Clear();
@@ -244,12 +233,10 @@ namespace TrollArena.Client.UI.Shop
 
             UpdateCategoryTabVisuals();
             UpdateUserCurrencies();
-            RefreshShopView(); // Render ngay lập tức frame đầu tiên!
+            RefreshShopView();
 
-            // ⚡ 2. CHẠY NGẦM RE-VALIDATION (Tải ngầm đồng bộ tiếp từ server nếu có thay đổi)
             if (ApiClient != null)
             {
-                // Tải thông tin danh mục, giá tiền và loại tiền (Coins/Gems) thực tế từ Backend
                 StartCoroutine(ApiClient.FetchShopItems(
                     items =>
                     {
@@ -307,9 +294,6 @@ namespace TrollArena.Client.UI.Shop
             UpdateUserCurrencies();
         }
 
-        /// <summary>
-        /// Xử lý bấm nút (+) nạp Gems: Lấy SSO ticket rồi mở trang Web nạp tiền, tự động cập nhật số dư ví
-        /// </summary>
         public void HandleTopUpClicked()
         {
             AudioManager.Instance?.PlayButtonClick();
@@ -394,9 +378,6 @@ namespace TrollArena.Client.UI.Shop
             topUpPollingCoroutine = null;
         }
 
-        /// <summary>
-        /// Cập nhật hiển thị số dư Coins & Gems từ AuthManager
-        /// </summary>
         public void UpdateUserCurrencies()
         {
             if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
@@ -408,15 +389,11 @@ namespace TrollArena.Client.UI.Shop
             }
             else
             {
-                // Giá trị demo nếu chưa login
                 if (coinsText != null) coinsText.text = "12,450";
                 if (gemsText != null) gemsText.text = "250";
             }
         }
 
-        /// <summary>
-        /// Cập nhật danh sách các Item ID mà người chơi đã sở hữu từ Backend
-        /// </summary>
         public void SetOwnedItems(IEnumerable<string> itemIds)
         {
             ownedItemIds.Clear();
@@ -436,19 +413,14 @@ namespace TrollArena.Client.UI.Shop
             RefreshShopView();
         }
 
-        /// <summary>
-        /// Chuyển đổi tab danh mục (Character, Accessory, Emote)
-        /// </summary>
         public void SwitchCategory(ShopItemCategory category)
         {
+            AudioManager.Instance?.PlayButtonClick();
             currentCategory = category;
             UpdateCategoryTabVisuals();
             RefreshShopView();
         }
 
-        /// <summary>
-        /// Cập nhật bật/tắt khung viền highlight của từng tab danh mục
-        /// </summary>
         private void UpdateCategoryTabVisuals()
         {
             if (characterTabHighlight != null) characterTabHighlight.SetActive(currentCategory == ShopItemCategory.Character);
@@ -456,9 +428,6 @@ namespace TrollArena.Client.UI.Shop
             if (emoteTabHighlight != null) emoteTabHighlight.SetActive(currentCategory == ShopItemCategory.Emote);
         }
 
-        /// <summary>
-        /// Làm mới toàn bộ lưới vật phẩm theo danh mục hiện tại
-        /// </summary>
         public void RefreshShopView()
         {
             List<ShopItemData> items = new List<ShopItemData>();
@@ -470,13 +439,11 @@ namespace TrollArena.Client.UI.Shop
                 {
                     if (itm == null) continue;
 
-                    // Nếu backend đã tải dữ liệu, chỉ hiển thị vật phẩm đang bán (is_active)
                     if (isBackendLoaded)
                     {
                         if (!backendItemsMap.TryGetValue(itm.ItemId, out var beItem) &&
                             !backendItemsMap.TryGetValue(itm.DisplayName, out beItem))
                         {
-                            // Backend đã ẩn hoặc không có vật phẩm này trong Shop
                             continue;
                         }
 
@@ -503,7 +470,6 @@ namespace TrollArena.Client.UI.Shop
             }
             else if (reinySkinCatalog != null && currentCategory == ShopItemCategory.Character)
             {
-                // Tự động chuyển đổi các skin trong ReinySkinCatalog thành ShopItemData với giá và loại tiền chính xác từ Backend
                 foreach (var skin in reinySkinCatalog.Skins)
                 {
                     if (skin == null) continue;
@@ -513,11 +479,9 @@ namespace TrollArena.Client.UI.Shop
 
                     if (isBackendLoaded)
                     {
-                        // Khi đã kết nối Backend thành công: Chỉ hiển thị những skin đang được kích hoạt bán (is_active == true)
                         if (!backendItemsMap.TryGetValue(skin.SkinId, out var beItem) &&
                             !backendItemsMap.TryGetValue(skin.DisplayName, out beItem))
                         {
-                            // Skin này không có trong Shop Backend hoặc đã bị Quản trị viên ẩn đi (is_active = false)
                             continue;
                         }
 
@@ -540,7 +504,6 @@ namespace TrollArena.Client.UI.Shop
                     }
                     else
                     {
-                        // Fallback chỉ dùng khi hoàn toàn offline (chưa kết nối Backend)
                         switch (skin.SkinId)
                         {
                             case "reiny_forest":
@@ -574,7 +537,6 @@ namespace TrollArena.Client.UI.Shop
                 return;
             }
 
-            // Tái sử dụng hoặc sinh slot mới
             int count = items.Count;
             if (count == 0)
             {
@@ -619,7 +581,6 @@ namespace TrollArena.Client.UI.Shop
                 }
             }
 
-            // Ẩn các slot dư thừa
             for (int i = count; i < spawnedSlots.Count; i++)
             {
                 spawnedSlots[i].gameObject.SetActive(false);
@@ -629,18 +590,16 @@ namespace TrollArena.Client.UI.Shop
         private void OnSlotClicked(ShopItemSlotUI clickedSlot)
         {
             if (clickedSlot == null) return;
+            AudioManager.Instance?.PlayButtonClick();
 
-            // Bỏ chọn ô cũ
             if (currentlySelectedSlot != null)
             {
                 currentlySelectedSlot.SetSelected(false);
             }
 
-            // Chọn ô mới
             currentlySelectedSlot = clickedSlot;
             currentlySelectedSlot.SetSelected(true);
 
-            // Cập nhật thông tin và 3D Preview
             UpdatePreviewDetails(clickedSlot.ItemData, clickedSlot.IsOwned);
         }
 
@@ -648,13 +607,11 @@ namespace TrollArena.Client.UI.Shop
         {
             if (itemData == null) return;
 
-            // 1. Cập nhật tên skin
             if (previewItemNameText != null)
             {
                 previewItemNameText.text = itemData.DisplayName;
             }
 
-            // 2. Cập nhật 3D Preview Model
             CharacterPreviewStage stage = previewStage != null ? previewStage : CharacterPreviewStage.Instance;
             if (stage != null)
             {
@@ -668,21 +625,16 @@ namespace TrollArena.Client.UI.Shop
                 }
             }
 
-            // 3. Cập nhật trạng thái Nút Đỏ (ActionButton) vs Nút Xám (InAction_button)
             if (actionButton != null && actionButtonText != null)
             {
                 if (isOwned)
                 {
-                    // ĐÃ SỞ HỮU:
-                    // Bên Shop không cho trang bị -> Hiện nút xám InAction_button, khóa tương tác, hiển thị text OWNED
                     if (inActionButton != null) inActionButton.SetActive(true);
                     actionButton.interactable = false;
                     actionButtonText.text = !string.IsNullOrEmpty(ownedButtonText) ? ownedButtonText : "OWNED";
                 }
                 else
                 {
-                    // CHƯA SỞ HỮU:
-                    // Ẩn nút xám, hiện nút đỏ ActionButton cho phép mua, text chỉ hiển thị số tiền cần để mua
                     if (inActionButton != null) inActionButton.SetActive(false);
                     actionButton.interactable = true;
                     string currency = itemData.CurrencyType == ShopCurrencyType.Coins ? "COINS" : "GEMS";
@@ -698,13 +650,12 @@ namespace TrollArena.Client.UI.Shop
             var item = currentlySelectedSlot.ItemData;
             bool isOwned = currentlySelectedSlot.IsOwned;
 
-            // Bên Shop không có tính năng trang bị -> nếu đã sở hữu thì không làm gì
             if (isOwned)
             {
                 return;
             }
 
-            // Mua (Purchase)
+            AudioManager.Instance?.PlayButtonClick();
             actionButton.interactable = false;
             if (actionButtonText != null) actionButtonText.text = "BUYING...";
 
@@ -713,13 +664,13 @@ namespace TrollArena.Client.UI.Shop
                 res =>
                 {
                     Debug.Log($"[SHOP] Mua thành công món: {item.DisplayName}!");
+                    NotificationPopupUI.ShowSuccess($"Purchased {item.DisplayName} successfully!");
                     ownedItemIds.Add(item.ItemId);
                     currentlySelectedSlot.UpdateOwnershipState(true);
                     UpdateUserCurrencies();
                     UpdatePreviewDetails(item, true);
                     OnPurchaseRequested?.Invoke(item);
 
-                    // Đồng bộ ngay sang Inventory để khi mở Túi đồ có sẵn vật phẩm mới mua
                     var invController = FindFirstObjectByType<TrollArena.Client.UI.Inventory.InventoryUIController>(FindObjectsInactive.Include);
                     if (invController != null)
                     {
@@ -729,6 +680,10 @@ namespace TrollArena.Client.UI.Shop
                 err =>
                 {
                     Debug.LogError($"[SHOP] Mua thất bại: {err}");
+                    string displayErr = !string.IsNullOrWhiteSpace(err)
+                        ? err
+                        : "Could not complete the purchase. Check your inventory and balance.";
+                    NotificationPopupUI.ShowError(displayErr);
                     actionButton.interactable = true;
                     string currency = item.CurrencyType == ShopCurrencyType.Coins ? "COINS" : "GEMS";
                     if (actionButtonText != null) actionButtonText.text = item.Price == 0 ? "FREE" : $"{item.Price:N0} {currency}";
@@ -738,6 +693,7 @@ namespace TrollArena.Client.UI.Shop
 
         public void CloseShop()
         {
+            AudioManager.Instance?.PlayPanelClose();
             gameObject.SetActive(false);
         }
     }

@@ -75,10 +75,6 @@ namespace TrollArena.Client.Network
         public List<ShopBackendItem> data = new List<ShopBackendItem>();
     }
 
-    /// <summary>
-    /// API Client kết nối các chức năng Shop và Inventory với NestJS Backend.
-    /// Có tích hợp In-Memory Cache (RAM) để mở Shop và Inventory tức thì 0ms không độ trễ.
-    /// </summary>
     public class ShopApiClient : MonoBehaviour
     {
         public static ShopApiClient Instance
@@ -103,9 +99,6 @@ namespace TrollArena.Client.Network
 
         [SerializeField] private string baseUrl = "http://localhost:3000";
 
-        // ==========================================
-        // STATIC CACHE TRONG BỘ NHỚ RAM
-        // ==========================================
         public static List<ShopBackendItem> CachedShopItems { get; private set; } = new List<ShopBackendItem>();
         public static Dictionary<string, ShopBackendItem> CachedShopItemsMap { get; private set; } = new Dictionary<string, ShopBackendItem>(StringComparer.OrdinalIgnoreCase);
         public static HashSet<string> CachedOwnedItemIds { get; private set; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -158,9 +151,6 @@ namespace TrollArena.Client.Network
             IsInventoryLoaded = false;
         }
 
-        /// <summary>
-        /// Tải ngầm toàn bộ dữ liệu Shop và Kho đồ vào RAM ngay khi đăng nhập
-        /// </summary>
         public void PreloadAll(Action onComplete = null)
         {
             if (IsPreloading) return;
@@ -172,10 +162,8 @@ namespace TrollArena.Client.Network
             IsPreloading = true;
             Debug.Log("[SHOP-CACHE] 🚀 Bắt đầu tải ngầm Shop & Kho đồ vào RAM...");
 
-            // 1. Tải danh mục shop & giá tiền
             yield return FetchShopItems(null, null);
 
-            // 2. Tải kho đồ người chơi (nếu đã đăng nhập)
             if (AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
             {
                 yield return FetchMyInventory(null, null);
@@ -188,16 +176,24 @@ namespace TrollArena.Client.Network
 
         private string ExtractErrorMessage(UnityWebRequest request)
         {
-            if (request == null) return "Lỗi không xác định.";
+            if (request == null) return "Something went wrong. Please try again.";
             string body = request.downloadHandler?.text;
-            if (string.IsNullOrWhiteSpace(body))
+            Debug.LogWarning($"[SHOP-API] HTTP {request.responseCode}: {request.error} | {body}");
+
+            if (request.responseCode == 0 || string.IsNullOrWhiteSpace(body))
             {
-                return $"Lỗi kết nối máy chủ (Mã: {request.responseCode})";
+                return "Unable to connect to the server. Please check your internet connection and try again.";
             }
 
             if (request.responseCode == 401 && body.Contains("SESSION_TERMINATED"))
             {
                 Auth.AuthManager.Instance?.NotifySessionTerminated();
+                return "Your account has been logged in from another device!";
+            }
+
+            if (request.responseCode >= 500)
+            {
+                return "Could not complete the request. Please try again later.";
             }
 
             try
@@ -210,7 +206,13 @@ namespace TrollArena.Client.Network
             }
             catch { }
 
-            return body;
+            return request.responseCode switch
+            {
+                401 => "Your session has expired. Please log in again.",
+                403 => "You do not have permission to perform this action.",
+                404 => "Item not found.",
+                _ => "Could not complete the request. Please try again."
+            };
         }
 
         private string GetEffectiveBaseUrl()
@@ -228,15 +230,12 @@ namespace TrollArena.Client.Network
             return AuthManager.Instance != null ? AuthManager.Instance.AccessToken : "";
         }
 
-        /// <summary>
-        /// Lấy toàn bộ danh sách item đã sở hữu của người chơi từ DB
-        /// </summary>
         public IEnumerator FetchMyInventory(Action<List<string>> onSuccess, Action<string> onError)
         {
             string token = GetAccessToken();
             if (string.IsNullOrEmpty(token))
             {
-                onError?.Invoke("Chưa đăng nhập tài khoản.");
+                onError?.Invoke("Please log in to continue.");
                 yield break;
             }
 
@@ -250,7 +249,8 @@ namespace TrollArena.Client.Network
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                onError?.Invoke($"Lỗi tải kho đồ ({request.responseCode}): {request.error}");
+                Debug.LogWarning($"[SHOP-API] FetchMyInventory failed ({request.responseCode}): {request.error}");
+                onError?.Invoke("Unable to load inventory. Please try again.");
                 yield break;
             }
 
@@ -260,7 +260,6 @@ namespace TrollArena.Client.Network
             try
             {
                 string rawJson = request.downloadHandler.text;
-                // Unity JsonUtility không parse mảng root trực tiếp nên bọc lại
                 string wrappedJson = "{\"items\":" + rawJson + "}";
                 InventoryResponseWrapper wrapper = JsonUtility.FromJson<InventoryResponseWrapper>(wrappedJson);
 
@@ -280,7 +279,6 @@ namespace TrollArena.Client.Network
                                 ownedIds.Add(record.item_id);
                             }
 
-                            // Đọc trạng thái is_equipped từ Database Backend
                             if (record.is_equipped)
                             {
                                 if (!string.IsNullOrEmpty(itmName) && (itmName.StartsWith("reiny_") || itmName.ToLower().Contains("skin")))
@@ -305,7 +303,6 @@ namespace TrollArena.Client.Network
                     Debug.Log($"[SHOP-API] 🛡️ Đồng bộ skin đang trang bị từ Database: {equippedSkinId}");
                 }
 
-                // Cập nhật Static Cache trong RAM
                 CachedOwnedItemIds.Clear();
                 CachedOwnedItemIds.Add("reiny_default");
                 foreach (var id in ownedIds)
@@ -323,9 +320,6 @@ namespace TrollArena.Client.Network
             onSuccess?.Invoke(ownedIds);
         }
 
-        /// <summary>
-        /// Lấy toàn bộ danh mục vật phẩm trong Shop từ Backend
-        /// </summary>
         public IEnumerator FetchShopItems(Action<List<ShopBackendItem>> onSuccess, Action<string> onError)
         {
             string url = $"{GetEffectiveBaseUrl().TrimEnd('/')}/api/items?limit=100";
@@ -337,7 +331,8 @@ namespace TrollArena.Client.Network
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                onError?.Invoke($"Lỗi tải danh mục shop ({request.responseCode}): {request.error}");
+                Debug.LogWarning($"[SHOP-API] FetchShopItems failed ({request.responseCode}): {request.error}");
+                onError?.Invoke("Unable to load shop items. Please try again.");
                 yield break;
             }
 
@@ -347,7 +342,6 @@ namespace TrollArena.Client.Network
                 var wrapper = JsonUtility.FromJson<ShopItemsResponseWrapper>(rawJson);
                 var itemsList = wrapper != null ? wrapper.data : new List<ShopBackendItem>();
 
-                // Cập nhật Static Cache trong RAM
                 CachedShopItems = itemsList ?? new List<ShopBackendItem>();
                 CachedShopItemsMap.Clear();
                 foreach (var item in CachedShopItems)
@@ -365,19 +359,17 @@ namespace TrollArena.Client.Network
             }
             catch (Exception ex)
             {
-                onError?.Invoke($"Parse shop items error: {ex.Message}");
+                Debug.LogWarning($"[SHOP-API] Parse shop items error: {ex.Message}");
+                onError?.Invoke("Unable to load shop items. Please try again.");
             }
         }
 
-        /// <summary>
-        /// Mua vật phẩm trong Shop bằng Coins hoặc Gems
-        /// </summary>
         public IEnumerator PurchaseItem(string itemId, Action<PurchaseResponse> onSuccess, Action<string> onError)
         {
             string token = GetAccessToken();
             if (string.IsNullOrEmpty(token))
             {
-                onError?.Invoke("Vui lòng đăng nhập để mua hàng.");
+                onError?.Invoke("Please log in to make a purchase.");
                 yield break;
             }
 
@@ -413,7 +405,6 @@ namespace TrollArena.Client.Network
                     }
                 }
 
-                // Cập nhật ngay món vừa mua vào Cache trong RAM
                 CachedOwnedItemIds.Add(itemId);
                 OnInventoryDataLoaded?.Invoke();
             }
@@ -425,15 +416,12 @@ namespace TrollArena.Client.Network
             onSuccess?.Invoke(res);
         }
 
-        /// <summary>
-        /// Trang bị vật phẩm (skin/avatar) trong kho đồ
-        /// </summary>
         public IEnumerator EquipItem(string itemId, Action onSuccess, Action<string> onError)
         {
             string token = GetAccessToken();
             if (string.IsNullOrEmpty(token))
             {
-                onError?.Invoke("Chưa đăng nhập tài khoản.");
+                onError?.Invoke("Please log in to continue.");
                 yield break;
             }
 

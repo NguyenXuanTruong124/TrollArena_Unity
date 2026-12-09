@@ -110,7 +110,6 @@ namespace TrollArena.Client.VFX
                         elapsed / scaleDuration
                     );
 
-                // Smooth thay vì linear.
                 t = Mathf.SmoothStep(0f, 1f, t);
 
                 visualRoot.transform.localScale =
@@ -141,9 +140,6 @@ namespace TrollArena.Client.VFX
             clone.transform.localScale =
                 visualRoot.transform.lossyScale;
 
-            // Clone chỉ để render.
-            // Xóa các component gameplay nếu visualRoot
-            // vô tình có chúng.
             foreach (Collider col in
                      clone.GetComponentsInChildren<Collider>())
             {

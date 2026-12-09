@@ -22,15 +22,12 @@ namespace TrollArena.Client.UI.GamePlay
             if (currentBomb == null)
                 return;
 
-            // Bomb đã despawn (nổ hoặc cancel).
             if (!currentBomb.IsSpawned)
             {
                 Hide();
                 return;
             }
 
-            // Chưa nhận được thời điểm nổ từ server.
-            // Tiếp tục giữ reference và đợi đồng bộ.
             if (currentBomb.ExplodeServerTime <= 0)
             {
                 SetVisible(false);
@@ -62,7 +59,6 @@ namespace TrollArena.Client.UI.GamePlay
 
             currentBomb = bomb;
 
-            // Để Update quyết định khi nào hiển thị.
             SetVisible(false);
         }
 

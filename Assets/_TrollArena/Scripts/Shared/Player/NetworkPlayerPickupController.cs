@@ -46,6 +46,7 @@ namespace TrollArena.Shared.Player
         private bool CanPickup()
         {
             return playerState != null
+                   && !(GetComponent<NetworkPlayerMovement>()?.ConnectionInputSuspended ?? false)
                    && playerState.IsAlive.Value
                    && !playerState.IsActionDisabled
                    && !playerState.IsInForcedMovement;
@@ -71,7 +72,6 @@ namespace TrollArena.Shared.Player
                     return;
                 }
 
-                // Gift completion uses only this attempt's server-side clock.
                 if (Time.time - startedAt >= minimumPickupDelay)
                 {
                     NetworkScoringGift gift = pendingGift;
@@ -92,7 +92,7 @@ namespace TrollArena.Shared.Player
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
         public void BeginItemPickupRpc(
-            NetworkObjectReference itemReference)
+            NetworkObjectReference itemReference, RpcParams rpcParams = default)
         {
             if (!CanPickup() || pendingType != PickupType.None)
                 return;
@@ -117,7 +117,7 @@ namespace TrollArena.Shared.Player
         [Rpc(SendTo.Server, RequireOwnership = true)]
         public void BeginGiftPickupRpc(
             int giftId,
-            NetworkObjectReference giftReference)
+            NetworkObjectReference giftReference, RpcParams rpcParams = default)
         {
             ServerTryBeginGiftPickup(giftId, giftReference);
         }
@@ -129,9 +129,8 @@ namespace TrollArena.Shared.Player
         }
 
         [Rpc(SendTo.Server, RequireOwnership = true)]
-        public void CompletePickupRpc()
+        public void CompletePickupRpc(RpcParams rpcParams = default)
         {
-            // Gift completion is controlled by the server timer, not animation RPCs.
             if (!IsServer || pendingType == PickupType.Gift) return;
             if (pendingType == PickupType.None)
                 return;
@@ -170,7 +169,6 @@ namespace TrollArena.Shared.Player
                 ServerItemPickupCompleted?.Invoke(
                     OwnerClientId, pendingObject);
             }
-
 
             ClearPending();
         }

@@ -51,16 +51,15 @@ namespace TrollArena.Client.Network
     public class MatchRecordData
     {
         public string matchId;
-        public string gameMode;   // "FFA" hoặc "2V2"
-        public string status;     // "completed"
-        public string startTime;  // ISO: 2026-10-17T...
+        public string gameMode;
+        public string status;
+        public string startTime;
         public string endTime;
         public MatchMapData map;
         public string MapDisplayName => map != null ? map.DisplayName : "—";
         public MatchMyResultData myResult;
         public List<MatchPlayerRecordData> players = new List<MatchPlayerRecordData>();
 
-        // Các thuộc tính tiện ích (Helpers)
         public bool IsWin => myResult != null && myResult.rank == 1;
         public int MyRank => myResult != null ? myResult.rank : 1;
         public int MyScore => myResult != null ? myResult.score : 0;
@@ -137,9 +136,6 @@ namespace TrollArena.Client.Network
         public List<RecordPlayerResultDto> playerResults = new();
     }
 
-    /// <summary>
-    /// API Client quản lý kết nối Lịch sử đấu (Match History & Match Details) với Backend NestJS.
-    /// </summary>
     public class MatchApiClient : MonoBehaviour
     {
         public static MatchApiClient Instance { get; private set; }
@@ -176,9 +172,6 @@ namespace TrollArena.Client.Network
         private static MatchRewardsConfigDto cachedRewardsConfig;
         public MatchRewardsConfigDto CachedRewardsConfig => cachedRewardsConfig ??= new MatchRewardsConfigDto();
 
-        /// <summary>
-        /// Lấy cấu hình phần thưởng coin theo thứ hạng từ Backend (đọc trực tiếp từ .env)
-        /// </summary>
         public IEnumerator FetchRewardsConfig(Action<MatchRewardsConfigDto> onSuccess = null, Action<string> onError = null)
         {
             string url = $"{GetEffectiveBaseUrl().TrimEnd('/')}/api/matches/rewards-config";
@@ -192,7 +185,7 @@ namespace TrollArena.Client.Network
             {
                 Debug.LogWarning($"[MATCH-API] Không thể tải cấu hình thưởng coin, dùng mặc định: {request.error}");
                 cachedRewardsConfig ??= new MatchRewardsConfigDto();
-                onError?.Invoke(request.error);
+                onError?.Invoke("Unable to load reward configuration.");
                 yield break;
             }
 
@@ -211,13 +204,10 @@ namespace TrollArena.Client.Network
             {
                 Debug.LogWarning($"[MATCH-API] Lỗi parse rewards config: {ex.Message}");
                 cachedRewardsConfig ??= new MatchRewardsConfigDto();
-                onError?.Invoke(ex.Message);
+                onError?.Invoke("Unable to load reward configuration.");
             }
         }
 
-        /// <summary>
-        /// Lấy danh sách lịch sử đấu thực tế của người chơi từ Backend (có phân trang)
-        /// </summary>
         public IEnumerator FetchMatchHistory(
             int page,
             int limit,
@@ -228,7 +218,7 @@ namespace TrollArena.Client.Network
             if (string.IsNullOrEmpty(token))
             {
                 Debug.LogWarning("[MATCH-API] Người chơi chưa đăng nhập, không thể lấy lịch sử đấu.");
-                onError?.Invoke("Người chơi chưa đăng nhập.");
+                onError?.Invoke("Please log in to view match history.");
                 yield break;
             }
 
@@ -242,9 +232,8 @@ namespace TrollArena.Client.Network
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                string errorMsg = $"Lỗi kết nối máy chủ ({request.responseCode}): {request.error}";
-                Debug.LogWarning($"[MATCH-API] {errorMsg}");
-                onError?.Invoke(errorMsg);
+                Debug.LogWarning($"[MATCH-API] Lỗi kết nối máy chủ ({request.responseCode}): {request.error}");
+                onError?.Invoke("Unable to load match history. Please try again.");
                 yield break;
             }
 
@@ -275,13 +264,10 @@ namespace TrollArena.Client.Network
             catch (Exception ex)
             {
                 Debug.LogError($"[MATCH-API] Parse error: {ex.Message}");
-                onError?.Invoke(ex.Message);
+                onError?.Invoke("Unable to load match history. Please try again.");
             }
         }
 
-        /// <summary>
-        /// Gửi kết quả trận đấu hoàn chỉnh lên Backend để lưu vào cơ sở dữ liệu
-        /// </summary>
         public IEnumerator RecordMatch(
             RecordCompletedMatchDto dto,
             Action<MatchRecordData> onSuccess = null,
@@ -313,9 +299,8 @@ namespace TrollArena.Client.Network
 
             if (request.result != UnityWebRequest.Result.Success)
             {
-                string err = $"Lỗi lưu kết quả trận đấu ({request.responseCode}): {request.error} | {request.downloadHandler.text}";
-                Debug.LogWarning($"[MATCH-RECORD] {err}");
-                onError?.Invoke(err);
+                Debug.LogWarning($"[MATCH-RECORD] Lỗi lưu kết quả trận đấu ({request.responseCode}): {request.error} | {request.downloadHandler?.text}");
+                onError?.Invoke("Unable to save match result.");
                 yield break;
             }
 
@@ -329,21 +314,15 @@ namespace TrollArena.Client.Network
             catch (Exception ex)
             {
                 Debug.LogError($"[MATCH-RECORD] Parse error: {ex.Message}");
-                onError?.Invoke(ex.Message);
+                onError?.Invoke("Unable to save match result.");
             }
         }
 
-        /// <summary>
-        /// Gửi thông báo tới Backend đánh dấu danh sách người chơi đang ở trong trận đấu
-        /// </summary>
         public void NotifyStartMatch(List<string> userIds)
         {
             AuthManager.Instance?.NotifyStartMatch();
         }
 
-        /// <summary>
-        /// Giải phóng trạng thái đang trong trận đấu khi người chơi thoát trận hoặc hủy phòng
-        /// </summary>
         public void NotifyClearMatch(List<string> userIds)
         {
             AuthManager.Instance?.NotifyEndMatch();

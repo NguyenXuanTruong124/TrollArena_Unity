@@ -85,28 +85,5 @@ namespace TrollArena.Client.Combat
 
             Destroy(instance, lifetime);
         }
-
-        private void Update()
-        {
-            if (UnityEngine.InputSystem.Keyboard.current == null ||
-                !UnityEngine.InputSystem.Keyboard.current.f8Key.wasPressedThisFrame)
-                return;
-
-            UnityEngine.Camera mainCamera = UnityEngine.Camera.main;
-
-            if (mainCamera == null)
-            {
-                Debug.LogError("[VFX TEST] Main Camera not found!");
-                return;
-            }
-
-            Vector3 spawnPosition =
-                mainCamera.transform.position +
-                mainCamera.transform.forward * 3f;
-
-            PlayBombExplosion(spawnPosition);
-
-            Debug.Log("[VFX TEST] F8 pressed - spawning explosion.");
-        }
     }
 }

@@ -6,6 +6,6 @@ namespace TrollArena.Client.Auth
     public class ResendOtpRequest
     {
         public string email;
-        public string type; // "register" | "reset_password"
+        public string type;
     }
 }

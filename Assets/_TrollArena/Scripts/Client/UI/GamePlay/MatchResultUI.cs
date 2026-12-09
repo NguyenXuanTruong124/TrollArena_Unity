@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Gameplay;
 using TrollArena.Client.Network;
@@ -84,9 +85,11 @@ namespace TrollArena.Client.UI
         private readonly Dictionary<string, int> playerColorIndexById = new();
         private bool hasSubmittedMatch = false;
         private bool hasReturnedToLobby;
+        private bool hasPlayedResultAudio;
 
         private void OnEnable()
         {
+            hasPlayedResultAudio = false;
             if (clientMatchResultState != null)
             {
                 clientMatchResultState.MatchResultChanged += HandleMatchResult;
@@ -134,6 +137,12 @@ namespace TrollArena.Client.UI
             if (mainMenuButton != null) mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
             if (lobbyButton != null) lobbyButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
             if (playAgainButton != null) playAgainButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
+
+            if (hasPlayedResultAudio)
+            {
+                AudioManager.Instance?.StopAllResultAudio();
+                hasPlayedResultAudio = false;
+            }
         }
 
         private void CachePlayers(RoomStateSnapshot snapshot)
@@ -193,7 +202,6 @@ namespace TrollArena.Client.UI
                 $"Players={snapshot.PlayerMatchResultSnapshots?.Length ?? 0}"
             );
 
-            // 1. Chuyển Canvas_EndGame sang ScreenSpaceOverlay để không phụ thuộc vào Camera map
             if (endGameCanvas != null)
             {
                 Canvas canvas = endGameCanvas.GetComponent<Canvas>();
@@ -205,26 +213,19 @@ namespace TrollArena.Client.UI
                 endGameCanvas.SetActive(true);
             }
 
-            // 2. Ẩn giao diện Gameplay HUD
             if (inGameCanvas != null)
             {
                 inGameCanvas.SetActive(false);
             }
 
-            //// 3. GIỮ NGUYÊN map (Winter_Map) để giữ không gian 3D và ánh sáng, không tắt map!
-            //if (map != null)
-            //{
-            //    map.SetActive(true);
-            //}
-
-            // 4. Kích hoạt Panel kết quả
             if (endGamePanel != null)
             {
                 endGamePanel.SetActive(true);
             }
 
-            // 5. Bật con trỏ chuột để thao tác với nút bấm
             gameCursorController?.SetResultShowing(true);
+
+            PlayResultAudio(snapshot);
 
             try
             {
@@ -391,7 +392,6 @@ namespace TrollArena.Client.UI
                 return idxById;
             }
 
-            // Fallback: đọc trực tiếp từ CurrentRoomState nếu chưa kịp cache
             var roomState = roomClientController != null ? roomClientController.CurrentRoomState : null;
             if (roomState != null && roomState.Players != null)
             {
@@ -560,7 +560,6 @@ namespace TrollArena.Client.UI
                     if (localPlayerReturned)
                         break;
 
-                    // Ẩn đúng map đang được chọn.
                     if (gameplayMapController != null)
                     {
                         gameplayMapController.SetMapVisible(false);
@@ -592,6 +591,9 @@ namespace TrollArena.Client.UI
 
         private void HandleMainMenuClicked()
         {
+            AudioManager.Instance?.StopAllResultAudio();
+            hasPlayedResultAudio = false;
+            AudioManager.Instance?.PlayButtonClick();
             if (roomClientController == null)
                 return;
             if (mainMenuButton != null) mainMenuButton.interactable = false;
@@ -600,17 +602,70 @@ namespace TrollArena.Client.UI
 
         private void HandleRoomLeft()
         {
+            AudioManager.Instance?.StopAllResultAudio();
+            hasPlayedResultAudio = false;
             ClientSceneManager.Instance.ShowRoomMenu();
         }
 
         private void HandleReturnToLobbyClicked()
         {
+            AudioManager.Instance?.StopAllResultAudio();
+            hasPlayedResultAudio = false;
+            AudioManager.Instance?.PlayButtonClick();
             if (roomClientController == null) return;
 
             if (lobbyButton != null) lobbyButton.interactable = false;
             if (playAgainButton != null) playAgainButton.interactable = false;
 
             roomClientController.ReturnToLobby();
+        }
+
+        private void PlayResultAudio(MatchResultSnapshot snapshot)
+        {
+            if (hasPlayedResultAudio)
+                return;
+
+            hasPlayedResultAudio = true;
+
+            ulong localClientId = 0;
+            if (roomClientController != null && roomClientController.TryGetLocalClientId(out ulong cid))
+            {
+                localClientId = cid;
+            }
+            else if (NetworkManager.Singleton != null)
+            {
+                localClientId = NetworkManager.Singleton.LocalClientId;
+            }
+
+            bool isWinner = false;
+            if (snapshot.PlayerMatchResultSnapshots != null)
+            {
+                foreach (var p in snapshot.PlayerMatchResultSnapshots)
+                {
+                    if (p.ClientId == localClientId)
+                    {
+                        if (snapshot.CurrentGameMode == GameMode.TEAM_2V2)
+                        {
+                            isWinner = snapshot.WinningTeam != PlayerTeam.NONE && p.PlayerTeam == snapshot.WinningTeam;
+                        }
+                        else
+                        {
+                            isWinner = p.Rank == 1;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if (isWinner)
+            {
+                AudioManager.Instance?.PlayWinMusic();
+                AudioManager.Instance?.PlayFirework();
+            }
+            else
+            {
+                AudioManager.Instance?.PlayLoseMusic();
+            }
         }
 
         private void HandleReturnToLobbyAccepted()

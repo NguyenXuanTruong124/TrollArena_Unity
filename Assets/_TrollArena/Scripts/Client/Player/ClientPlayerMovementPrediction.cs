@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using TrollArena.Client.Audio;
+using TrollArena.Client.Network;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -16,6 +18,9 @@ namespace TrollArena.Client.Player
         private NetworkPlayerStamina playerStamina;
         private bool forcedMovementActive;
         private ClientPlayerAnimator playerAnimator;
+        public bool DiagnosticReady => simulation != null && networkPlayerMovement != null && inputPendings != null && predictedStates != null && IsSpawned && IsOwner;
+        private void DiagnosticOwnership(string eventName) => TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent(eventName,
+            $"Component=ClientPlayerMovementPrediction | CharacterObjectId={NetworkObjectId} | OwnerClientId={OwnerClientId} | IsOwner={IsOwner} | Enabled={enabled} | PredictionReady={DiagnosticReady} | PendingInputs={inputPendings?.Count} | PredictedStates={predictedStates?.Count} | Forced={forcedMovementActive}");
 
         private void Awake()
         {
@@ -37,11 +42,13 @@ namespace TrollArena.Client.Player
         public override void OnGainedOwnership()
         {
             base.OnGainedOwnership();
+            DiagnosticOwnership("OWNERSHIP_GAINED");
             SubscribeMovementEvents();
         }
 
         public override void OnLostOwnership()
         {
+            DiagnosticOwnership("OWNERSHIP_LOST");
             UnsubscribeMovementEvents();
             base.OnLostOwnership();
         }
@@ -104,11 +111,15 @@ namespace TrollArena.Client.Player
             }
             if(playerStamina != null)
             {
-                hasStamina = playerStamina.HasStamina;
+                hasStamina = playerStamina.CanSprint;
             }
             bool jumpPressed = inputCommand.JumpPressed && !isStunned;
             MovementSpeedRule.ApplyMovementSpeedRule(inputCommand.Input, inputCommand.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
             simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, finalSpeedMultiplier, jumpPressed);
+            if (simulation.JumpExecutedThisStep && IsOwner && IsSpawned && NetworkManager != null && NetworkManager.IsConnectedClient && !(ClientReconnectManager.Instance?.InputSuspended ?? false))
+            {
+                AudioManager.Instance?.PlayJump();
+            }
             predictedStates.Add(new PredictedMovementState( inputCommand.Sequence, transform.position));
         }
 
@@ -157,11 +168,8 @@ namespace TrollArena.Client.Player
             }
             if(playerStamina != null)
             {
-                hasStamina = playerStamina.HasStamina;
+                hasStamina = playerStamina.CanSprint;
             }
-            // Replayed inputs now have a different starting position. Keeping
-            // their old snapshots makes the next acknowledgement correct an
-            // error that was already fixed, repeatedly pulling the player back.
             predictedStates.Clear();
             foreach (MovementInputCommand input in inputPendings)
             {

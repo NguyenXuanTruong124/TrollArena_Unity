@@ -7,9 +7,6 @@ using TrollArena.Client.Audio;
 
 namespace TrollArena.Client.UI.MatchHistory
 {
-    /// <summary>
-    /// Điều khiển riêng bảng Lịch sử đấu (MATCH HISTORY) và liên kết với MatchDetailsUIController
-    /// </summary>
     public class MatchHistoryUIController : MonoBehaviour
     {
         public static MatchHistoryUIController Instance { get; private set; }
@@ -50,7 +47,6 @@ namespace TrollArena.Client.UI.MatchHistory
         [Header("Network")]
         [SerializeField] private MatchApiClient matchApiClient;
 
-        // Runtime states
         private int currentPage = 1;
         private int totalPages = 1;
         private const int itemsPerPage = 6;
@@ -85,7 +81,6 @@ namespace TrollArena.Client.UI.MatchHistory
 
             SetupButtons();
 
-            // Cấu hình VerticalLayoutGroup: Không kéo dãn khoảng cách khi trang không đủ 6 dòng, xếp từ trên xuống
             if (historyRowsContainer != null && historyRowsContainer.TryGetComponent<VerticalLayoutGroup>(out var vlg))
             {
                 vlg.childForceExpandHeight = false;
@@ -132,7 +127,6 @@ namespace TrollArena.Client.UI.MatchHistory
                 nextPageButton.onClick.AddListener(HandleNextPage);
             }
 
-            // Resolve the target at click time because the last page can change.
             if (pageDotImages != null)
             {
                 for (int i = 0; i < pageDotImages.Length; i++)
@@ -160,13 +154,11 @@ namespace TrollArena.Client.UI.MatchHistory
             }
         }
 
-        /// <summary>
-        /// Mở bảng Lịch sử đấu (MATCH HISTORY) từ Menu hoặc Profile
-        /// </summary>
         public void OpenMatchHistory()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelOpen();
 
+            if (!gameObject.activeSelf) gameObject.SetActive(true);
             if (matchHistoryPanel != null) matchHistoryPanel.SetActive(true);
             if (matchHistoryPanel != null && matchHistoryPanel.TryGetComponent<RectTransform>(out var panelRect))
                 panelRect.anchoredPosition = Vector2.zero;
@@ -179,6 +171,17 @@ namespace TrollArena.Client.UI.MatchHistory
         public void LoadHistoryPage(int page)
         {
             currentPage = Mathf.Max(1, page);
+
+            if (!gameObject.activeInHierarchy)
+            {
+                gameObject.SetActive(true);
+            }
+
+            if (!isActiveAndEnabled)
+            {
+                Debug.LogWarning("[MATCH-UI] Cannot load history while MatchHistoryUIController is inactive.");
+                return;
+            }
 
             StartCoroutine(ApiClient.FetchMatchHistory(
                 currentPage,
@@ -205,7 +208,6 @@ namespace TrollArena.Client.UI.MatchHistory
         {
             if (historyRowsContainer == null || historyRowPrefab == null) return;
 
-            // Đảm bảo luôn sắp xếp trận mới nhất lên đầu theo endTime / startTime
             if (matches != null && matches.Count > 1)
             {
                 matches.Sort((a, b) =>
@@ -218,7 +220,7 @@ namespace TrollArena.Client.UI.MatchHistory
                     if (!string.IsNullOrEmpty(b.endTime)) DateTime.TryParse(b.endTime, out timeB);
                     else if (!string.IsNullOrEmpty(b.startTime)) DateTime.TryParse(b.startTime, out timeB);
 
-                    return timeB.CompareTo(timeA); // Giảm dần: Trận mới nhất luôn đứng đầu
+                    return timeB.CompareTo(timeA);
                 });
             }
 
@@ -238,7 +240,6 @@ namespace TrollArena.Client.UI.MatchHistory
                     spawnedHistoryRows.Add(row);
                 }
 
-                // Cố định thứ tự hiển thị trong VerticalLayoutGroup đúng theo index i
                 row.transform.SetSiblingIndex(i);
                 row.Setup(matches[i], OnMatchRowClicked);
             }
@@ -253,7 +254,6 @@ namespace TrollArena.Client.UI.MatchHistory
         {
             AudioManager.Instance?.PlayButtonClick();
 
-            // Tự tìm detailsController nếu chưa kéo trong Inspector
             if (detailsController == null)
             {
                 detailsController = FindFirstObjectByType<MatchDetailsUIController>(FindObjectsInactive.Include);
@@ -261,12 +261,10 @@ namespace TrollArena.Client.UI.MatchHistory
 
             if (detailsController != null)
             {
-                // Ẩn bảng History và mở bảng Details
                 if (matchHistoryPanel != null) matchHistoryPanel.SetActive(false);
 
                 detailsController.Open(matchData, onBack: () =>
                 {
-                    // Khi người chơi bấm nút Back (<) bên Details -> Mở lại bảng History
                     if (matchHistoryPanel != null) matchHistoryPanel.SetActive(true);
                 });
             }
@@ -345,7 +343,6 @@ namespace TrollArena.Client.UI.MatchHistory
                         pageDotImages[i].gameObject.SetActive(isVisible);
                         if (!isVisible) continue;
 
-                        // Nếu không có LayoutGroup thì căn giữa theo trung điểm giữa nút < và >
                         if (!hasLayoutGroup && prevPageButton != null && nextPageButton != null)
                         {
                             var prevRt = prevPageButton.GetComponent<RectTransform>();
@@ -364,25 +361,21 @@ namespace TrollArena.Client.UI.MatchHistory
                         if (button != null)
                             button.interactable = !isCurrent && totalPages > 1;
 
-                        // 1. Nếu chấm có các object con (như hightligt_1), bật/tắt đúng theo trang đang chọn
                         for (int c = 0; c < pageDotImages[i].transform.childCount; c++)
                         {
                             pageDotImages[i].transform.GetChild(c).gameObject.SetActive(isCurrent);
                         }
 
-                        // 2. Nếu có gán Sprite On (10_History_Page_On) và Off (09_History_Page_Off) thì đổi sprite
                         if (pageDotOnSprite != null && pageDotOffSprite != null)
                         {
                             pageDotImages[i].sprite = isCurrent ? pageDotOnSprite : pageDotOffSprite;
                         }
 
-                        // Giữ màu trắng gốc của ảnh để không bị nhuộm vàng lệch màu
                         pageDotImages[i].color = Color.white;
                         pageDotImages[i].transform.localScale = isCurrent ? Vector3.one * 1.15f : Vector3.one;
                     }
                 }
 
-                // Ép LayoutGroup tính lại ngay để các chấm đang hiển thị luôn nằm chính giữa tuyệt đối
                 if (hasLayoutGroup && dotsParent is RectTransform dotsParentRect && dotsParent.gameObject.activeInHierarchy)
                 {
                     LayoutRebuilder.ForceRebuildLayoutImmediate(dotsParentRect);
@@ -409,7 +402,7 @@ namespace TrollArena.Client.UI.MatchHistory
 
         public void Close()
         {
-            AudioManager.Instance?.PlayButtonClick();
+            AudioManager.Instance?.PlayPanelClose();
             if (matchHistoryPanel != null) matchHistoryPanel.SetActive(false);
             if (detailsController != null) detailsController.Close();
         }

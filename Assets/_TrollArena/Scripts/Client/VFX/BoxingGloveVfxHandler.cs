@@ -1,4 +1,3 @@
-
 using System.Collections;
 using TrollArena.Shared.Combat;
 using TrollArena.Shared.Player;
@@ -36,7 +35,6 @@ public class BoxingGloveVfxHandler : MonoBehaviour
                 playerNetworkObject.GetComponent<NetworkPlayerState>();
         }
         ResetEffects();
-        //SetEffectsActive(false);
     }
 
     private void OnEnable()
@@ -65,13 +63,7 @@ public class BoxingGloveVfxHandler : MonoBehaviour
         {
             playerState.IsAlive.OnValueChanged -= OnAliveChanged;
         }
-        //if (hideCoroutine != null)
-        //{
-        //    StopCoroutine(hideCoroutine);
-        //    hideCoroutine = null;
-        //}
 
-        //SetEffectsActive(false);
         ResetEffects();
     }
     private bool CanPlayEffects()
@@ -162,7 +154,6 @@ public class BoxingGloveVfxHandler : MonoBehaviour
         yield return new WaitForSeconds(effectDuration);
         StopEffect(magicPoofEffect);
         StopEffect(whamEffect);
-        //SetEffectsActive(false);
         hideCoroutine = null;
     }
     private IEnumerator HideUseEffect()

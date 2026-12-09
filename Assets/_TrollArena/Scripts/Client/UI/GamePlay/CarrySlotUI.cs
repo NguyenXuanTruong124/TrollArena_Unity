@@ -39,7 +39,6 @@ namespace TrollArena.Client.UI
                 ? giftType
                 : ScoringGiftType.NONE;
 
-            // Mỗi slot chỉ chứa một Gift.
             Quantity = hasGift ? 1 : 0;
 
             if (giftIcon != null)
@@ -49,7 +48,6 @@ namespace TrollArena.Client.UI
                 giftIcon.preserveAspect = true;
             }
 
-            // Không hiển thị x1.
             if (quantityText != null)
             {
                 quantityText.text = "";

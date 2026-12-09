@@ -7,11 +7,13 @@ namespace TrollArena.Shared.Player
         [Header("Movement")]
         [SerializeField] private float moveSpeed = 5f;
         [SerializeField] private float rotationSpeed = 12f;
+        public float WalkSpeed => moveSpeed;
 
         [Header("Vertical Movement")]
         [SerializeField] private float gravity = -20f;
         [SerializeField] private float groundedVelocity = -2f;
         [SerializeField] private float jumpVelocity = 7f;
+
 
         [Header("Slipping")]
         private bool isSlipping;
@@ -36,8 +38,8 @@ namespace TrollArena.Shared.Player
 
         public bool IsGrounded => characterController != null && characterController.isGrounded;
         public Vector2 LastMovementInput { get; private set; }
-        
 
+        public bool JumpExecutedThisStep { get; private set; }
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
@@ -49,6 +51,7 @@ namespace TrollArena.Shared.Player
             float speedMultiplier = 1f,
             bool jumpPressed = false)
         {
+            JumpExecutedThisStep = false;
             if (characterController == null || isSlipping) return;
             if (isSlipping)
             {
@@ -86,6 +89,7 @@ namespace TrollArena.Shared.Player
             if (jumpPressed && grounded)
             {
                 verticalVelocity = jumpVelocity;
+                JumpExecutedThisStep = true;
             }
             else if (!grounded)
             {

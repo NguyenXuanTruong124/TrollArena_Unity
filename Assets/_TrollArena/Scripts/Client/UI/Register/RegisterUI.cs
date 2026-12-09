@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.UI.Common;
 
@@ -17,7 +18,7 @@ namespace TrollArena.Client.UI.Register
         [Header("Controls")]
         [SerializeField] private Toggle ruleTickBox;
         [SerializeField] private Button createAccountButton;
-        [SerializeField] private Button haveAccountButton; // text_haveAccount ("Already have account?")
+        [SerializeField] private Button haveAccountButton;
         [SerializeField] private GameObject haveAccountObject;
 
         [Header("Terms Agreement / TickBox")]
@@ -65,7 +66,6 @@ namespace TrollArena.Client.UI.Register
                 createAccountButton.onClick.AddListener(HandleCreateAccountClicked);
             }
 
-            // Tự động thêm Button component nếu người dùng kéo GameObject TextMeshPro
             if (haveAccountButton == null && haveAccountObject != null)
             {
                 haveAccountButton = haveAccountObject.GetComponent<Button>();
@@ -93,14 +93,12 @@ namespace TrollArena.Client.UI.Register
 
         private void SetupTickBox()
         {
-            // Tự động tìm GameObject 'UnTick' nếu chưa gán
             if (unTickVisual == null)
             {
                 Transform foundUnTick = transform.Find("Table/Table_White/rule/TickBox/UnTick");
                 if (foundUnTick != null) unTickVisual = foundUnTick.gameObject;
             }
 
-            // Tự động tìm GameObject 'TickBox' nếu chưa gán
             if (tickBoxObject == null)
             {
                 if (unTickVisual != null && unTickVisual.transform.parent != null)
@@ -114,7 +112,6 @@ namespace TrollArena.Client.UI.Register
                 }
             }
 
-            // Nếu TickBox dùng component Toggle sẵn của Unity
             if (ruleTickBox == null && tickBoxObject != null)
             {
                 ruleTickBox = tickBoxObject.GetComponent<Toggle>();
@@ -131,7 +128,6 @@ namespace TrollArena.Client.UI.Register
                 return;
             }
 
-            // Nếu không dùng Toggle mà là click thuần
             if (tickBoxObject != null)
             {
                 tickButton = tickBoxObject.GetComponent<Button>();
@@ -166,9 +162,6 @@ namespace TrollArena.Client.UI.Register
 
         private void UpdateTickVisual()
         {
-            // Mặc định ban đầu isAgreed = true: UnTick tắt (false) -> hiện ô có dấu tích
-            // Khi click vào isAgreed = false (untick): UnTick bật (true) -> che đi, hiện ô trống
-            // Click lần nữa isAgreed = true: UnTick tắt (false) -> hiện lại ô có tích
             if (unTickVisual != null)
             {
                 unTickVisual.SetActive(!isAgreed);
@@ -223,9 +216,10 @@ namespace TrollArena.Client.UI.Register
 
         private void HandleCreateAccountClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager is not initialized.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -273,14 +267,12 @@ namespace TrollArena.Client.UI.Register
         {
             Debug.Log($"[REGISTER UI] Đăng ký bước 1 thành công: {response.message}");
 
-            // Chuyển sang màn hình xác thực OTP (VerificationPanel)
             if (registerPanel != null)
                 registerPanel.SetActive(false);
 
             if (verificationPanel != null)
                 verificationPanel.SetActive(true);
 
-            // Truyền thông tin email và username sang VerificationUI
             if (verificationUI != null)
             {
                 string targetEmail = !string.IsNullOrEmpty(response.email) ? response.email : emailInput?.text.Trim();
@@ -296,6 +288,7 @@ namespace TrollArena.Client.UI.Register
 
         public void HandleBackToLoginClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (registerPanel != null)
                 registerPanel.SetActive(false);
 

@@ -1,18 +1,16 @@
 using System;
+using TMPro;
+using TrollArena.Client.Audio;
+using TrollArena.Client.Chat;
+using TrollArena.Client.Scene;
+using TrollArena.Shared.Room;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using TrollArena.Client.Audio;
-using TrollArena.Client.Scene;
-using TrollArena.Shared.Room;
 
 namespace TrollArena.Client.UI.Settings
 {
-    /// <summary>
-    /// Điều khiển bảng cài đặt Settings (Âm thanh BGM, SFX và Nút Leave Match)
-    /// Hỗ trợ cả 2 Scene: Menu và GamePlay qua thiết lập Inspector
-    /// </summary>
     public class SettingsUIController : MonoBehaviour
     {
         [Header("Scene Mode")]
@@ -63,9 +61,14 @@ namespace TrollArena.Client.UI.Settings
         [Tooltip("Kéo InGameUI (có chứa GameCursorController) vào đây (ở Scene Menu để trống)")]
         [SerializeField] private GameCursorController cursorController;
 
+        [Tooltip("Text hiển thị mã phòng hiện tại trong trận (tự tìm Room_Code nếu để trống)")]
+        [SerializeField] private TMP_Text roomCodeText;
+
+        private bool roomCodeStyled;
+
         private Vector3 bgmHandleBaseScale = Vector3.one;
         private Vector3 sfxHandleBaseScale = Vector3.one;
-
+        public bool IsSettingsShowing => settingPanel != null && settingPanel.activeSelf;
         private void Awake()
         {
             if (bgmHandle != null && bgmHandle.localScale != Vector3.zero)
@@ -95,13 +98,11 @@ namespace TrollArena.Client.UI.Settings
 
         private void Start()
         {
-            // Ban đầu đóng bảng Setting lại
             if (settingPanel != null)
             {
                 settingPanel.SetActive(false);
             }
 
-            // Nếu ở Menu thì ẩn nút Leave Match đi (phòng trường hợp người dùng copy nguyên panel sang)
             if (!isInGame && leaveMatchButton != null)
             {
                 leaveMatchButton.gameObject.SetActive(false);
@@ -122,7 +123,8 @@ namespace TrollArena.Client.UI.Settings
 
         private void Update()
         {
-            // Khi bảng Setting đang mở, bấm ESC sẽ đóng bảng lại
+            if (ClientChatInputLock.IsInputBlocked) return;
+            if (settingPanel == null || !settingPanel.activeSelf) return;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 CloseSetting();
@@ -194,6 +196,8 @@ namespace TrollArena.Client.UI.Settings
 
         public void OpenSetting()
         {
+            if (ClientChatInputLock.IsInputBlocked) return;
+            AudioManager.Instance?.PlayPanelOpen();
             if (settingPanel != null)
             {
                 settingPanel.SetActive(true);
@@ -201,7 +205,6 @@ namespace TrollArena.Client.UI.Settings
 
             UpdateVisuals();
 
-            // Mở khóa chuột trong GamePlay
             if (isInGame && cursorController != null)
             {
                 cursorController.SetSettingsShowing(true);
@@ -210,6 +213,7 @@ namespace TrollArena.Client.UI.Settings
 
         public void CloseSetting()
         {
+            AudioManager.Instance?.PlayPanelClose();
             ResetHandleScales();
 
             if (settingPanel != null)
@@ -217,7 +221,6 @@ namespace TrollArena.Client.UI.Settings
                 settingPanel.SetActive(false);
             }
 
-            // Khóa chuột lại trong GamePlay
             if (isInGame && cursorController != null)
             {
                 cursorController.SetSettingsShowing(false);
@@ -309,12 +312,21 @@ namespace TrollArena.Client.UI.Settings
 
             Rect rect = referenceRect.rect;
             float maxPadding = Mathf.Max(0f, rect.width * 0.5f);
-            float padding = Mathf.Clamp(handleHorizontalPadding, 0f, maxPadding);
+
+            float autoHalfHandleWidth = 0f;
+            float refScaleX = Mathf.Abs(referenceRect.lossyScale.x);
+            if (refScaleX > 0.0001f)
+            {
+                float handleWorldWidth = handle.rect.width * Mathf.Abs(handle.lossyScale.x);
+                autoHalfHandleWidth = (handleWorldWidth / refScaleX) * 0.32f;
+            }
+
+            float effectivePadding = handleHorizontalPadding > 0f ? handleHorizontalPadding : autoHalfHandleWidth;
+            float padding = Mathf.Clamp(effectivePadding, 0f, maxPadding);
 
             float localX = Mathf.Lerp(rect.xMin + padding, rect.xMax - padding, Mathf.Clamp01(normalizedValue));
             Vector3 worldPos = referenceRect.TransformPoint(new Vector3(localX, rect.center.y, 0f));
 
-            // Chỉ cập nhật trục X theo thanh trượt, giữ nguyên độ cao Y mà bạn đã căn sẵn trong Scene
             if (handle.parent != null)
             {
                 Vector3 targetLocalPos = handle.parent.InverseTransformPoint(worldPos);
@@ -354,6 +366,71 @@ namespace TrollArena.Client.UI.Settings
                 sfxBarFill.fillAmount = sfxVol;
             }
             UpdateHandlePosition(sfxHandle, sfxBarFill, sfxTouchArea, sfxVol);
+
+            UpdateRoomCodeVisual();
+        }
+
+        private void ResolveAndStyleRoomCodeText()
+        {
+            if (roomCodeText == null)
+            {
+                Transform root = settingPanel != null ? settingPanel.transform : transform;
+                Transform found = root.Find("Table/Room_Code") ?? root.Find("Room_Code");
+                if (found != null)
+                {
+                    roomCodeText = found.GetComponent<TMP_Text>();
+                }
+            }
+
+            if (roomCodeText == null || roomCodeStyled)
+                return;
+
+            Transform searchRoot = settingPanel != null ? settingPanel.transform : transform;
+            foreach (var candidate in searchRoot.GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (candidate == null || candidate == roomCodeText || candidate.font == null)
+                    continue;
+
+                if (!candidate.font.name.Contains("LiberationSans"))
+                {
+                    roomCodeText.font = candidate.font;
+                    break;
+                }
+            }
+
+            roomCodeText.fontStyle = FontStyles.Bold;
+            roomCodeText.alignment = TextAlignmentOptions.Center;
+            roomCodeText.textWrappingMode = TextWrappingModes.NoWrap;
+            roomCodeText.overflowMode = TextOverflowModes.Overflow;
+            roomCodeText.enableAutoSizing = true;
+            roomCodeText.fontSizeMin = 22f;
+            roomCodeText.fontSizeMax = 34f;
+            roomCodeText.color = Color.white;
+            roomCodeStyled = true;
+        }
+
+        private void UpdateRoomCodeVisual()
+        {
+            ResolveAndStyleRoomCodeText();
+            if (roomCodeText == null)
+                return;
+
+            if (!isInGame)
+            {
+                roomCodeText.gameObject.SetActive(false);
+                return;
+            }
+
+            string roomId = RoomClientController.Instance?.CurrentRoomState?.RoomId;
+            if (!string.IsNullOrWhiteSpace(roomId))
+            {
+                roomCodeText.gameObject.SetActive(true);
+                roomCodeText.text = $"ROOM CODE: <color=#FFD476>{roomId.Trim().ToUpperInvariant()}</color>";
+            }
+            else
+            {
+                roomCodeText.gameObject.SetActive(false);
+            }
         }
 
         private void HandleLeaveMatch()
@@ -365,7 +442,6 @@ namespace TrollArena.Client.UI.Settings
                 leaveMatchButton.interactable = false;
             }
 
-            // Giải phóng khóa chuột trước khi chuyển scene
             if (cursorController != null)
             {
                 cursorController.SetSettingsShowing(false);
@@ -403,7 +479,6 @@ namespace TrollArena.Client.UI.Settings
                 AudioManager.Instance.PlayMenuMusic();
             }
 
-            // Nếu MatchResultUI đã xử lý RoomLeft và đang tải/đã tải RoomMenu thì không gọi đè nữa
             if (!UnityEngine.SceneManagement.SceneManager.GetSceneByName("RoomMenu").isLoaded)
             {
                 ClientSceneManager.Instance?.ShowRoomMenu();
@@ -419,9 +494,6 @@ namespace TrollArena.Client.UI.Settings
         }
     }
 
-    /// <summary>
-    /// Component phụ tự động bắt sự kiện Click và Kéo rê chuột trên thanh âm lượng
-    /// </summary>
     public class UIFilledBarDragger : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         private Action<float> onValueChanged;

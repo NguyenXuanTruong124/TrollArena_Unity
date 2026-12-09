@@ -1,7 +1,7 @@
-
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Auth;
 using TrollArena.Client.Network;
 using TrollArena.Client.UI.Common;
@@ -50,9 +50,15 @@ namespace TrollArena.Client.UI.Login
 
         private void Awake()
         {
-            bool alreadyLoggedIn = AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn;
+            subscribedAuthManager = AuthManager.Instance;
+            if (subscribedAuthManager != null)
+            {
+                subscribedAuthManager.OnLogout -= HandleLogout;
+                subscribedAuthManager.OnLogout += HandleLogout;
+            }
 
-            // Nếu đã đăng nhập trước đó (ví dụ từ Lobby hoặc Gameplay trở về), hiển thị thẳng RoomMenuPanel
+            bool alreadyLoggedIn = subscribedAuthManager != null && subscribedAuthManager.IsLoggedIn;
+
             if (loginPanel != null)
             {
                 RectTransform rt = loginPanel.GetComponent<RectTransform>();
@@ -72,16 +78,8 @@ namespace TrollArena.Client.UI.Login
             }
             if (profilePanel != null) profilePanel.SetActive(false);
 
-            if (transform.parent != null)
-            {
-                Transform foundShop = transform.parent.Find("ShopPanel");
-                if (foundShop != null) foundShop.gameObject.SetActive(false);
+            HideRoomMenuSubPanels();
 
-                Transform foundInven = transform.parent.Find("InventoryPanel");
-                if (foundInven != null) foundInven.gameObject.SetActive(false);
-            }
-
-            // Xóa sạch text có sẵn để không bắt người chơi phải bấm xóa trước khi gõ
             ClearInputs();
         }
 
@@ -101,14 +99,7 @@ namespace TrollArena.Client.UI.Login
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
             if (profilePanel != null) profilePanel.SetActive(false);
 
-            if (transform.parent != null)
-            {
-                Transform foundShop = transform.parent.Find("ShopPanel");
-                if (foundShop != null) foundShop.gameObject.SetActive(false);
-
-                Transform foundInven = transform.parent.Find("InventoryPanel");
-                if (foundInven != null) foundInven.gameObject.SetActive(false);
-            }
+            HideRoomMenuSubPanels();
 
             if (loginButton != null)
             {
@@ -132,7 +123,6 @@ namespace TrollArena.Client.UI.Login
                 openRegisterButton.onClick.AddListener(HandleOpenRegisterClicked);
             }
 
-            // Tự động tìm nút quên mật khẩu nếu chưa gán
             if (forgotPasswordButton == null)
             {
                 Transform foundBtn = transform.Find("Table_Login/Buton_Forgetpassword");
@@ -151,12 +141,13 @@ namespace TrollArena.Client.UI.Login
 
             if (subscribedAuthManager != null)
             {
+                subscribedAuthManager.OnLoginSuccess -= HandleLoginSuccess;
                 subscribedAuthManager.OnLoginSuccess += HandleLoginSuccess;
+                subscribedAuthManager.OnLoginFailed -= HandleLoginFailed;
                 subscribedAuthManager.OnLoginFailed += HandleLoginFailed;
+                subscribedAuthManager.OnLogout -= HandleLogout;
                 subscribedAuthManager.OnLogout += HandleLogout;
 
-                // Nếu đã đăng nhập trước đó (từ Lobby hoặc Gameplay quay về),
-                // chỉ tải trước cache dữ liệu ngầm nếu cần, không kích hoạt popup và delay 1.2s
                 if (alreadyLoggedIn)
                 {
                     if (ShopApiClient.Instance != null)
@@ -176,6 +167,7 @@ namespace TrollArena.Client.UI.Login
 
         private void HandleOpenRegisterClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (registerPanel != null)
             {
                 RectTransform rt = registerPanel.GetComponent<RectTransform>();
@@ -196,6 +188,7 @@ namespace TrollArena.Client.UI.Login
 
         private void HandleOpenForgotPasswordClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (forgotPasswordPanel != null)
             {
                 RectTransform rt = forgotPasswordPanel.GetComponent<RectTransform>();
@@ -223,7 +216,6 @@ namespace TrollArena.Client.UI.Login
                 RectTransform rt = loginPanel.GetComponent<RectTransform>();
                 if (rt != null) rt.anchoredPosition = Vector2.zero;
                 loginPanel.SetActive(true);
-                loginPanel.transform.SetAsLastSibling();
             }
             if (registerPanel != null) registerPanel.SetActive(false);
             if (verificationPanel != null) verificationPanel.SetActive(false);
@@ -232,19 +224,48 @@ namespace TrollArena.Client.UI.Login
             if (verificationResetPasswordPanel != null) verificationResetPasswordPanel.SetActive(false);
 
             if (profilePanel != null) profilePanel.SetActive(false);
-            if (transform.parent != null)
-            {
-                Transform foundShop = transform.parent.Find("ShopPanel");
-                if (foundShop != null) foundShop.gameObject.SetActive(false);
-
-                Transform foundInven = transform.parent.Find("InventoryPanel");
-                if (foundInven != null) foundInven.gameObject.SetActive(false);
-            }
+            HideRoomMenuSubPanels(includeSettings: true);
 
             if (errorText != null) errorText.ClearAnimatedError();
             if (!string.IsNullOrEmpty(prefillUsername) && usernameInput != null)
             {
                 usernameInput.text = prefillUsername;
+            }
+        }
+
+        private void HideRoomMenuSubPanels(bool includeSettings = false)
+        {
+            if (transform.parent == null) return;
+
+            string[] subPanelNames =
+            {
+                "ShopPanel",
+                "InventoryPanel",
+                "CreateRoomPanel",
+                "JoinRoomPanel",
+                "JoinRoom_Panel",
+                "MatchHistoryPanel",
+                "MatchDetailsPanel",
+                "Setting_panel",
+                "HowtoplayPanel",
+                "ChangeAvatarPanel",
+                "ExitConfirmPopup"
+            };
+
+            foreach (string panelName in subPanelNames)
+            {
+                if (!includeSettings && (panelName == "Setting_panel" || panelName == "HowtoplayPanel"))
+                    continue;
+
+                Transform found = transform.parent.Find(panelName);
+                if (found == null) continue;
+
+                foreach (var ps in found.GetComponentsInChildren<ParticleSystem>(true))
+                {
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                }
+
+                found.gameObject.SetActive(false);
             }
         }
 
@@ -263,7 +284,6 @@ namespace TrollArena.Client.UI.Login
 
         private void SetupPasswordToggle()
         {
-            // Chọn GameObject chính (ưu tiên openEyeVisual vì đã nằm đúng vị trí)
             mainEyeGo = openEyeVisual != null ? openEyeVisual : closeEyeVisual;
             if (mainEyeGo == null && togglePasswordVisibilityButton != null)
                 mainEyeGo = togglePasswordVisibilityButton.gameObject;
@@ -273,7 +293,6 @@ namespace TrollArena.Client.UI.Login
 
             mainEyeImage = mainEyeGo.GetComponent<Image>();
 
-            // Lấy sprite tự động nếu chưa gán
             if (openEyeSprite == null && openEyeVisual != null)
             {
                 Image img = openEyeVisual.GetComponent<Image>();
@@ -286,7 +305,6 @@ namespace TrollArena.Client.UI.Login
                 if (img != null) closeEyeSprite = img.sprite;
             }
 
-            // Gắn Button lên con mắt chính để click là ăn
             Button eyeBtn = mainEyeGo.GetComponent<Button>();
             if (eyeBtn == null) eyeBtn = mainEyeGo.AddComponent<Button>();
             eyeBtn.onClick.RemoveListener(TogglePasswordVisibility);
@@ -298,11 +316,9 @@ namespace TrollArena.Client.UI.Login
                 togglePasswordVisibilityButton.onClick.AddListener(TogglePasswordVisibility);
             }
 
-            // Đảm bảo con mắt chính luôn bật và nổi lên trên cùng
             mainEyeGo.SetActive(true);
             mainEyeGo.transform.SetAsLastSibling();
 
-            // Nếu closeEyeVisual là GameObject khác, ẩn nó đi vì ta đổi Sprite trực tiếp trên con mắt chính
             if (closeEyeVisual != null && closeEyeVisual != mainEyeGo)
             {
                 closeEyeVisual.SetActive(false);
@@ -314,6 +330,7 @@ namespace TrollArena.Client.UI.Login
 
         public void TogglePasswordVisibility()
         {
+            AudioManager.Instance?.PlayButtonClick();
             isPasswordVisible = !isPasswordVisible;
 
             if (passwordInput != null)
@@ -332,8 +349,6 @@ namespace TrollArena.Client.UI.Login
         {
             if (mainEyeImage != null)
             {
-                // Khi đang hiện mật khẩu (123456): hiện icon con mắt đóng / gạch chéo để người dùng bấm vào ẨN lại
-                // Khi đang ẩn mật khẩu (******): hiện icon con mắt mở để người dùng bấm vào MỞ ra xem
                 Sprite targetSprite = isPasswordVisible ? closeEyeSprite : openEyeSprite;
                 if (targetSprite != null)
                 {
@@ -348,7 +363,6 @@ namespace TrollArena.Client.UI.Login
             }
             else
             {
-                // Fallback nếu không có Image component
                 if (openEyeVisual != null) openEyeVisual.SetActive(!isPasswordVisible);
                 if (closeEyeVisual != null) closeEyeVisual.SetActive(isPasswordVisible);
             }
@@ -399,17 +413,18 @@ namespace TrollArena.Client.UI.Login
 
         private void HandleLoginClicked()
         {
+            AudioManager.Instance?.PlayButtonClick();
             Debug.Log("[LOGIN UI] Login button clicked");
 
             if (AuthManager.Instance == null)
             {
-                ShowError("AuthManager is not initialized.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
             if (usernameInput == null || passwordInput == null)
             {
-                ShowError("Username or password field is missing.");
+                ShowError("Service is temporarily unavailable. Please restart the game.");
                 return;
             }
 
@@ -443,10 +458,8 @@ namespace TrollArena.Client.UI.Login
 
         private System.Collections.IEnumerator ShowSuccessAndTransitionRoutine(UserData user)
         {
-            // 1. Hiển thị thông báo thành công trên Popup trước
             NotificationPopupUI.ShowSuccess("Login successful!");
 
-            // ⚡ Kích hoạt tải ngầm toàn bộ dữ liệu Shop & Kho đồ vào RAM ngay trong lúc chờ 1.2s
             if (ShopApiClient.Instance != null)
             {
                 ShopApiClient.Instance.PreloadAll();
@@ -455,7 +468,6 @@ namespace TrollArena.Client.UI.Login
             if (loginButton != null)
                 loginButton.interactable = false;
 
-            // 2. Chờ 1.2 giây để người chơi nhìn rõ thông báo thành công
             yield return new WaitForSeconds(1.2f);
 
             if (loginButton != null)
@@ -469,7 +481,6 @@ namespace TrollArena.Client.UI.Login
                 yield break;
             }
 
-            // 3. Sau đó mới chuyển sang màn hình RoomMenu
             roomMenuPanel.SetActive(true);
             loginPanel.SetActive(false);
 

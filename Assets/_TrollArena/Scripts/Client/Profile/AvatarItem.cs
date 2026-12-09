@@ -5,9 +5,9 @@ namespace TrollArena.Client.Profile
 {
     public enum AvatarType
     {
-        Circle, // Dùng cho Menu chính, Lobby phòng chờ, trong trận và kết thúc trận
-        Square, // Dùng cho bảng Profile Panel
-        Framed  // Dùng cho bảng chọn avatar (ChangeAvatarPanel) có khung sẵn
+        Circle,
+        Square,
+        Framed
     }
 
     [Serializable]
@@ -34,9 +34,6 @@ namespace TrollArena.Client.Profile
         [Tooltip("Mô tả ngắn (tùy chọn)")]
         public string description;
 
-        /// <summary>
-        /// Lấy Sprite tương ứng theo định dạng Tròn, Vuông hoặc Có Khung Sẵn
-        /// </summary>
         public Sprite GetSprite(AvatarType type = AvatarType.Circle)
         {
             switch (type)

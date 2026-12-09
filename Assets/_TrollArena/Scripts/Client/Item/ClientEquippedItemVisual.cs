@@ -112,6 +112,19 @@ namespace TrollArena.Client.Item
             RefreshVisual();
         }
 
+        public bool ReconcileReconnectVisual()
+        {
+            if (!IsSpawned || inventory == null || !inventory.IsSpawned) return false;
+            RefreshVisual();
+            ItemType equipped = inventory.GetEquippedItem();
+            bool Matches(GameObject visual, bool expected) => visual == null ? !expected : visual.activeSelf == expected;
+            return Matches(bombVisual, equipped == ItemType.Bomb) && Matches(iceGunVisual, equipped == ItemType.IceGun) &&
+                Matches(trapVisual, equipped == ItemType.Trap) && Matches(bananaVisual, equipped == ItemType.Banana) &&
+                (punchCoroutine != null || Matches(gloveVisual, equipped == ItemType.BoxingGlove)) &&
+                Matches(thunderVisual, equipped == ItemType.Thunder) &&
+                Matches(magnetVisual, (playerState == null || playerState.IsAlive.Value) &&
+                    (equipped == ItemType.Magnet || (playerState != null && playerState.IsUsingMagnet.Value)));
+        }
         private void RefreshVisual()
         {
             if (inventory == null) return;
@@ -153,10 +166,6 @@ namespace TrollArena.Client.Item
                 thunderVisual,
                 equipped == ItemType.Thunder
             );
-            //SetVisualActive(
-            //    magnetVisual,
-            //    equipped == ItemType.Magnet
-            //);
             bool isAlive = playerState == null || playerState.IsAlive.Value;
             bool isUsingMagnet = playerState != null && playerState.IsUsingMagnet.Value;
 
@@ -199,7 +208,6 @@ namespace TrollArena.Client.Item
                 punchCoroutine = null;
             }
 
-            // Giữ Glove hiển thị dù item đã bị tiêu thụ.
             gloveVisual.SetActive(true);
 
             gloveAnimator.ResetTrigger(PunchHash);

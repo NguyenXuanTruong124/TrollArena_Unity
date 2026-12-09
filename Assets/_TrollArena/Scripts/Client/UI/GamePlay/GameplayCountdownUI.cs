@@ -1,6 +1,6 @@
-
 using System.Collections;
 using TMPro;
+using TrollArena.Client.Audio;
 using TrollArena.Client.Gameplay;
 using TrollArena.Client.Network;
 using TrollArena.Shared.Room;
@@ -21,74 +21,136 @@ namespace TrollArena.Client.UI
         private NetworkTimeProvider networkTimeProvider;
 
         private double matchStartTime;
+        private bool isInitialized;
         private bool isFinished;
+        private bool hasPlayedCountdown;
+
+        public bool CanShowMatchTimer { get; private set; }
 
         private void OnEnable()
+        {
+            isInitialized = false;
+            isFinished = false;
+            hasPlayedCountdown = false;
+            CanShowMatchTimer = false;
+            matchStartTime = 0;
+        }
+
+        private bool TryInitializeCountdown()
         {
             roomClientController = RoomClientController.Instance;
             networkTimeProvider = NetworkTimeProvider.Instance;
 
-            if (roomClientController == null ||
-                networkTimeProvider == null)
+            if (roomClientController == null || networkTimeProvider == null) return false;
+            if (countdownText == null) return false;
+
+            RoomStateSnapshot room = roomClientController.CurrentRoomState;
+
+            if (room == null || string.IsNullOrEmpty(room.MatchSessionId)) return false;
+            if (!networkTimeProvider.TryGetCurrentServerTime(out double currentServerTime)) return false;
+
+            if (room.RoomState == RoomState.IN_MATCH)
             {
-                Debug.LogError(
-                    "[COUNTDOWN] Missing RoomClientController or NetworkTimeProvider."
-                );
-                return;
+                SkipCountdown();
+                return true;
             }
 
-            if (!roomClientController.TryGetMatchStartTime(out matchStartTime))
-            {
-                Debug.LogError("[COUNTDOWN] MatchStartTime unavailable.");
-                return;
-            }
+            if (room.RoomState != RoomState.STARTING) return false;
+            if (!roomClientController.TryGetMatchStartTime(out matchStartTime)) return false;
+            if (matchStartTime <= 0 || double.IsNaN(matchStartTime) || double.IsInfinity(matchStartTime)) return false;
 
-            isFinished = false;
+            isInitialized = true;
+
+            countdownText.gameObject.SetActive(true);
 
             if (playerPanel != null)
+            {
                 playerPanel.SetActive(false);
+            }
 
             if (gameplayMapController != null)
+            {
                 gameplayMapController.SetMapVisible(false);
+            }
+
+            return true;
         }
 
         private void Update()
         {
-            if (isFinished ||
-                roomClientController == null ||
-                networkTimeProvider == null)
-                return;
+            if (isFinished) return;
 
-            if (!networkTimeProvider.TryGetCurrentServerTime(
-                    out double currentServerTime))
-                return;
+            if (!isInitialized && !TryInitializeCountdown()) return;
+            if (isFinished) return;
+
+            if (!networkTimeProvider.TryGetCurrentServerTime(out double currentServerTime)) return;
 
             double remainingTime = matchStartTime - currentServerTime;
 
             if (remainingTime > 0)
             {
-                countdownText.text =
-                    Mathf.CeilToInt((float)remainingTime).ToString();
+                if (!hasPlayedCountdown)
+                {
+                    hasPlayedCountdown = true;
+                    AudioManager.Instance?.PlayCountdown();
+                }
 
+                countdownText.text = Mathf.CeilToInt((float)remainingTime).ToString();
                 return;
             }
 
+            FinishCountdown();
+        }
+
+        private void FinishCountdown()
+        {
             isFinished = true;
             countdownText.text = "GO";
 
-            if (playerPanel != null)
-                playerPanel.SetActive(true);
-
-            if (gameplayMapController != null)
-                gameplayMapController.SetMapVisible(true);
+            ShowGameplay();
 
             StartCoroutine(HideCountdownAfterDelay());
         }
 
+        private void SkipCountdown()
+        {
+            isInitialized = true;
+            isFinished = true;
+
+            countdownText.gameObject.SetActive(true);
+
+            ShowGameplay();
+
+            CanShowMatchTimer = true;
+
+            gameObject.SetActive(false);
+        }
+
+        private void ShowGameplay()
+        {
+            if (playerPanel != null)
+            {
+                playerPanel.SetActive(true);
+            }
+
+            if (gameplayMapController != null)
+            {
+                gameplayMapController.SetMapVisible(true);
+            }
+        }
+
         private IEnumerator HideCountdownAfterDelay()
         {
-            yield return new WaitForSeconds(1f);
+            yield return new WaitForSecondsRealtime(1f);
+
+            CanShowMatchTimer = true;
+
             gameObject.SetActive(false);
+        }
+
+        private void OnDisable()
+        {
+            StopAllCoroutines();
         }
     }
 }
