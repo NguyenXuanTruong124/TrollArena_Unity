@@ -13,8 +13,8 @@ namespace TrollArena.Client.UI.ForgotPassword
         [SerializeField] private TMP_InputField emailInput;
 
         [Header("Buttons")]
-        [SerializeField] private Button sendOtpButton;      // Button_SendOTP
-        [SerializeField] private Button backToLoginButton;  // Button_Back
+        [SerializeField] private Button sendOtpButton;
+        [SerializeField] private Button backToLoginButton;
 
         [Header("Status & Error")]
         [SerializeField] private TMP_Text errorText;
@@ -44,7 +44,6 @@ namespace TrollArena.Client.UI.ForgotPassword
         {
             ClearInputs();
 
-            // Tự động tìm Button nếu chưa gán
             if (sendOtpButton == null)
             {
                 Transform foundBtn = transform.Find("Table/Table_White/Button_SendOTP");
@@ -140,7 +139,6 @@ namespace TrollArena.Client.UI.ForgotPassword
         {
             Debug.Log($"[FORGOT PASSWORD UI] Đã gửi mã OTP: {response.message}");
 
-            // Chuyển sang màn hình xác thực OTP và nhập mật khẩu mới
             if (forgotPasswordPanel != null)
                 forgotPasswordPanel.SetActive(false);
 

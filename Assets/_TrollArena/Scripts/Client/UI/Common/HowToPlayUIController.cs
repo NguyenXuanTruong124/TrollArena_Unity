@@ -66,7 +66,6 @@ namespace TrollArena.Client.UI.Common
                 panelRoot = gameObject;
             }
 
-            // Auto-find Button_tutorial under Canvas/RoomMenuPanel/Button_group if not assigned
             if (openButton == null && transform.parent != null)
             {
                 Transform tutorialBtn = transform.parent.Find("RoomMenuPanel/Button_group/Button_tutorial");
@@ -76,7 +75,6 @@ namespace TrollArena.Client.UI.Common
                 }
             }
 
-            // Auto-find Close_Button inside HowtoplayPanel if not assigned
             if (closeButton == null)
             {
                 foreach (Button btn in GetComponentsInChildren<Button>(true))

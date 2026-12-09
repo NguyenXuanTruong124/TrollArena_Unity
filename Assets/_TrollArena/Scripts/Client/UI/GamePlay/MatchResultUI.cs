@@ -202,7 +202,6 @@ namespace TrollArena.Client.UI
                 $"Players={snapshot.PlayerMatchResultSnapshots?.Length ?? 0}"
             );
 
-            // 1. Chuyển Canvas_EndGame sang ScreenSpaceOverlay để không phụ thuộc vào Camera map
             if (endGameCanvas != null)
             {
                 Canvas canvas = endGameCanvas.GetComponent<Canvas>();
@@ -214,28 +213,18 @@ namespace TrollArena.Client.UI
                 endGameCanvas.SetActive(true);
             }
 
-            // 2. Ẩn giao diện Gameplay HUD
             if (inGameCanvas != null)
             {
                 inGameCanvas.SetActive(false);
             }
 
-            //// 3. GIỮ NGUYÊN map (Winter_Map) để giữ không gian 3D và ánh sáng, không tắt map!
-            //if (map != null)
-            //{
-            //    map.SetActive(true);
-            //}
-
-            // 4. Kích hoạt Panel kết quả
             if (endGamePanel != null)
             {
                 endGamePanel.SetActive(true);
             }
 
-            // 5. Bật con trỏ chuột để thao tác với nút bấm
             gameCursorController?.SetResultShowing(true);
 
-            // 6. Phát nhạc kết quả trận đấu (Win + Firework hoặc Lose)
             PlayResultAudio(snapshot);
 
             try
@@ -403,7 +392,6 @@ namespace TrollArena.Client.UI
                 return idxById;
             }
 
-            // Fallback: đọc trực tiếp từ CurrentRoomState nếu chưa kịp cache
             var roomState = roomClientController != null ? roomClientController.CurrentRoomState : null;
             if (roomState != null && roomState.Players != null)
             {
@@ -572,7 +560,6 @@ namespace TrollArena.Client.UI
                     if (localPlayerReturned)
                         break;
 
-                    // Ẩn đúng map đang được chọn.
                     if (gameplayMapController != null)
                     {
                         gameplayMapController.SetMapVisible(false);

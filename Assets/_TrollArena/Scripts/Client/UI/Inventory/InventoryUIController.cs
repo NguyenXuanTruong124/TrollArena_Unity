@@ -13,10 +13,6 @@ using TrollArena.Client.UI.Common;
 
 namespace TrollArena.Client.UI.Inventory
 {
-    /// <summary>
-    /// Điều khiển toàn bộ màn hình Túi đồ (Inventory).
-    /// Chỉ hiển thị các vật phẩm người chơi ĐÃ SỞ HỮU, cho phép xem trước 3D và Trang bị (Equip).
-    /// </summary>
     public class InventoryUIController : MonoBehaviour
     {
         [Header("Catalog & References")]
@@ -90,14 +86,12 @@ namespace TrollArena.Client.UI.Inventory
         [Tooltip("Khung viền / Nút highlight khi chọn Tab Emote (Kéo HighLigh vào đây)")]
         [SerializeField] private GameObject emoteTabHighlight;
 
-        // Runtime states
         private ShopItemCategory currentCategory = ShopItemCategory.Character;
         private List<InventoryItemSlotUI> spawnedSlots = new List<InventoryItemSlotUI>();
         private InventoryItemSlotUI currentlySelectedSlot;
         private HashSet<string> ownedItemIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         private ShopItemData runtimeDefaultSkinItem;
 
-        // Events
         public event Action<ShopItemData> OnEquipRequested;
 
         private void Awake()
@@ -125,11 +119,9 @@ namespace TrollArena.Client.UI.Inventory
             if (actionButton != null)
             {
                 actionButton.onClick.AddListener(HandleActionButtonClick);
-                // Ẩn nút trang bị dưới 3D preview theo thiết kế mới (dùng nút vàng Button_Equip trên slot)
                 actionButton.gameObject.SetActive(false);
             }
 
-            // Tự tìm InAction_button nếu chưa kéo trong Inspector
             if (inActionButton == null && actionButton != null)
             {
                 var t = actionButton.transform.Find("InAction_button") ?? actionButton.transform.Find("InActionButton");
@@ -140,7 +132,6 @@ namespace TrollArena.Client.UI.Inventory
                 inActionButton.SetActive(false);
             }
 
-            // Tự tìm Tab Highlights nếu chưa kéo trong Inspector
             if (characterTabHighlight == null && characterTabButton != null)
             {
                 var t = characterTabButton.transform.Find("HighLigh") ?? characterTabButton.transform.Find("Highlight");
@@ -159,7 +150,6 @@ namespace TrollArena.Client.UI.Inventory
                 if (t != null) emoteTabHighlight = t.gameObject;
             }
 
-            // Tự động liên kết previewStage với CharacterRotateHandler trên Model3D nếu có
             if (previewStage != null)
             {
                 var rotateHandler = GetComponentInChildren<CharacterRotateHandler>(true);
@@ -169,10 +159,8 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // Mặc định luôn sở hữu skin gốc
             ownedItemIds.Add("reiny_default");
 
-            // Tự động ẩn panel khi khởi động game
             if (AuthManager.Instance == null || !AuthManager.Instance.IsLoggedIn)
             {
                 gameObject.SetActive(false);
@@ -183,7 +171,6 @@ namespace TrollArena.Client.UI.Inventory
         {
             UpdateCategoryTabVisuals();
 
-            // ⚡ 1. NẠP NGAY KHO ĐỒ TỪ RAM (0ms tức thì, không đợi mạng)
             if (ShopApiClient.IsInventoryLoaded)
             {
                 ownedItemIds.Clear();
@@ -194,13 +181,10 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // 2. Đồng bộ model 3D theo trang phục đang mặc thực tế của người chơi
             ApplyEquippedSkinToPreview();
 
-            // 3. Làm mới giao diện theo các đồ đã sở hữu
             RefreshInventoryView();
 
-            // ⚡ 4. Tải ngầm đồng bộ tiếp từ Backend
             if (AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
             {
                 StartCoroutine(ApiClient.FetchMyInventory(
@@ -216,9 +200,6 @@ namespace TrollArena.Client.UI.Inventory
             }
         }
 
-        /// <summary>
-        /// Áp dụng ngay skin đang mặc của người chơi lên Preview Stage của Inventory
-        /// </summary>
         public void ApplyEquippedSkinToPreview()
         {
             CharacterPreviewStage stage = previewStage != null ? previewStage : CharacterPreviewStage.Instance;
@@ -241,9 +222,6 @@ namespace TrollArena.Client.UI.Inventory
             }
         }
 
-        /// <summary>
-        /// Nhận thông báo vừa mua đồ mới thành công từ Shop
-        /// </summary>
         public void AddOwnedItem(string itemId)
         {
             if (string.IsNullOrEmpty(itemId)) return;
@@ -255,9 +233,6 @@ namespace TrollArena.Client.UI.Inventory
             }
         }
 
-        /// <summary>
-        /// Cập nhật danh sách Item ID đã sở hữu từ Backend
-        /// </summary>
         public void SetOwnedItems(IEnumerable<string> itemIds)
         {
             ownedItemIds.Clear();
@@ -278,9 +253,6 @@ namespace TrollArena.Client.UI.Inventory
             ApplyEquippedSkinToPreview();
         }
 
-        /// <summary>
-        /// Chuyển tab danh mục (Character, Accessory, Emote)
-        /// </summary>
         public void SwitchCategory(ShopItemCategory category)
         {
             AudioManager.Instance?.PlayButtonClick();
@@ -296,9 +268,6 @@ namespace TrollArena.Client.UI.Inventory
             if (emoteTabHighlight != null) emoteTabHighlight.SetActive(currentCategory == ShopItemCategory.Emote);
         }
 
-        /// <summary>
-        /// Làm mới danh sách ô trong túi đồ: CHỈ HIỂN THỊ ĐỒ ĐÃ SỞ HỮU
-        /// </summary>
         public void RefreshInventoryView()
         {
             List<ShopItemData> allItems = new List<ShopItemData>();
@@ -321,7 +290,6 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // Luôn đảm bảo skin nhân vật mặc định (reiny_default) xuất hiện ở đầu tab Character
             if (currentCategory == ShopItemCategory.Character)
             {
                 bool hasDefaultSkin = false;
@@ -346,7 +314,6 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // Lọc ra các vật phẩm đã sở hữu (CHỈ CÁC VẬT PHẨM ĐÃ MUA HOẶC MẶC ĐỊNH SỞ HỮU)
             List<ShopItemData> ownedItems = new List<ShopItemData>();
             foreach (var item in allItems)
             {
@@ -362,16 +329,13 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // CHỈ hiển thị đúng số lượng vật phẩm người chơi sở hữu (hoàn toàn bỏ các ô khóa / Boder_Block)
             int targetSlotCount = ownedItems.Count;
 
             currentlySelectedSlot = null;
 
-            // Xác định skin đang mặc hiện tại
             string currentAvatar = AuthManager.Instance?.CurrentUser?.avatar;
             bool isDefaultAvatar = string.IsNullOrEmpty(currentAvatar) || currentAvatar == "reiny_default" || currentAvatar == "avatar_01";
 
-            // Tìm vị trí của item đang được mặc để chọn ưu tiên (focus mặc định)
             int defaultSelectedIndex = 0;
             for (int j = 0; j < ownedItems.Count; j++)
             {
@@ -419,18 +383,15 @@ namespace TrollArena.Client.UI.Inventory
                 }
                 else
                 {
-                    // Ô trống / Ô khóa
                     slot.SetupEmpty(isBlocked: true);
                 }
             }
 
-            // Ẩn các slot dư
             for (int i = targetSlotCount; i < spawnedSlots.Count; i++)
             {
                 spawnedSlots[i].gameObject.SetActive(false);
             }
 
-            // Nếu không có đồ nào trong danh mục
             if (ownedItems.Count == 0)
             {
                 if (previewItemNameText != null) previewItemNameText.text = "";
@@ -444,17 +405,14 @@ namespace TrollArena.Client.UI.Inventory
             if (clickedSlot == null || clickedSlot.ItemData == null) return;
             AudioManager.Instance?.PlayButtonClick();
 
-            // Bỏ chọn ô cũ
             if (currentlySelectedSlot != null)
             {
                 currentlySelectedSlot.SetSelected(false);
             }
 
-            // Chọn ô mới
             currentlySelectedSlot = clickedSlot;
             currentlySelectedSlot.SetSelected(true);
 
-            // Kiểm tra trạng thái đang mặc
             bool isEquipped = IsItemEquipped(clickedSlot.ItemData);
 
             UpdatePreviewDetails(clickedSlot.ItemData, isEquipped);
@@ -464,13 +422,11 @@ namespace TrollArena.Client.UI.Inventory
         {
             if (itemData == null) return;
 
-            // 1. Tên skin
             if (previewItemNameText != null)
             {
                 previewItemNameText.text = itemData.DisplayName;
             }
 
-            // 2. 3D Preview Model (Chỉ tác động lên Preview Stage của Inventory)
             CharacterPreviewStage stage = previewStage != null ? previewStage : CharacterPreviewStage.Instance;
             if (stage != null)
             {
@@ -488,7 +444,6 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // 3. Ẩn nút bấm dưới mô hình 3D (Đã chuyển sang nút màu vàng Button_Equip trên từng ô)
             if (actionButton != null)
             {
                 actionButton.gameObject.SetActive(false);
@@ -499,9 +454,6 @@ namespace TrollArena.Client.UI.Inventory
             }
         }
 
-        /// <summary>
-        /// Xử lý khi người chơi bấm nút màu vàng Button_Equip trên chính ô vật phẩm
-        /// </summary>
         private void OnSlotEquipClicked(InventoryItemSlotUI slot)
         {
             if (slot == null || slot.ItemData == null) return;
@@ -512,7 +464,6 @@ namespace TrollArena.Client.UI.Inventory
             var item = slot.ItemData;
             string previousSkin = AuthManager.Instance?.CurrentUser?.equippedSkin;
 
-            // ⚡ OPTIMISTIC UI UPDATE: Cập nhật giao diện 0ms tức thì, không bắt người chơi đợi mạng
             if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
             {
                 AuthManager.Instance.CurrentUser.equippedSkin = item.ItemId;
@@ -538,7 +489,6 @@ namespace TrollArena.Client.UI.Inventory
                         ? err
                         : $"Failed to equip {item.DisplayName}. Please try again.";
                     NotificationPopupUI.ShowError(displayErr);
-                    // Rollback lại trạng thái cũ nếu server từ chối
                     if (AuthManager.Instance != null && AuthManager.Instance.CurrentUser != null)
                     {
                         AuthManager.Instance.CurrentUser.equippedSkin = previousSkin;
@@ -568,17 +518,12 @@ namespace TrollArena.Client.UI.Inventory
             }
         }
 
-        /// <summary>
-        /// Kiểm tra một vật phẩm có đang được trang bị bởi người chơi hay không
-        /// </summary>
         private bool IsItemEquipped(ShopItemData itemData)
         {
             if (itemData == null) return false;
 
-            // 1. Ưu tiên kiểm tra từ equippedSkin (lấy trực tiếp từ Database user_inventory.is_equipped)
             string currentSkin = AuthManager.Instance?.CurrentUser?.equippedSkin;
 
-            // 2. Fallback: Nếu equippedSkin chưa có, thử lấy từ CurrentUser.avatar
             if (string.IsNullOrEmpty(currentSkin))
             {
                 string av = AuthManager.Instance?.CurrentUser?.avatar;

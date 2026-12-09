@@ -3,10 +3,6 @@ using UnityEngine.EventSystems;
 
 namespace TrollArena.Client.UI.Shop
 {
-    /// <summary>
-    /// Gắn vào UI (ví dụ RawImage hiển thị 3D Preview).
-    /// Bắt sự kiện kéo chuột hoặc vuốt cảm ứng để xoay nhân vật 3D trên bục xem trước.
-    /// </summary>
     public class CharacterRotateHandler : MonoBehaviour, IDragHandler, IEndDragHandler, IPointerDownHandler
     {
         [Tooltip("Tham chiếu trực tiếp đến CharacterPreviewStage (nếu để trống sẽ tự tìm qua Instance)")]
@@ -22,7 +18,6 @@ namespace TrollArena.Client.UI.Shop
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            // Được gọi khi nhấn xuống vùng preview
         }
 
         public void OnDrag(PointerEventData eventData)

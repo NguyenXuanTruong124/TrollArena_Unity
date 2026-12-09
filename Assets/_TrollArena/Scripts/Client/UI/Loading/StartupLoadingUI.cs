@@ -43,14 +43,12 @@ namespace TrollArena.Client.UI.Loading
                 canvasGroup = gameObject.AddComponent<CanvasGroup>();
             }
 
-            // Nếu đã từng chạy loading trong phiên này (ví dụ từ trận đấu hoặc Lobby quay lại Menu)
             if (showOnlyOncePerSession && hasShownStartupLoading)
             {
                 gameObject.SetActive(false);
                 return;
             }
 
-            // Đảm bảo ban đầu hiển thị che phủ và nhận tương tác
             canvasGroup.alpha = 1f;
             canvasGroup.blocksRaycasts = true;
             canvasGroup.interactable = true;
@@ -96,10 +94,8 @@ namespace TrollArena.Client.UI.Loading
 
             yield return new WaitForSecondsRealtime(0.15f);
 
-            // Chạy hiệu ứng Fade Out mờ dần
             yield return FadeOutRoutine();
 
-            // Tắt hoàn toàn panel loading
             gameObject.SetActive(false);
         }
 

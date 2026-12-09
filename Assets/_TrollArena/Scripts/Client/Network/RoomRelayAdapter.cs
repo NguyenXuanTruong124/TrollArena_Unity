@@ -5,7 +5,6 @@ using System.Threading;
 
 namespace TrollArena.Client.Network
 {
-    // Unity Transport speaks ordinary UDP to this loopback adapter.
     internal sealed class RoomRelayAdapter : IDisposable
     {
         private readonly UdpClient local = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));

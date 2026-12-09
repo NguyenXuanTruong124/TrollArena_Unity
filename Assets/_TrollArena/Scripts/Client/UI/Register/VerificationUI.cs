@@ -13,7 +13,7 @@ namespace TrollArena.Client.UI.Register
     public class VerificationUI : MonoBehaviour
     {
         [Header("Header Info")]
-        [SerializeField] private TMP_Text descriptionText; // "We've sent a 6-digit code to example@gmail.com"
+        [SerializeField] private TMP_Text descriptionText;
         [Tooltip("Màu chữ hiển thị email (chọn trực tiếp bằng bảng màu trên Inspector)")]
         [SerializeField] private Color emailTextColor = new Color(0.08f, 0.45f, 0.95f, 1f);
 
@@ -26,9 +26,9 @@ namespace TrollArena.Client.UI.Register
 
         [Header("Action Buttons")]
         [SerializeField] private Button verifyButton;
-        [SerializeField] private Button resendButton;           // text_resentCode
-        [SerializeField] private GameObject resendButtonObject; // Fallback nếu user kéo trực tiếp GameObject TextMeshPro
-        [SerializeField] private Button backButton;             // Button_back
+        [SerializeField] private Button resendButton;
+        [SerializeField] private GameObject resendButtonObject;
+        [SerializeField] private Button backButton;
 
         [Header("Status & Error")]
         [SerializeField] private TMP_Text errorText;
@@ -150,7 +150,6 @@ namespace TrollArena.Client.UI.Register
 
         private void Update()
         {
-            // Cập nhật bộ đếm thời gian gửi lại mã OTP
             if (resendCooldown > 0f)
             {
                 resendCooldown -= Time.deltaTime;
@@ -174,7 +173,6 @@ namespace TrollArena.Client.UI.Register
                 }
             }
 
-            // Hỗ trợ gõ trực tiếp qua New Input System (khi chưa focus vào InputField riêng)
             if (gameObject.activeInHierarchy && (otpInputField == null || !otpInputField.isFocused))
             {
                 HandleNewInputSystemKeyboard();
@@ -186,7 +184,6 @@ namespace TrollArena.Client.UI.Register
             var kb = Keyboard.current;
             if (kb == null) return;
 
-            // Kiểm tra các phím số (hàng phím số trên và Numpad)
             if (kb.digit0Key.wasPressedThisFrame || kb.numpad0Key.wasPressedThisFrame) AddDigit('0');
             else if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) AddDigit('1');
             else if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) AddDigit('2');
@@ -239,7 +236,6 @@ namespace TrollArena.Client.UI.Register
 
             ClearOtpDisplay();
 
-            // Khởi động đếm ngược 60 giây gửi lại mã
             resendCooldown = 60f;
             if (resendButton != null) resendButton.interactable = false;
 
@@ -356,7 +352,6 @@ namespace TrollArena.Client.UI.Register
 
         private void GoToLoginImmediately()
         {
-            // Quay về màn hình Login theo đúng yêu cầu
             if (verificationPanel != null)
                 verificationPanel.SetActive(false);
 
@@ -415,7 +410,6 @@ namespace TrollArena.Client.UI.Register
                 errorText.ShowAnimatedError("A new verification code has been sent to your email.", Color.cyan);
             }
 
-            // Đặt lại thời gian đếm ngược 60 giây
             resendCooldown = 60f;
             if (resendButton != null) resendButton.interactable = false;
 

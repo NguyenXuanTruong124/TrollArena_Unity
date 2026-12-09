@@ -166,10 +166,6 @@ namespace TrollArena.Client.Item
                 thunderVisual,
                 equipped == ItemType.Thunder
             );
-            //SetVisualActive(
-            //    magnetVisual,
-            //    equipped == ItemType.Magnet
-            //);
             bool isAlive = playerState == null || playerState.IsAlive.Value;
             bool isUsingMagnet = playerState != null && playerState.IsUsingMagnet.Value;
 
@@ -212,7 +208,6 @@ namespace TrollArena.Client.Item
                 punchCoroutine = null;
             }
 
-            // Giữ Glove hiển thị dù item đã bị tiêu thụ.
             gloveVisual.SetActive(true);
 
             gloveAnimator.ResetTrigger(PunchHash);

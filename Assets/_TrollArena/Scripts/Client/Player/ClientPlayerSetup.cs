@@ -140,21 +140,16 @@ namespace TrollArena.Client.Player
             ApplyEquippedSkin();
         }
 
-        /// <summary>
-        /// Tự động lấy skin đã trang bị từ AuthManager hoặc Room State và áp dụng Material lên nhân vật
-        /// </summary>
         public void ApplyEquippedSkin()
         {
             string skinId = null;
 
-            // 1. Nếu là người chơi hiện tại (Local)
             if (IsOwner && AuthManager.Instance?.CurrentUser != null)
             {
                 skinId = AuthManager.Instance.CurrentUser.equippedSkin;
                 if (string.IsNullOrEmpty(skinId)) skinId = AuthManager.Instance.CurrentUser.avatar;
             }
 
-            // 2. Tra cứu qua Room State (hỗ trợ hiển thị skin cho cả người chơi khác)
             if (string.IsNullOrEmpty(skinId) && RoomClientController.Instance?.CurrentRoomState?.Players != null)
             {
                 foreach (var p in RoomClientController.Instance.CurrentRoomState.Players)
@@ -169,7 +164,7 @@ namespace TrollArena.Client.Player
 
             if (string.IsNullOrEmpty(skinId) || skinId == "avatar_01" || skinId == "reiny_default")
             {
-                return; // Giữ nguyên skin nâu gốc
+                return;
             }
 
             var catalog = Resources.Load<ReinySkinCatalog>("ReinySkinCatalog");
@@ -234,7 +229,6 @@ namespace TrollArena.Client.Player
             SetupLocalPlayer();
             ApplyEquippedSkin();
 
-            // Đảm bảo khóa chuột khi nhận quyền điều khiển nhân vật trong game
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }

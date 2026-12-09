@@ -6,9 +6,6 @@ using TrollArena.Client.Network;
 
 namespace TrollArena.Client.UI.MatchHistory
 {
-    /// <summary>
-    /// Điều khiển 1 hàng người chơi trong danh sách FINAL RESULT của MATCH DETAILS (Không dùng Avatar, Rank dùng ảnh)
-    /// </summary>
     public class MatchPlayerDetailRowUI : MonoBehaviour
     {
         [Header("UI References")]
@@ -55,8 +52,8 @@ namespace TrollArena.Client.UI.MatchHistory
         [SerializeField] private Sprite rank4Sprite;
 
         [Header("Name Colors")]
-        [SerializeField] private Color selfNameColor = new Color(0.2f, 0.15f, 0.05f); // Chữ đậm khi nằm trên nền vàng YOU
-        [SerializeField] private Color otherNameColor = new Color(0.3f, 0.2f, 0.1f);  // Màu chữ người chơi khác
+        [SerializeField] private Color selfNameColor = new Color(0.2f, 0.15f, 0.05f);
+        [SerializeField] private Color otherNameColor = new Color(0.3f, 0.2f, 0.1f);
 
         private Image highlightImage;
         private Sprite defaultHighlightSprite;
@@ -81,7 +78,6 @@ namespace TrollArena.Client.UI.MatchHistory
 
             CacheHighlightDefaults();
 
-            // 1. Thứ hạng (Đổi ảnh 23_Details_1st -> 26_Details_4th)
             if (rankImage != null)
             {
                 Sprite targetRankSprite = player.rank switch
@@ -104,14 +100,12 @@ namespace TrollArena.Client.UI.MatchHistory
                 }
             }
 
-            // 2. Tên hiển thị
             if (playerNameText != null)
             {
                 playerNameText.text = isSelf ? "YOU" : (!string.IsNullOrEmpty(player.displayName) ? player.displayName : player.username);
                 playerNameText.color = isSelf ? selfNameColor : otherNameColor;
             }
 
-            // 3. Điểm số & Thứ hạng chữ
             if (scoreText != null)
             {
                 scoreText.text = player.score.ToString();
@@ -122,13 +116,11 @@ namespace TrollArena.Client.UI.MatchHistory
                 if (rankImage != null) rankImage.enabled = false;
             }
 
-            // 4. Số Coin thưởng nhận được trên từng dòng người chơi
             if (rewardCoinText != null)
             {
                 rewardCoinText.text = $"+{Mathf.Max(0, player.rewardCoins)}";
             }
 
-            // 5. Highlight nền: 2V2 tô Đỏ / Xanh theo team cho cả 4 dòng; FFA chỉ tô Vàng cho YOU
             if (highlightBackground != null)
             {
                 bool appliedTeamHighlight = false;

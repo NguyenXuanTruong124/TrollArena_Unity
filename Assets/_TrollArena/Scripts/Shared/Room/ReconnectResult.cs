@@ -67,8 +67,6 @@ namespace TrollArena.Shared.Room
         }
         public string SemanticKey()
         {
-            // Only structural/lifecycle boundaries revise the baseline. Timers, scores and carry
-            // continue on their existing reliable live streams; pose/stamina/buffs use live replication.
             return StateFingerprint + "|" + HasCharacter + "|" + CharacterObjectId + "|" + RespawnEpoch + "|" +
                 WaitingForRespawnAck + "|" + MovementEpoch + "|" + ForcedMovementLocked + "|" + RoomState + "|" +
                 Map + "|" + GameMode + "|" + Team + "|" +

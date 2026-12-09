@@ -37,7 +37,6 @@ namespace TrollArena.Client.Test
         [Header("Shield Buff Test")]
         [SerializeField] private NetworkObject shieldBuffPrefab;
 
-
         private bool CanDebugSpawn()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -54,13 +53,11 @@ namespace TrollArena.Client.Test
 
             if (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false) return;
 
-            // B: Spawn Banana Gift
             if (Keyboard.current.bKey.wasPressedThisFrame)
             {
                 SpawnBananaGiftRpc();
             }
 
-            // T: Spawn Stun Trap
             if (Keyboard.current.tKey.wasPressedThisFrame)
             {
                 SpawnTrapRpc();
@@ -73,17 +70,14 @@ namespace TrollArena.Client.Test
             {
                 SpawnThunderTestRpc();
             }
-            // M: Spawn Magnet Pickup
             if (Keyboard.current.mKey.wasPressedThisFrame)
             {
                 SpawnMagnetTestRpc();
             }
-            // I: Spawn Ice Gun Pickup
             if (Keyboard.current.iKey.wasPressedThisFrame)
             {
                 SpawnIceGunTestRpc();
             }
-            // O: Spawn Bomb Pickup
             if (Keyboard.current.oKey.wasPressedThisFrame)
             {
                 SpawnBombTestRpc();

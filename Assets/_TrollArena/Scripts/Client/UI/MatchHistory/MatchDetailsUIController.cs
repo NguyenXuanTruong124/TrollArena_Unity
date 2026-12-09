@@ -9,9 +9,6 @@ using TrollArena.Client.Auth;
 
 namespace TrollArena.Client.UI.MatchHistory
 {
-    /// <summary>
-    /// Điều khiển riêng biệt màn hình Chi tiết trận đấu (MATCH DETAILS)
-    /// </summary>
     public class MatchDetailsUIController : MonoBehaviour
     {
         public static MatchDetailsUIController Instance { get; private set; }
@@ -104,7 +101,6 @@ namespace TrollArena.Client.UI.MatchHistory
 
             EnsureButtonsAndRaycasts();
 
-            // Cấu hình VerticalLayoutGroup: Không kéo dãn khoảng cách các dòng người chơi, xếp sát nhau từ trên xuống
             if (gridContainer != null && gridContainer.TryGetComponent<VerticalLayoutGroup>(out var vlg))
             {
                 vlg.childForceExpandHeight = false;
@@ -124,7 +120,6 @@ namespace TrollArena.Client.UI.MatchHistory
                 }
             }
 
-            // Mặc định ẩn khi mới vào game (chỉ ẩn nếu không phải đang được mở bởi Open())
             if (!isOpening)
             {
                 gameObject.SetActive(false);
@@ -133,7 +128,6 @@ namespace TrollArena.Client.UI.MatchHistory
 
         private void EnsureButtonsAndRaycasts()
         {
-            // 1. Tự động tìm Button_back nếu chưa gán trong Inspector
             if (backButton == null)
             {
                 backButton = transform.Find("table/Button_back")?.GetComponent<Button>()
@@ -147,7 +141,6 @@ namespace TrollArena.Client.UI.MatchHistory
                 backButton.onClick.AddListener(HandleBackClicked);
             }
 
-            // 2. Tự động tìm Button_close nếu có
             if (closeButton == null)
             {
                 closeButton = transform.Find("table/Button_Close")?.GetComponent<Button>()
@@ -161,7 +154,6 @@ namespace TrollArena.Client.UI.MatchHistory
                 closeButton.onClick.AddListener(Close);
             }
 
-            // 3. Tắt RaycastTarget trên các ảnh trang trí (đặc biệt là 'background' hàng rào tuyết) để không chặn click vào Button_back
             Transform bgTransform = transform.Find("background");
             if (bgTransform != null && bgTransform.TryGetComponent<Image>(out var bgImage))
             {
@@ -175,9 +167,6 @@ namespace TrollArena.Client.UI.MatchHistory
             }
         }
 
-        /// <summary>
-        /// Mở bảng xem chi tiết trận đấu
-        /// </summary>
         public void Open(MatchRecordData match, Action onBack = null)
         {
             AudioManager.Instance?.PlayPanelOpen();
@@ -193,7 +182,6 @@ namespace TrollArena.Client.UI.MatchHistory
 
             if (match == null) return;
 
-            // 1. Cập nhật thanh tóm tắt phía trên (Header_Columns)
             bool is2v2 = string.Equals(match.gameMode, "2V2", StringComparison.OrdinalIgnoreCase);
 
             if (modeImage != null)
@@ -226,12 +214,10 @@ namespace TrollArena.Client.UI.MatchHistory
                 if (rankImage != null) rankImage.enabled = false;
             }
 
-            // 2. Cập nhật danh sách người chơi (GridContainer)
             string currentUserId = AuthManager.Instance?.CurrentUser?.id ?? "";
             var players = new List<MatchPlayerRecordData>(match.players ?? new List<MatchPlayerRecordData>());
             if (is2v2)
             {
-                // Gom 2 người đội thắng (#1) lên trên, 2 người đội thua (#2) xuống dưới; luôn giữ đồng đội đứng liền nhau
                 players.Sort((a, b) =>
                 {
                     int rankA = a.rank > 0 ? a.rank : 99;
@@ -276,7 +262,6 @@ namespace TrollArena.Client.UI.MatchHistory
                 row.Setup(p, isSelf, is2v2);
             }
 
-            // Ẩn các dòng thừa nếu danh sách ít hơn
             for (int i = playerCount; i < spawnedPlayerRows.Count; i++)
             {
                 spawnedPlayerRows[i].gameObject.SetActive(false);

@@ -82,7 +82,6 @@ namespace TrollArena.Client.Camera
                     ? shakeTimer / shakeDuration
                     : 0f;
 
-            // Rung mạnh lúc đầu, giảm dần về 0.
             float strength = normalizedTime * normalizedTime;
 
             if (cameraNoise != null)
@@ -215,11 +214,10 @@ namespace TrollArena.Client.Camera
             if (visualTarget == null)
                 return;
 
-            // Đồng bộ góc nhìn ban đầu theo hướng mặt nhân vật khi bắt đầu trận
             if (!hasInitializedAngles)
             {
                 yaw = visualTarget.eulerAngles.y;
-                pitch = 10f; // Góc nhìn nhẹ từ trên xuống bao quát
+                pitch = 10f;
                 hasInitializedAngles = true;
             }
 

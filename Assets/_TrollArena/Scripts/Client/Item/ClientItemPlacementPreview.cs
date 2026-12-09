@@ -7,7 +7,6 @@ using UnityEngine.Rendering;
 
 namespace TrollArena.Client.Item
 {
-    // Render-only copy of the actual placed item. Gameplay scripts are never cloned.
     public sealed class ClientItemPlacementPreview : MonoBehaviour
     {
         private const float SurfaceOffset = 0.012f;
@@ -65,7 +64,6 @@ namespace TrollArena.Client.Item
             }
             if (marker != null && marker != ghost) marker.SetActive(false);
             marker = ghost;
-            // The server places these prefabs upright, with their authored root scale.
             marker.transform.SetPositionAndRotation(hit.point + Vector3.up * SurfaceOffset, Quaternion.identity);
             marker.SetActive(true);
         }

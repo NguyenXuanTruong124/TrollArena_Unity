@@ -1,4 +1,3 @@
-
 using TrollArena.Shared.Room;
 using UnityEngine;
 
@@ -76,7 +75,6 @@ namespace TrollArena.Client.Gameplay
 
             RefreshMapVisibility();
 
-            // Apply lighting based on selected map.
             if (lightingController != null)
             {
                 lightingController.ApplyMapLighting((int)mapId);

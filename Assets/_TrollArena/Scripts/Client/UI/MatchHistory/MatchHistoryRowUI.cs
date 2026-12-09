@@ -6,9 +6,6 @@ using TrollArena.Client.Network;
 
 namespace TrollArena.Client.UI.MatchHistory
 {
-    /// <summary>
-    /// Điều khiển 1 hàng hiển thị tóm tắt trận đấu trong danh sách MATCH HISTORY (Dùng ảnh thuần, không cần Text cho Mode/WinLose/Rank)
-    /// </summary>
     public class MatchHistoryRowUI : MonoBehaviour
     {
         [Header("UI Image References")]
@@ -77,14 +74,12 @@ namespace TrollArena.Client.UI.MatchHistory
                 rowButton.onClick.AddListener(HandleClick);
             }
 
-            // 1. Tắt raycastTarget trên ảnh phân cách Img_Line (cao 207px) để không tràn sang đè lên các dòng lân cận
             Transform lineTransform = transform.Find("Img_Line");
             if (lineTransform != null && lineTransform.TryGetComponent<Image>(out var lineImg))
             {
                 lineImg.raycastTarget = false;
             }
 
-            // 2. Bật Image nền trong suốt của chính MatchHistoryRow (đúng chuẩn 80px) để nhận click chính xác cho riêng dòng này
             if (TryGetComponent<Image>(out var rootImg))
             {
                 rootImg.color = new Color(0f, 0f, 0f, 0f);
@@ -113,7 +108,6 @@ namespace TrollArena.Client.UI.MatchHistory
 
             if (matchData == null) return;
 
-            // 1. Chế độ chơi (Đổi ảnh 05_History_FFA hoặc 06_History_2v2)
             if (modeImage != null)
             {
                 bool is2v2 = string.Equals(matchData.gameMode, "2V2", StringComparison.OrdinalIgnoreCase);
@@ -135,7 +129,6 @@ namespace TrollArena.Client.UI.MatchHistory
                 }
             }
 
-            // 2. Kết quả (Đổi ảnh 07_History_Win hoặc 08_History_Lose)
             if (resultImage != null)
             {
                 Sprite targetResultSprite = matchData.IsWin ? winSprite : loseSprite;
@@ -156,7 +149,6 @@ namespace TrollArena.Client.UI.MatchHistory
                 }
             }
 
-            // 3. Thứ hạng (Đổi ảnh 23_Details_1st -> 26_Details_4th)
             if (rankImage != null)
             {
                 Sprite targetRankSprite = matchData.MyRank switch
@@ -179,13 +171,10 @@ namespace TrollArena.Client.UI.MatchHistory
                 }
             }
 
-            // 4. Điểm số
             if (scoreText != null) scoreText.text = matchData.MyScore.ToString();
 
-            // 5. Ngày thi đấu
             if (dateText != null) dateText.text = matchData.FormattedDate;
 
-            // 6. Thời lượng trận
             if (durationText != null) durationText.text = matchData.FormattedDuration;
             if (mapText != null) mapText.text = matchData.MapDisplayName;
             if (rankText != null)

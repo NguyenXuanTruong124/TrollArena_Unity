@@ -64,7 +64,6 @@ namespace TrollArena.Client.UI.Room
         [Tooltip("Đường link web nạp game")]
         [SerializeField] private string topUpUrl = "https://trollarena.kaelvercula.me/";
 
-        // NEW: Multiplayer connection
         [Header("Networking")]
         [SerializeField] private ClientMultiplayerBootstrap multiplayerBootstrap;
         [SerializeField] private ServerManagerApi serverManagerApi;
@@ -76,7 +75,6 @@ namespace TrollArena.Client.UI.Room
         [SerializeField] private float roomResponseTimeout = 10f;
         private RoomClientController roomClientController;
 
-        // NEW: Prevent duplicate room requests
         private Coroutine roomRequestCoroutine;
         private bool isProcessingRequest;
 
@@ -116,7 +114,6 @@ namespace TrollArena.Client.UI.Room
                 roomIdInput.onValueChanged.AddListener(HandleRoomCodeChanged);
             }
 
-            // Gắn sự kiện click vào các ô hiển thị mã phòng để tự động focus
             if (roomCodeTexts != null)
             {
                 for (int i = 0; i < roomCodeTexts.Length; i++)
@@ -175,7 +172,6 @@ namespace TrollArena.Client.UI.Room
                 openShopButton.onClick.AddListener(HandleOpenShopClicked);
             }
 
-            // Kiểm tra an toàn: Nếu kéo nhầm nút Table_Inventory vào ô inventoryPanel
             if (inventoryPanel != null && inventoryPanel.name.IndexOf("Table_", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 Debug.LogWarning("[ROOM MENU UI] Phát hiện kéo nhầm Table_Inventory vào inventoryPanel, đang tự sửa lại...");
@@ -202,7 +198,6 @@ namespace TrollArena.Client.UI.Room
 
             if (inventoryPanel == null)
             {
-                // Tìm kiếm cả khi panel đang bị disable
                 foreach (var t in Resources.FindObjectsOfTypeAll<GameObject>())
                 {
                     if (t.name.Equals("InventoryPanel", StringComparison.OrdinalIgnoreCase) && t.scene.isLoaded)
@@ -258,7 +253,6 @@ namespace TrollArena.Client.UI.Room
                 AuthManager.Instance.OnLogout -= HandleLogout;
             }
 
-            // NEW: Stop pending request when UI is disabled
             if (roomRequestCoroutine != null)
             {
                 StopCoroutine(roomRequestCoroutine);
@@ -407,7 +401,6 @@ namespace TrollArena.Client.UI.Room
 
             GameMode requestedMode = selectedMode;
 
-            // NEW: Connect first, then create room
             roomRequestCoroutine = StartCoroutine(
                 ProcessRoomRequest(true, requestedMode, null)
             );
@@ -435,13 +428,10 @@ namespace TrollArena.Client.UI.Room
                 $"[ROOM MENU UI] Joining room. RoomId={roomId}"
             );
 
-            // NEW: Connect first, then join room
             roomRequestCoroutine = StartCoroutine(
                 ProcessRoomRequest(false, selectedMode, roomId)
             );
         }
-
-        // NEW: Wait for network connection and local room client
 
         private IEnumerator ProcessRoomRequest(
             bool createRoom,
@@ -497,7 +487,6 @@ namespace TrollArena.Client.UI.Room
                 yield break;
             }
 
-            // Bước 1: Hỏi Server Manager
             ManagedRoomInfo managedRoom = null;
             string apiError = null;
 
@@ -527,8 +516,6 @@ namespace TrollArena.Client.UI.Room
                 yield break;
             }
 
-            // Bước 2: Kiểm tra trạng thái NGO hiện tại.
-            // Không đổi endpoint khi đang kết nối server khác.
             Debug.LogError(
     $"[ROOM CHECK] " +
     $"IsListening={networkManager.IsListening}, " +
@@ -545,7 +532,6 @@ namespace TrollArena.Client.UI.Room
                 yield return new WaitForSecondsRealtime(0.2f);
             }
 
-            // Bước 3: Cập nhật IP và port từ Manager
             if (!multiplayerBootstrap.SetServerEndpoint(
                 managedRoom.serverIp,
                 managedRoom.port,
@@ -564,8 +550,6 @@ namespace TrollArena.Client.UI.Room
                 $"Server={managedRoom.serverIp}:{managedRoom.port}"
             );
 
-            // Bước 4: Cho server mới thời gian khởi động.
-            // Đây là khoảng chờ tạm thời, chưa phải readiness check.
             if (createRoom)
                 yield return new WaitForSecondsRealtime(0.5f);
 
@@ -579,7 +563,6 @@ namespace TrollArena.Client.UI.Room
     $"UIActive={gameObject.activeInHierarchy}"
 );
             float nextDebugTime = 0f;
-            // Bước 5: Chờ NGO kết nối và local player spawn
             while (!networkManager.IsConnectedClient ||
                    !roomClientController.IsLocalRoomClientReady)
             {
@@ -610,7 +593,6 @@ namespace TrollArena.Client.UI.Room
                 yield return null;
             }
 
-            // Bước 6: Gửi RPC đến đúng Dedicated Server
             if (createRoom)
             {
                 Debug.Log(
@@ -648,8 +630,6 @@ namespace TrollArena.Client.UI.Room
             }
         }
 
-
-        // NEW: Reset UI after sending request or encountering an error
         private void FinishRoomRequest()
         {
             isProcessingRequest = false;
@@ -717,7 +697,6 @@ namespace TrollArena.Client.UI.Room
             );
             FinishRoomRequest();
 
-            // Nếu người chơi chủ động bấm Tạo phòng mới thì luôn vào Lobby ngay lập tức
             if (isCreateRoomRequest)
             {
                 AudioManager.Instance?.PlayLobbyMusic();
@@ -725,13 +704,11 @@ namespace TrollArena.Client.UI.Room
                 return;
             }
 
-            // Nếu người chơi nhập mã vào phòng (Join / Rejoin trận đang diễn ra)
             StartCoroutine(RouteEnteredRoomRoutine(roomId));
         }
 
         private IEnumerator RouteEnteredRoomRoutine(string enteredRoomId)
         {
-            // Chờ snapshot trạng thái đúng của phòng vừa vào từ Server gửi tới (tối đa 2 giây)
             float waitTimer = 0f;
             while (roomClientController != null && waitTimer < 2.0f)
             {
@@ -847,14 +824,12 @@ namespace TrollArena.Client.UI.Room
                 var kb = Keyboard.current;
                 if (kb != null)
                 {
-                    // Ưu tiên 1: Phím Backspace luôn xóa được ký tự cuối cùng trong mọi trường hợp (kể cả khi input field đang focus)
                     if (kb.backspaceKey.wasPressedThisFrame)
                     {
                         RemoveLastRoomCodeChar();
                         return;
                     }
 
-                    // Ưu tiên 2: Phím Enter để vào phòng ngay
                     if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
                     {
                         HandleJoinRoomClicked();
@@ -862,7 +837,6 @@ namespace TrollArena.Client.UI.Room
                     }
                 }
 
-                // Nếu người chơi chưa focus vào InputField, bắt phím New Input System trực tiếp
                 if (roomIdInput == null || !roomIdInput.isFocused)
                 {
                     HandleRoomCodeKeyboardInput();
@@ -879,7 +853,6 @@ namespace TrollArena.Client.UI.Room
             var kb = Keyboard.current;
             if (kb == null) return;
 
-            // 1. Quét hàng phím số (0 - 9) và Numpad (0 - 9)
             for (int i = 0; i <= 9; i++)
             {
                 if (kb[NumberKeys[i]].wasPressedThisFrame || kb[NumpadKeys[i]].wasPressedThisFrame)
@@ -889,7 +862,6 @@ namespace TrollArena.Client.UI.Room
                 }
             }
 
-            // 2. Quét chữ cái (A - Z)
             for (Key k = Key.A; k <= Key.Z; k++)
             {
                 if (kb[k].wasPressedThisFrame)
@@ -899,12 +871,10 @@ namespace TrollArena.Client.UI.Room
                 }
             }
 
-            // Phím xóa lùi Backspace
             if (kb.backspaceKey.wasPressedThisFrame)
             {
                 RemoveLastRoomCodeChar();
             }
-            // Phím Enter để vào phòng ngay
             else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)
             {
                 HandleJoinRoomClicked();
@@ -998,7 +968,6 @@ namespace TrollArena.Client.UI.Room
         {
             UpdateProfileVisual(user);
 
-            // Đồng bộ ngay danh sách kho đồ và trang bị từ Backend khi đăng nhập
             if (ShopApiClient.Instance != null && AuthManager.Instance != null && AuthManager.Instance.IsLoggedIn)
             {
                 StartCoroutine(ShopApiClient.Instance.FetchMyInventory(null, null));

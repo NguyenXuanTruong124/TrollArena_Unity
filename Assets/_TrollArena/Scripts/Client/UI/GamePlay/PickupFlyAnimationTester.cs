@@ -12,7 +12,6 @@ public class PickupFlyAnimationTester : MonoBehaviour
         if (Keyboard.current == null)
             return;
 
-        // Nhấn 1 để test Gift
         if (Keyboard.current.digit1Key.wasPressedThisFrame)
         {
             Debug.Log("[PICKUP TEST] Gift animation");
@@ -20,7 +19,6 @@ public class PickupFlyAnimationTester : MonoBehaviour
             PickupFlyAnimationUI.Instance?.PlayGift(testGiftSprite);
         }
 
-        // Nhấn 2 để test Item
         if (Keyboard.current.digit2Key.wasPressedThisFrame)
         {
             Debug.Log("[PICKUP TEST] Item animation");

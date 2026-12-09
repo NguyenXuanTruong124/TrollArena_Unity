@@ -10,14 +10,13 @@ namespace TrollArena.Client.Network
     public sealed class ClientReconnectManager : MonoBehaviour
     {
         public static ClientReconnectManager Instance { get; private set; }
-        public static bool AutomaticReconnectEnabled => true; // Controlled Step 09 runtime validation only; restore false after testing.
+        public static bool AutomaticReconnectEnabled => true;
         public ClientReconnectState State { get; private set; }
         public ActiveMatchConnectionContext Context { get; private set; }
         public bool InputSuspended => Context != null && State != ClientReconnectState.Connected &&
             State != ClientReconnectState.ConnectedAndRestored;
         public event Action<ClientReconnectState> StateChanged;
         public event Action<ReconnectResult> SynchronizationRequired;
-        // Optional extension hooks run after the concrete consumer readiness checks.
         public event Func<ReconnectResult, bool> ApplySynchronizationPresentation;
         public event Func<Unity.Netcode.NetworkObject, bool> LocalPresentationReady;
         public string SynchronizationBlockReason { get; private set; }
@@ -106,7 +105,7 @@ namespace TrollArena.Client.Network
                     NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(snapshot.CharacterObjectId, out character);
                 Debug.Log($"[RECONNECT-DIAG][{eventName}] Utc={DateTime.UtcNow:O} | RoomId={snapshot?.RoomId ?? manager?.Context?.RoomId} | MatchSessionId={snapshot?.MatchSessionId ?? manager?.Context?.MatchSessionId} | UserId={TrollArena.Client.Auth.AuthManager.Instance?.CurrentUser?.id} | LocalClientId={NetworkManager.Singleton?.LocalClientId} | Operation={manager?.operation} | Request={snapshot?.RequestId} | Generation={snapshot?.ConnectionGeneration} | Revision={snapshot?.SynchronizationRevision} | ExpectedCharacterObjectId={DiagnosticExpectedCharacter} | OwnerClientId={character?.OwnerClientId} | IsOwner={character?.IsOwner} | ProviderCharacterObjectId={provider?.NetworkObjectId} | State={manager?.State} | InputSuspended={manager?.InputSuspended} | {detail}");
             }
-            catch (Exception) { /* Diagnostics must never interrupt restoration. */ }
+            catch (Exception) {  }
         }
         public void DiagnosticBlocked(string channel, string reason)
         {
@@ -257,7 +256,6 @@ namespace TrollArena.Client.Network
             if (!DiagnosticReady(setup != null, "PlayerSetupMissing")) return;
             if (finalConfirmation != null)
             {
-                // Do not reapply the old carry/score/pose snapshot after completion: live state may already be newer.
                 if (!DiagnosticReady(character.IsOwner, "OriginalCharacterNotOwned", true) || !setup.FinalizeReconnectLocalPlayer(finalConfirmation))
                 { SynchronizationBlockReason = "PostOwnershipPresentationNotReady"; return; }
                 var inventoryInput = character.GetComponent<TrollArena.Client.Item.ClientInventoryInput>();
@@ -453,7 +451,7 @@ namespace TrollArena.Client.Network
                 RoomClientController.Instance?.AcknowledgeReconnect(ToAcknowledgement(synchronization, false));
                 if (diagnosticLastStage != "SYNC_ACK_SENT") DiagnosticStage("SYNC_ACK_SENT");
                 DiagnosticBlocked("POST_READY_BLOCKED", "CompletedConfirmationMissing");
-                nextAcknowledgement = Time.realtimeSinceStartup + 0.5f; // Resend an applied ACK, never a readiness delay.
+                nextAcknowledgement = Time.realtimeSinceStartup + 0.5f;
             }
         }
         private static ReconnectRequest ToAcknowledgement(ReconnectResult snapshot, bool finalReceipt) => new ReconnectRequest {
@@ -705,7 +703,6 @@ namespace TrollArena.Client.Network
                             finalConfirmation = null;
                             postOwnershipPrepared = false;
 
-                            // Reset yêu cầu load scene cho lần restore này
                             gameplaySceneRequested = false;
 
                             appliedRevision = 0;
@@ -816,7 +813,6 @@ namespace TrollArena.Client.Network
                 finalConfirmation.SynchronizationRevision != synchronization.SynchronizationRevision ||
                 Context.RoomId != roomId || Context.MatchSessionId != matchSessionId ||
                 synchronization.ConnectionGeneration != connectionGeneration) return false;
-            //SetState(ClientReconnectState.ConnectedAndRestored); return true;
             IsAutomaticReconnecting = false;
             retryNowRequested = false;
             nextRetryAt = 0f;
@@ -837,7 +833,6 @@ namespace TrollArena.Client.Network
             retryActive = false;
             NetworkManager.Singleton?.Shutdown();
             ClientSceneManager.Instance?.ShowRoomMenu();
-            // Keep Context for manual rejoin. Never clear backend match membership here.
         }
         public void PrepareManualSynchronization(ReconnectResult result)
         {
@@ -858,7 +853,6 @@ namespace TrollArena.Client.Network
         }
         private IEnumerator WaitForManualSynchronization(uint token)
         {
-            //float end = Time.realtimeSinceStartup + 15f;
             float end = localBudgetEnd;
             while (operation == token && State == ClientReconnectState.Synchronizing && Time.realtimeSinceStartup < end)
                 yield return null;

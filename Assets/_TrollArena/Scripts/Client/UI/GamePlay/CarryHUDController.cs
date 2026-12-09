@@ -1,4 +1,3 @@
-
 using System.Collections.Generic;
 using TrollArena.Client.Audio;
 using TrollArena.Shared.Gift;
@@ -11,8 +10,6 @@ namespace TrollArena.Client.UI
     {
         [Header("6 Carry Slots")]
         [SerializeField] private CarrySlotUI[] slots;
-
-        //private readonly Dictionary<int, int> slotByGiftId = new();
 
         private readonly Dictionary<int, ScoringGiftType> previousGifts = new();
 
@@ -71,45 +68,6 @@ namespace TrollArena.Client.UI
                 currentGifts[gift.GiftId] = gift.GiftType;
             }
 
-            // Xóa mapping của những Gift đã Deposit/Drop.
-            //List<int> removedGiftIds = new();
-
-            //foreach (var pair in slotByGiftId)
-            //{
-            //    if (!currentGifts.ContainsKey(pair.Key))
-            //        removedGiftIds.Add(pair.Key);
-            //}
-
-            //foreach (int giftId in removedGiftIds)
-            //    slotByGiftId.Remove(giftId);
-
-            //// Giữ nguyên vị trí các Gift còn lại.
-            //HashSet<int> occupiedSlots = new(
-            //    slotByGiftId.Values
-            //);
-
-            //foreach (var pair in currentGifts)
-            //{
-            //    int giftId = pair.Key;
-
-            //    if (slotByGiftId.ContainsKey(giftId))
-            //        continue;
-
-            //    int emptySlot = FindEmptySlot(occupiedSlots);
-
-            //    if (emptySlot < 0)
-            //    {
-            //        Debug.LogWarning(
-            //            "[CARRY HUD] No empty slot for GiftId=" +
-            //            giftId
-            //        );
-            //        continue;
-            //    }
-
-            //    slotByGiftId[giftId] = emptySlot;
-            //    occupiedSlots.Add(emptySlot);
-            //}
-
             foreach (CarrySlotUI slot in slots)
             {
                 if (slot != null)
@@ -122,15 +80,6 @@ namespace TrollArena.Client.UI
                 }
             }
 
-            // Hiển thị mỗi Gift trên một ô.
-            //foreach (var pair in currentGifts)
-            //{
-            //    int giftId = pair.Key;
-            //    ScoringGiftType giftType = pair.Value;
-
-            //    if (!slotByGiftId.TryGetValue(
-            //            giftId, out int slotIndex))
-            //        continue;
             int giftCount = Mathf.Min(snapshot.Count, Mathf.Min(slots.Length, 6));
 
             for (int slotIndex = 0; slotIndex < giftCount; slotIndex++)
@@ -166,20 +115,5 @@ namespace TrollArena.Client.UI
             hasReceivedSnapshot = true;
         }
 
-        //private int FindEmptySlot(HashSet<int> occupiedSlots)
-        //{
-        //    int maxSlots = Mathf.Min(slots.Length, 6);
-
-        //    for (int i = 0; i < maxSlots; i++)
-        //    {
-        //        if (slots[i] == null)
-        //            continue;
-
-        //        if (!occupiedSlots.Contains(i))
-        //            return i;
-        //    }
-
-        //    return -1;
-        //}
     }
 }

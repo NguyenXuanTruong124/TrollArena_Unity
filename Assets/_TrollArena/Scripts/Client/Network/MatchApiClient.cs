@@ -51,16 +51,15 @@ namespace TrollArena.Client.Network
     public class MatchRecordData
     {
         public string matchId;
-        public string gameMode;   // "FFA" hoặc "2V2"
-        public string status;     // "completed"
-        public string startTime;  // ISO: 2026-10-17T...
+        public string gameMode;
+        public string status;
+        public string startTime;
         public string endTime;
         public MatchMapData map;
         public string MapDisplayName => map != null ? map.DisplayName : "—";
         public MatchMyResultData myResult;
         public List<MatchPlayerRecordData> players = new List<MatchPlayerRecordData>();
 
-        // Các thuộc tính tiện ích (Helpers)
         public bool IsWin => myResult != null && myResult.rank == 1;
         public int MyRank => myResult != null ? myResult.rank : 1;
         public int MyScore => myResult != null ? myResult.score : 0;
@@ -137,9 +136,6 @@ namespace TrollArena.Client.Network
         public List<RecordPlayerResultDto> playerResults = new();
     }
 
-    /// <summary>
-    /// API Client quản lý kết nối Lịch sử đấu (Match History & Match Details) với Backend NestJS.
-    /// </summary>
     public class MatchApiClient : MonoBehaviour
     {
         public static MatchApiClient Instance { get; private set; }
@@ -176,9 +172,6 @@ namespace TrollArena.Client.Network
         private static MatchRewardsConfigDto cachedRewardsConfig;
         public MatchRewardsConfigDto CachedRewardsConfig => cachedRewardsConfig ??= new MatchRewardsConfigDto();
 
-        /// <summary>
-        /// Lấy cấu hình phần thưởng coin theo thứ hạng từ Backend (đọc trực tiếp từ .env)
-        /// </summary>
         public IEnumerator FetchRewardsConfig(Action<MatchRewardsConfigDto> onSuccess = null, Action<string> onError = null)
         {
             string url = $"{GetEffectiveBaseUrl().TrimEnd('/')}/api/matches/rewards-config";
@@ -215,9 +208,6 @@ namespace TrollArena.Client.Network
             }
         }
 
-        /// <summary>
-        /// Lấy danh sách lịch sử đấu thực tế của người chơi từ Backend (có phân trang)
-        /// </summary>
         public IEnumerator FetchMatchHistory(
             int page,
             int limit,
@@ -278,9 +268,6 @@ namespace TrollArena.Client.Network
             }
         }
 
-        /// <summary>
-        /// Gửi kết quả trận đấu hoàn chỉnh lên Backend để lưu vào cơ sở dữ liệu
-        /// </summary>
         public IEnumerator RecordMatch(
             RecordCompletedMatchDto dto,
             Action<MatchRecordData> onSuccess = null,
@@ -331,17 +318,11 @@ namespace TrollArena.Client.Network
             }
         }
 
-        /// <summary>
-        /// Gửi thông báo tới Backend đánh dấu danh sách người chơi đang ở trong trận đấu
-        /// </summary>
         public void NotifyStartMatch(List<string> userIds)
         {
             AuthManager.Instance?.NotifyStartMatch();
         }
 
-        /// <summary>
-        /// Giải phóng trạng thái đang trong trận đấu khi người chơi thoát trận hoặc hủy phòng
-        /// </summary>
         public void NotifyClearMatch(List<string> userIds)
         {
             AuthManager.Instance?.NotifyEndMatch();

@@ -106,18 +106,15 @@ namespace TrollArena.Client.Scene
 
                     return;
                 }
-                // Luôn giữ Bootstrap làm Active Scene để các đối tượng mạng không bị hủy khi nạp/dỡ Menu và Lobby
                 UnityEngine.SceneManagement.Scene bootstrapScene = SceneManager.GetSceneByName("Bootstrap");
                 if (bootstrapScene.isLoaded)
                 {
                     SceneManager.SetActiveScene(bootstrapScene);
                 }
 
-                // Đảm bảo mở khóa chuột khi trở lại Menu
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
 
-                // Kích hoạt lại EventSystem nếu bị tắt trong quá trình chuyển cảnh
                 var es = Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>(FindObjectsInactive.Include);
                 if (es != null && !es.gameObject.activeSelf)
                 {
@@ -125,7 +122,6 @@ namespace TrollArena.Client.Scene
                     es.enabled = true;
                 }
 
-                // Dọn dẹp triệt để các đối tượng 3D của trận đấu để không lọt vào màn hình Menu
                 CleanupOrphanedGameplayObjects();
                 DiagnosticRoute("Request=RoomMenu | Phase=RouteCompleted");
             };
@@ -210,63 +206,6 @@ namespace TrollArena.Client.Scene
             StartCoroutine(ShowGameplayRoutine());
         }
 
-        //        private IEnumerator ShowGameplayRoutine()
-        //        {
-        //<<<<<<< HEAD
-        //            AsyncOperation loadOperation = DiagnosticLoad(
-        //                GAMEPLAY_SCENE,
-        //                LoadSceneMode.Additive
-        //            );
-
-        //            yield return loadOperation;
-        //=======
-        //            isLoadingGameplay = true;
-        //>>>>>>> develop
-
-        //            UnityEngine.SceneManagement.Scene gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
-        //            if (!gameplayScene.isLoaded)
-        //            {
-        //                Debug.Log($"[CLIENT SCENE] Loading {GAMEPLAY_SCENE}.");
-
-        //                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
-        //                    GAMEPLAY_SCENE,
-        //                    LoadSceneMode.Additive
-        //                );
-
-        //                if (loadOperation != null)
-        //                {
-        //                    yield return loadOperation;
-        //                }
-
-        //                gameplayScene = SceneManager.GetSceneByName(GAMEPLAY_SCENE);
-        //            }
-        //            else
-        //            {
-        //                Debug.LogWarning($"[CLIENT SCENE] {GAMEPLAY_SCENE} is already loaded. Ensuring Menu/Lobby scenes are unloaded.");
-        //            }
-
-        //            if (gameplayScene.isLoaded)
-        //            {
-        //                SceneManager.SetActiveScene(gameplayScene);
-        //            }
-
-        //            // Luôn dỡ sạch cả Lobby và RoomMenu (không dùng else if để tránh kẹt UI RoomMenu đè lên Gameplay)
-        //            if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
-        //            {
-        //                yield return DiagnosticUnload(LOBBY_SCENE);
-        //            }
-
-        //            if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
-        //            {
-        //                yield return DiagnosticUnload(ROOM_MENU_SCENE);
-        //            }
-        //<<<<<<< HEAD
-        //            DiagnosticRoute("Request=Gameplay | Phase=RouteCompleted");
-        //=======
-
-        //            isLoadingGameplay = false;
-        //>>>>>>> develop
-        //        }
         private IEnumerator ShowGameplayRoutine()
         {
             isLoadingGameplay = true;
@@ -313,13 +252,11 @@ namespace TrollArena.Client.Scene
 
                 SceneManager.SetActiveScene(gameplayScene);
 
-                // Unload Lobby.
                 if (SceneManager.GetSceneByName(LOBBY_SCENE).isLoaded)
                 {
                     yield return DiagnosticUnload(LOBBY_SCENE);
                 }
 
-                // Unload RoomMenu independently.
                 if (SceneManager.GetSceneByName(ROOM_MENU_SCENE).isLoaded)
                 {
                     yield return DiagnosticUnload(ROOM_MENU_SCENE);
@@ -372,7 +309,6 @@ namespace TrollArena.Client.Scene
             }
             try
             {
-                // 1. Quét scene Bootstrap và ẩn / hủy các object gameplay bị vương vãi
                 UnityEngine.SceneManagement.Scene bootstrapScene = SceneManager.GetSceneByName("Bootstrap");
                 if (bootstrapScene.isLoaded)
                 {
@@ -390,7 +326,6 @@ namespace TrollArena.Client.Scene
                         }
                         string nameLower = go.name.ToLower();
 
-                        // Không động vào các component hệ thống của Bootstrap
                         if (nameLower.Contains("networkmanager") ||
                             nameLower.Contains("audiomanager") ||
                             nameLower.Contains("clientscenemanager") ||
@@ -404,7 +339,6 @@ namespace TrollArena.Client.Scene
                             continue;
                         }
 
-                        // Nếu là item, pickup, gift, trap, bomb, floating text, player, shield, health, speedup
                         if (nameLower.Contains("pickup") ||
                             nameLower.Contains("gift") ||
                             nameLower.Contains("trap") ||
@@ -434,7 +368,6 @@ namespace TrollArena.Client.Scene
                     }
                 }
 
-                // 2. Tắt tất cả các NetworkPlayerState còn sót lại trên toàn bộ Hierarchy
                 var allPlayers = FindObjectsByType<TrollArena.Shared.Player.NetworkPlayerState>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 foreach (var p in allPlayers)
                 {
@@ -444,7 +377,6 @@ namespace TrollArena.Client.Scene
                     }
                 }
 
-                // 3. Tắt tất cả các NetworkWorldItem hoặc NetworkScoringGift còn sót lại trên toàn bộ Hierarchy
                 var worldItems = FindObjectsByType<TrollArena.Shared.Item.NetworkWorldItem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
                 foreach (var item in worldItems)
                 {

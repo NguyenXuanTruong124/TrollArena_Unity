@@ -1,4 +1,3 @@
-
 using TrollArena.Client.Scene;
 using TrollArena.Shared.Network;
 using TrollArena.Client.Auth;
@@ -54,14 +53,6 @@ namespace TrollArena.Client.Network
                 $"Target={serverAddress}:{serverPort}"
             );
 
-            //if (clientSceneManager != null)
-            //{
-            //    clientSceneManager.ShowRoomMenu();
-            //}
-            //else
-            //{
-            //    Debug.LogError("[CLIENT] ClientSceneManager is null.");
-            //}
             if (clientSceneManager == null)
             {
                 Debug.LogError("[CLIENT] ClientSceneManager is null.");
@@ -126,7 +117,6 @@ namespace TrollArena.Client.Network
                 return false;
             }
 
-            // Deployment mapping for this VM's existing Playit tunnel.
             relayAdapter?.Dispose();
             relayAdapter = null;
             if (!string.IsNullOrEmpty(relayTicket))

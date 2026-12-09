@@ -1,4 +1,3 @@
-
 using TMPro;
 using TrollArena.Shared.Gift;
 using Unity.Netcode;
@@ -60,7 +59,6 @@ public class DepositProgressUI : MonoBehaviour
 
         if (progressSlider != null)
         {
-            // Chờ xác nhận từ Server trước khi báo 100%.
             progressSlider.value =
                 Mathf.Min(progress, 0.99f);
         }

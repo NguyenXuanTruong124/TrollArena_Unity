@@ -1,4 +1,3 @@
-
 using TrollArena.Client.Player;
 using TrollArena.Shared.Gift;
 using UnityEngine;
@@ -50,7 +49,6 @@ namespace TrollArena.Client.Gift
             if (keyboard == null)
                 return;
 
-            // Phải thả F trước khi được Deposit tiếp.
             if (waitForRelease)
             {
                 if (keyboard.fKey.wasReleasedThisFrame ||
@@ -62,13 +60,11 @@ namespace TrollArena.Client.Gift
                 return;
             }
 
-            // Nhấn F để bắt đầu Deposit.
             if (keyboard.fKey.wasPressedThisFrame)
             {
                 TryStartDeposit();
             }
 
-            // Thả F để hủy Deposit.
             if (keyboard.fKey.wasReleasedThisFrame)
             {
                 CancelDepositIfNeeded();

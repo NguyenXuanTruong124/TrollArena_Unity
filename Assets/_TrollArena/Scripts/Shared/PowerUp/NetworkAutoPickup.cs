@@ -48,7 +48,6 @@ namespace TrollArena.Shared.Item
                 player.IsInForcedMovement)
                 return;
 
-            // Server xử lý hiệu ứng thông qua event.
             var handlers = ServerPickupRequested;
             Debug.Log(
     $"[PICKUP DEBUG] Item={definition.name} | " +
