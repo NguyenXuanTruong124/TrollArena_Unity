@@ -254,13 +254,14 @@ namespace TrollArena.Client.UI.Login
                 "MatchHistoryPanel",
                 "MatchDetailsPanel",
                 "Setting_panel",
+                "HowtoplayPanel",
                 "ChangeAvatarPanel",
                 "ExitConfirmPopup"
             };
 
             foreach (string panelName in subPanelNames)
             {
-                if (!includeSettings && panelName == "Setting_panel")
+                if (!includeSettings && (panelName == "Setting_panel" || panelName == "HowtoplayPanel"))
                     continue;
 
                 Transform found = transform.parent.Find(panelName);

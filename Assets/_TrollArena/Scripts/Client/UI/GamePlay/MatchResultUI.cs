@@ -137,6 +137,12 @@ namespace TrollArena.Client.UI
             if (mainMenuButton != null) mainMenuButton.onClick.RemoveListener(HandleMainMenuClicked);
             if (lobbyButton != null) lobbyButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
             if (playAgainButton != null) playAgainButton.onClick.RemoveListener(HandleReturnToLobbyClicked);
+
+            if (hasPlayedResultAudio)
+            {
+                AudioManager.Instance?.StopAllResultAudio();
+                hasPlayedResultAudio = false;
+            }
         }
 
         private void CachePlayers(RoomStateSnapshot snapshot)
@@ -598,6 +604,8 @@ namespace TrollArena.Client.UI
 
         private void HandleMainMenuClicked()
         {
+            AudioManager.Instance?.StopAllResultAudio();
+            hasPlayedResultAudio = false;
             AudioManager.Instance?.PlayButtonClick();
             if (roomClientController == null)
                 return;
@@ -607,11 +615,15 @@ namespace TrollArena.Client.UI
 
         private void HandleRoomLeft()
         {
+            AudioManager.Instance?.StopAllResultAudio();
+            hasPlayedResultAudio = false;
             ClientSceneManager.Instance.ShowRoomMenu();
         }
 
         private void HandleReturnToLobbyClicked()
         {
+            AudioManager.Instance?.StopAllResultAudio();
+            hasPlayedResultAudio = false;
             AudioManager.Instance?.PlayButtonClick();
             if (roomClientController == null) return;
 

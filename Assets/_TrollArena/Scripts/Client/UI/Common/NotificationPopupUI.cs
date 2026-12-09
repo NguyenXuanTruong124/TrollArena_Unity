@@ -31,6 +31,10 @@ namespace TrollArena.Client.UI.Common
         [Tooltip("Ảnh nền khung popup (Kéo 40_Menu_PopUp vào đây)")]
         [SerializeField] private Image backgroundImage;
 
+        [Header("Persistent Blocking Quit Button")]
+        [Tooltip("Nút X (Button_Close) chỉ hiện khi thông báo bắt buộc cập nhật phiên bản — bấm vào sẽ tắt game")]
+        [SerializeField] private Button quitGameButton;
+
         [Header("Animation Settings")]
         [Tooltip("Thời gian nảy lên khi xuất hiện (giây)")]
         [SerializeField] private float popDuration = 0.22f;
@@ -73,7 +77,12 @@ namespace TrollArena.Client.UI.Common
                 originalAnchoredPosition = popupRect.anchoredPosition;
             }
 
-            // Mặc định ẩn popup khi khởi động
+            // Mặc định ẩn popup và nút tắt game khi khởi động
+            if (quitGameButton != null)
+            {
+                quitGameButton.gameObject.SetActive(false);
+            }
+
             if (canvasGroup != null)
             {
                 canvasGroup.alpha = 0f;
@@ -117,9 +126,28 @@ namespace TrollArena.Client.UI.Common
                 messageText = GetComponentInChildren<TMP_Text>(true);
             }
 
+            // Tự tìm nút Button_Close con trong Notification_Popup nếu chưa kéo trong Inspector
+            if (quitGameButton == null)
+            {
+                Transform closeTrans = transform.Find("Button_Close") ?? transform.Find("Close_Button") ?? transform.Find("CloseButton");
+                if (closeTrans != null)
+                {
+                    quitGameButton = closeTrans.GetComponent<Button>();
+                    if (quitGameButton == null)
+                    {
+                        quitGameButton = closeTrans.gameObject.AddComponent<Button>();
+                    }
+                }
+            }
+
             if (backgroundImage == null)
             {
-                backgroundImage = GetComponent<Image>() ?? GetComponentInChildren<Image>(true);
+                backgroundImage = GetComponent<Image>();
+                if (backgroundImage == null)
+                {
+                    Transform bgTrans = transform.Find("Popup_Image");
+                    if (bgTrans != null) backgroundImage = bgTrans.GetComponent<Image>();
+                }
             }
 
             // Tắt raycastTarget của ảnh nền để không chặn click chuột vào các nút bên dưới
@@ -223,6 +251,11 @@ namespace TrollArena.Client.UI.Common
 
             activeOnCompleteCallback = onComplete;
             AutoFindReferences();
+
+            if (quitGameButton != null)
+            {
+                quitGameButton.gameObject.SetActive(false);
+            }
 
             // Áp dụng màu sắc có độ tương phản cao trên nền kem
             Color resolvedColor = errorTextColor;
@@ -378,6 +411,18 @@ namespace TrollArena.Client.UI.Common
 
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
+
+            if (quitGameButton != null)
+            {
+                Image btnImg = quitGameButton.GetComponent<Image>();
+                if (btnImg != null) btnImg.raycastTarget = true;
+
+                quitGameButton.onClick.RemoveListener(HandleQuitGameClicked);
+                quitGameButton.onClick.AddListener(HandleQuitGameClicked);
+                quitGameButton.gameObject.SetActive(true);
+                quitGameButton.transform.SetAsLastSibling();
+            }
+
             AudioManager.Instance?.PlayErrorSound();
 
             if (canvasGroup != null)
@@ -410,6 +455,18 @@ namespace TrollArena.Client.UI.Common
             Image img = blockingBackdrop.GetComponent<Image>();
             img.color = new Color(0f, 0f, 0f, 0.65f);
             img.raycastTarget = true;
+        }
+
+        private void HandleQuitGameClicked()
+        {
+            AudioManager.Instance?.PlayButtonClick();
+            Debug.Log("[POPUP] Player clicked EXIT GAME on mandatory update popup.");
+
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         private IEnumerator AnimatePopInOnlyRoutine()
