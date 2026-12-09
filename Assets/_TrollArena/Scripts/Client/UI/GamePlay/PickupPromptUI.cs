@@ -34,6 +34,9 @@ public class PickupPromptUI : MonoBehaviour
         if (target == null)
             return;
 
+        if (currentTarget == target && promptRoot != null && promptRoot.activeSelf && promptText != null && promptText.text == message)
+            return;
+
         currentTarget = target;
         promptRoot.SetActive(true);
 
