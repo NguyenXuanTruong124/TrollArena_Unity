@@ -352,7 +352,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\u1EA2ess"
+  m_text: "Player"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: a8bfd968b6b63da4a86b4262e36b7b92, type: 2}
   m_sharedMaterial: {fileID: 8907049045670509522, guid: a8bfd968b6b63da4a86b4262e36b7b92, type: 2}
