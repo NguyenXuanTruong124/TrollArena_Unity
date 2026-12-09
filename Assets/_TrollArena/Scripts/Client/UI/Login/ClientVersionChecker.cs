@@ -8,13 +8,6 @@ using TrollArena.Client.UI.Loading;
 
 namespace TrollArena.Client.UI.Login
 {
-    /// <summary>
-    /// Kiểm tra phiên bản Client với Backend khi mở màn hình Menu/Login.
-    /// - Nếu có bản cập nhật bắt buộc (isMandatoryUpdate = true): hiện Notification_Popup khóa cứng màn hình,
-    ///   người chơi chỉ có thể tắt game và tải bản mới từ website.
-    /// - Nếu có bản cập nhật tùy chọn (isMandatoryUpdate = false): hiện thông báo nhẹ rồi tự ẩn.
-    /// - Nếu mất mạng hoặc Backend chưa có bản Active nào: bỏ qua (fail-open) để không chặn quá trình dev/test.
-    /// </summary>
     public class ClientVersionChecker : MonoBehaviour
     {
         [Header("Version Check Settings")]
@@ -121,7 +114,6 @@ namespace TrollArena.Client.UI.Login
                 ? "a new version"
                 : $"v{response.latestVersion.Trim()}";
 
-            // Đợi màn hình StartupLoadingPanel kết thúc rồi mới hiện thông báo trên màn hình Login
             while (StartupLoadingUI.Instance != null && StartupLoadingUI.Instance.gameObject.activeInHierarchy)
             {
                 yield return null;

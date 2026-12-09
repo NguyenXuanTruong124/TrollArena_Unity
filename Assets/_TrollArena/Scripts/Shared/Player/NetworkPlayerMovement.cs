@@ -97,8 +97,6 @@ namespace TrollArena.Shared.Player
             );
         }
 
-        // Each command represents one simulation tick. Losing or reordering
-        // commands would advance prediction farther than the server.
         [Rpc(SendTo.Server, RequireOwnership = true, Delivery = RpcDelivery.Reliable)]
         public void SubmitMovementInputRpc(
             Vector2 input,
@@ -145,9 +143,6 @@ namespace TrollArena.Shared.Player
 
             if (sequence - sequenceWindowBase > MaxFutureSequenceLead)
             {
-                // Rebase after a long packet-loss gap without simulating the
-                // rejected command. This prevents a valid client from being
-                // permanently locked outside the future-sequence window.
                 serverInputQueue.Clear();
                 minimumAcceptedSequence = sequence;
                 lastReceivedInputSequence = sequence;
@@ -161,8 +156,6 @@ namespace TrollArena.Shared.Player
             }
             if (serverInputQueue.Count >= MaxPendingServerInputs)
             {
-                // Drop the newest command. Keeping the existing FIFO preserves
-                // deterministic ordering and bounds memory under RPC floods.
                 LogRejectedInput("pending input queue is full");
                 return;
             }

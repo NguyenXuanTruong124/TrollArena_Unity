@@ -11,10 +11,6 @@ using UnityEngine.UI;
 
 namespace TrollArena.Client.UI.Settings
 {
-    /// <summary>
-    /// Điều khiển bảng cài đặt Settings (Âm thanh BGM, SFX và Nút Leave Match)
-    /// Hỗ trợ cả 2 Scene: Menu và GamePlay qua thiết lập Inspector
-    /// </summary>
     public class SettingsUIController : MonoBehaviour
     {
         [Header("Scene Mode")]
@@ -102,13 +98,11 @@ namespace TrollArena.Client.UI.Settings
 
         private void Start()
         {
-            // Ban đầu đóng bảng Setting lại
             if (settingPanel != null)
             {
                 settingPanel.SetActive(false);
             }
 
-            // Nếu ở Menu thì ẩn nút Leave Match đi (phòng trường hợp người dùng copy nguyên panel sang)
             if (!isInGame && leaveMatchButton != null)
             {
                 leaveMatchButton.gameObject.SetActive(false);
@@ -129,7 +123,6 @@ namespace TrollArena.Client.UI.Settings
 
         private void Update()
         {
-            // Khi bảng Setting đang mở, bấm ESC sẽ đóng bảng lại
             if (ClientChatInputLock.IsInputBlocked) return;
             if (settingPanel == null || !settingPanel.activeSelf) return;
             if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
@@ -212,7 +205,6 @@ namespace TrollArena.Client.UI.Settings
 
             UpdateVisuals();
 
-            // Mở khóa chuột trong GamePlay
             if (isInGame && cursorController != null)
             {
                 cursorController.SetSettingsShowing(true);
@@ -229,7 +221,6 @@ namespace TrollArena.Client.UI.Settings
                 settingPanel.SetActive(false);
             }
 
-            // Khóa chuột lại trong GamePlay
             if (isInGame && cursorController != null)
             {
                 cursorController.SetSettingsShowing(false);
@@ -322,7 +313,6 @@ namespace TrollArena.Client.UI.Settings
             Rect rect = referenceRect.rect;
             float maxPadding = Mathf.Max(0f, rect.width * 0.5f);
 
-            // Tự động tính bán kính nút tròn trong hệ tọa độ của thanh trượt để nút không nhô ra ngoài ở mốc 0% và 100%
             float autoHalfHandleWidth = 0f;
             float refScaleX = Mathf.Abs(referenceRect.lossyScale.x);
             if (refScaleX > 0.0001f)
@@ -337,7 +327,6 @@ namespace TrollArena.Client.UI.Settings
             float localX = Mathf.Lerp(rect.xMin + padding, rect.xMax - padding, Mathf.Clamp01(normalizedValue));
             Vector3 worldPos = referenceRect.TransformPoint(new Vector3(localX, rect.center.y, 0f));
 
-            // Chỉ cập nhật trục X theo thanh trượt, giữ nguyên độ cao Y mà bạn đã căn sẵn trong Scene
             if (handle.parent != null)
             {
                 Vector3 targetLocalPos = handle.parent.InverseTransformPoint(worldPos);
@@ -396,7 +385,6 @@ namespace TrollArena.Client.UI.Settings
             if (roomCodeText == null || roomCodeStyled)
                 return;
 
-            // Tự động đồng bộ font theo các chữ BGM / SFX / Title trong bảng Settings
             Transform searchRoot = settingPanel != null ? settingPanel.transform : transform;
             foreach (var candidate in searchRoot.GetComponentsInChildren<TMP_Text>(true))
             {
@@ -454,7 +442,6 @@ namespace TrollArena.Client.UI.Settings
                 leaveMatchButton.interactable = false;
             }
 
-            // Giải phóng khóa chuột trước khi chuyển scene
             if (cursorController != null)
             {
                 cursorController.SetSettingsShowing(false);
@@ -492,7 +479,6 @@ namespace TrollArena.Client.UI.Settings
                 AudioManager.Instance.PlayMenuMusic();
             }
 
-            // Nếu MatchResultUI đã xử lý RoomLeft và đang tải/đã tải RoomMenu thì không gọi đè nữa
             if (!UnityEngine.SceneManagement.SceneManager.GetSceneByName("RoomMenu").isLoaded)
             {
                 ClientSceneManager.Instance?.ShowRoomMenu();
@@ -508,9 +494,6 @@ namespace TrollArena.Client.UI.Settings
         }
     }
 
-    /// <summary>
-    /// Component phụ tự động bắt sự kiện Click và Kéo rê chuột trên thanh âm lượng
-    /// </summary>
     public class UIFilledBarDragger : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         private Action<float> onValueChanged;

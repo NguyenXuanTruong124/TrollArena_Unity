@@ -192,7 +192,6 @@ namespace TrollArena.Shared.Room
                 MatchEnded?.Invoke();
             }
 
-            // Đồng bộ trạng thái vào trận / kết thúc trận với Backend để quản lý Single Device Login
             bool wasInMatch = oldState != null && (oldState.RoomState == RoomState.STARTING || oldState.RoomState == RoomState.IN_MATCH);
             bool isInMatch = currentRoomState.RoomState == RoomState.STARTING || currentRoomState.RoomState == RoomState.IN_MATCH;
             if (!wasInMatch && isInMatch)
@@ -225,7 +224,6 @@ namespace TrollArena.Shared.Room
             bool leftActiveMatch = currentRoomState != null &&
                 (currentRoomState.RoomState == RoomState.STARTING || currentRoomState.RoomState == RoomState.IN_MATCH);
             currentRoomState = null;
-            // Accepted active-match leave is cleared by PlayerSessionManager on the server.
             if (!leftActiveMatch)
                 TrollArena.Client.Auth.AuthManager.Instance?.NotifyEndMatch();
             RoomLeft?.Invoke();
@@ -279,7 +277,6 @@ namespace TrollArena.Shared.Room
         }
         public void AcknowledgeReconnect(ReconnectRequest acknowledgement)
         {
-            // Manager logs stage transitions; only record channel rejection here to avoid ACK retry spam.
             if (!IsLocalRoomClientReady)
                 TrollArena.Client.Network.ClientReconnectManager.Instance?.DiagnosticBlocked("ACK_CHANNEL_BLOCKED", "OwnedRoomChannelNotReady");
             if (IsLocalRoomClientReady) networkRoomClient.AcknowledgeReconnectRpc(JsonUtility.ToJson(acknowledgement));
@@ -299,7 +296,6 @@ namespace TrollArena.Shared.Room
             else if (result.Stage == ReconnectStage.Prepared &&
                 TrollArena.Client.Network.ClientReconnectManager.Instance?.State != TrollArena.Client.Network.ClientReconnectState.ConnectedAndRestored)
                 TrollArena.Client.Network.ClientReconnectManager.Instance?.PrepareManualSynchronization(result);
-            // Accepted restore remains input-suspended until Step 09. No room-enter success is synthesized here.
         }
 
         public void ChangeMap(MapId mapId)
@@ -329,7 +325,6 @@ namespace TrollArena.Shared.Room
 
             networkRoomClient.ChangeMapRpc(mapId);
         }
-
 
         public void ToggleReady()
         {

@@ -9,7 +9,6 @@ namespace TrollArena.Client.UI
 
         public RectTransform FindTarget(ScoringGiftType giftType)
         {
-            // Gift trùng loại: dùng ô đã chứa Gift.
             foreach (CarrySlotUI slot in slots)
             {
                 if (slot == null || slot.IsEmpty)
@@ -19,7 +18,6 @@ namespace TrollArena.Client.UI
                     return slot.IconTarget;
             }
 
-            // Gift mới: tìm ô trống đầu tiên.
             foreach (CarrySlotUI slot in slots)
             {
                 if (slot != null && slot.IsEmpty)

@@ -56,7 +56,6 @@ namespace TrollArena.Client.UI.Room
         [SerializeField] private Sprite winterBgSprite;
         [SerializeField] private Sprite arenaBgSprite;
 
-
         [SerializeField] private CanvasGroup lobbyCanvasGroup;
 
         private GameMode selectedGameMode;
@@ -323,7 +322,6 @@ namespace TrollArena.Client.UI.Room
             AudioManager.Instance?.PlayGameplayMusic();
             ClientSceneManager.Instance.ShowGameplay();
 
-            // Đánh dấu người chơi đang ở trong trận đấu để chặn thiết bị khác đăng nhập
             TrollArena.Client.Auth.AuthManager.Instance?.NotifyStartMatch();
         }
 
@@ -370,7 +368,6 @@ namespace TrollArena.Client.UI.Room
             ffaSelectedVisual.SetActive(false);
             team2V2SelectedVisual.SetActive(true);
         }
-
 
         private void HandleOpenChangeMap()
         {

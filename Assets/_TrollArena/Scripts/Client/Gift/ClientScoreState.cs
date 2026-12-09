@@ -32,7 +32,6 @@ namespace TrollArena.Client.Gift
             var replacement = new Dictionary<ulong, int>();
             for (int i = 0; i < result.Scores.Length; i++)
                 if (!replacement.TryAdd(result.ScoreClientIds[i], result.Scores[i])) return false;
-            // Live reliable updates received after the room-channel baseline supersede that baseline.
             foreach (var id in result.ScoreClientIds)
                 if (GiftNetworkBridge.TryGetScoreAfter(id, result.SynchronizationRevision, out int current))
                     replacement[id] = current;

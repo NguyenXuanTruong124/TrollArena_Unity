@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections;
 using TrollArena.Shared.Combat;
@@ -35,7 +34,6 @@ namespace TrollArena.Shared.Item
         [SerializeField] private NetworkObject bananaTrapPrefab;
         [SerializeField] private float bananaPlacementDistance = 2f;
 
-        // Return the actual placed prefab so the local ghost keeps its exact mesh and scale.
         public GameObject GetPlacedItemPrefab(ItemType type)
         {
             NetworkObject prefab = type == ItemType.Trap ? trapPrefab :
@@ -43,8 +41,6 @@ namespace TrollArena.Shared.Item
             return prefab != null ? prefab.gameObject : null;
         }
 
-        // Ground query shared by authoritative placement and the local preview.
-        // It reads serialized distances without spawning or consuming an item.
         public bool TryGetPlacementGroundHit(ItemType type, Vector3 aimPoint, out RaycastHit hit)
         {
             hit = default;
@@ -94,7 +90,6 @@ namespace TrollArena.Shared.Item
         public event Action<NetworkBomb> LocalBombCookStarted;
         public event Action LocalBombCookEnded;
         public event Action BombThrowAnimationReceived;
-
 
         private void Awake()
         {
@@ -163,7 +158,6 @@ namespace TrollArena.Shared.Item
 
             ServerStartBombCook(aimPoint);
         }
-
 
         private void ServerStartBombCook(Vector3 aimPoint)
         {
@@ -306,7 +300,6 @@ namespace TrollArena.Shared.Item
             ServerThrowBomb(aimPoint);
         }
 
-
         private static bool IsFiniteAimPoint(Vector3 aimPoint)
         {
             return float.IsFinite(aimPoint.x)
@@ -358,7 +351,6 @@ namespace TrollArena.Shared.Item
             }
             catch (Exception exception)
             {
-                // ServerMarkThrown sets its authoritative flag before publishing visuals.
                 markedThrown = activeBomb.IsThrown;
                 Debug.LogError($"[BOMB] Throw publication failed | Marked={markedThrown} | {exception}");
             }
@@ -406,7 +398,6 @@ namespace TrollArena.Shared.Item
 
             ServerCancelBombCook(notifyWhenIdle: true);
         }
-
 
         private void ServerCancelBombCook(bool notifyWhenIdle = false)
         {
@@ -720,7 +711,6 @@ namespace TrollArena.Shared.Item
                 return;
             }
 
-            // NetworkTrap.ServerInitialize() được kế thừa.
             bananaTrap.ServerInitialize(OwnerClientId);
 
             banana.Spawn();
@@ -745,128 +735,6 @@ namespace TrollArena.Shared.Item
             );
         }
 
-        //private void ServerUseBoxingGlove()
-        //{
-        //    if (!ServerValidateItemUse())
-        //        return;
-
-        //    if (!inventory.ServerHasEquippedItem(ItemType.BoxingGlove))
-        //        return;
-
-        //    NetworkPlayerState attackerState =
-        //        GetComponent<NetworkPlayerState>();
-
-        //    if (attackerState == null ||
-        //        !attackerState.IsAlive.Value ||
-        //        attackerState.IsStunned.Value ||
-        //        attackerState.IsInForcedMovement)
-        //        return;
-
-        //    Vector3 forward = transform.forward;
-        //    forward.y = 0f;
-
-        //    if (forward.sqrMagnitude < 0.001f)
-        //        return;
-
-        //    forward.Normalize();
-
-        //    // Glove được tiêu thụ dù đấm trúng hay hụt.
-        //    if (!inventory.ServerTryConsumeEquippedItem(ItemType.BoxingGlove))
-        //        return;
-
-        //    Vector3 origin = transform.position + Vector3.up * gloveOriginHeight;
-
-        //    Vector3 hitCenter = origin + forward * gloveRange;
-        //    NetworkPlayerCombatAnimation attackerAnimation = GetComponent<NetworkPlayerCombatAnimation>();
-        //    attackerAnimation?.ServerPlayPunch();
-        //    Collider[] hits = Physics.OverlapSphere(
-        //        hitCenter,
-        //        gloveRadius,
-        //        gloveHitMask,
-        //        QueryTriggerInteraction.Ignore
-        //    );
-
-        //    NetworkPlayerState closestTarget = null;
-        //    float closestDistance = float.MaxValue;
-
-        //    foreach (Collider hit in hits)
-        //    {
-        //        NetworkPlayerState target = hit.GetComponentInParent<NetworkPlayerState>();
-
-        //        if (target == null ||
-        //            target == attackerState ||
-        //            !target.IsSpawned ||
-        //            !target.IsAlive.Value)
-        //            continue;
-
-        //        Vector3 direction = target.transform.position - transform.position;
-
-        //        direction.y = 0f;
-
-        //        float distance = direction.magnitude;
-
-        //        if (distance < 0.001f)
-        //            continue;
-
-        //        // Chỉ đánh Player nằm phía trước.
-        //        float dot = Vector3.Dot(forward, direction.normalized);
-
-        //        if (dot <= 0.5f)
-        //            continue;
-
-        //        if (distance < closestDistance)
-        //        {
-        //            closestDistance = distance;
-        //            closestTarget = target;
-        //        }
-        //    }
-
-        //    if (closestTarget == null)
-        //    {
-        //        audio?.ServerPlaySound(CombatSoundType.GloveMiss, transform.position);
-        //        return;
-        //    }
-        //    if (closestTarget.IsShieldActive.Value)
-        //    {
-        //        audio?.ServerPlaySound(CombatSoundType.ShieldImpact62, closestTarget.transform.position);
-        //        audio?.ServerPlaySound(CombatSoundType.GloveMissLaugh, transform.position);
-        //        return;
-        //    }
-        //    Vector3 knockbackDirection = closestTarget.transform.position - transform.position;
-
-        //    knockbackDirection.y = 0f;
-        //    knockbackDirection.Normalize();
-
-        //    IKnockbackReceiver receiver = null;
-
-        //    foreach (MonoBehaviour component in
-        //             closestTarget.GetComponents<MonoBehaviour>())  
-        //    {
-        //        if (component is IKnockbackReceiver candidate)
-        //        {
-        //            receiver = candidate;
-        //            break;
-        //        }
-        //    }
-
-        //    if (receiver == null)
-        //    {
-        //        Debug.LogWarning("[GLOVE] Knockback receiver not found.");
-        //        return;
-        //    }
-
-        //    bool applied = receiver.ServerApplyKnockback(knockbackDirection);
-
-        //    if (applied)
-        //    {
-        //        NetworkPlayerCombatAnimation targetAnimation = closestTarget.GetComponent<NetworkPlayerCombatAnimation>();
-        //        targetAnimation?.ServerPlayHit();
-        //        Vector3 targetPosition = closestTarget.transform.position;
-        //        audio?.ServerPlaySound(CombatSoundType.GlovePunch, closestTarget.transform.position);
-        //        audio?.ServerPlaySound(CombatSoundType.GloveHitScream, targetPosition);
-        //        CombatVfxNetwork.Instance?.ServerPlayGloveHit(closestTarget.NetworkObjectId, targetPosition);
-        //    }
-        //}
         private void ServerUseBoxingGlove()
         {
             Debug.Log($"[GLOVE] Request | Owner={OwnerClientId}");
@@ -893,7 +761,6 @@ namespace TrollArena.Shared.Item
             float radius = Mathf.Max(0f, gloveRadius);
             float radiusSqr = radius * radius;
 
-            // Animation người sử dụng Glove.
             NetworkPlayerCombatAnimation attackerAnimation =
                 GetComponent<NetworkPlayerCombatAnimation>();
 
@@ -902,9 +769,6 @@ namespace TrollArena.Shared.Item
             NetworkCombatAudio combatAudio =
                 GetComponent<NetworkCombatAudio>();
 
-            //GiftNetworkHandler depositHandler =
-            //    FindFirstObjectByType<GiftNetworkHandler>();
-
             int affectedCount = 0;
             int shieldedCount = 0;
 
@@ -912,7 +776,6 @@ namespace TrollArena.Shared.Item
                 $"[GLOVE AOE] Origin={origin} | Radius={radius}"
             );
 
-            // Duyệt tất cả NetworkObject đã spawn trên Server.
             foreach (var spawnedObject in
                      NetworkManager.SpawnManager.SpawnedObjectsList)
             {
@@ -920,14 +783,12 @@ namespace TrollArena.Shared.Item
                     !spawnedObject.IsSpawned)
                     continue;
 
-                // Không đánh trúng bản thân.
                 if (spawnedObject == NetworkObject)
                     continue;
 
                 NetworkPlayerState target =
                     spawnedObject.GetComponent<NetworkPlayerState>();
 
-                // Chỉ xử lý Player còn sống.
                 if (target == null || !target.IsAlive.Value)
                     continue;
 
@@ -940,15 +801,12 @@ namespace TrollArena.Shared.Item
                     $"Distance={distance:F2} | Radius={radius}"
                 );
 
-                // Bỏ qua Player ngoài bán kính.
                 if (offset.sqrMagnitude > radiusSqr)
                     continue;
 
-                // Tính hướng đánh văng trên mặt phẳng XZ.
                 Vector3 knockbackDirection = offset;
                 knockbackDirection.y = 0f;
 
-                // Xử lý khi hai Player đứng trùng vị trí.
                 if (knockbackDirection.sqrMagnitude < 0.001f)
                 {
                     knockbackDirection = transform.forward;
@@ -960,7 +818,6 @@ namespace TrollArena.Shared.Item
 
                 knockbackDirection.Normalize();
 
-                // Shield chỉ bảo vệ Player đang có Shield.
                 if (target.IsShieldActive.Value)
                 {
                     combatAudio?.ServerPlaySound(
@@ -972,7 +829,6 @@ namespace TrollArena.Shared.Item
                     continue;
                 }
 
-                // Tìm component xử lý Knockback.
                 IKnockbackReceiver receiver = null;
 
                 foreach (MonoBehaviour component in
@@ -995,7 +851,6 @@ namespace TrollArena.Shared.Item
                     continue;
                 }
 
-                // Đánh văng Player ra xa người sử dụng.
                 bool applied = receiver.ServerApplyKnockback(
                     knockbackDirection
                 );
@@ -1008,21 +863,13 @@ namespace TrollArena.Shared.Item
                 if (!applied)
                     continue;
 
-                // Animation Player bị đánh.
                 NetworkPlayerCombatAnimation targetAnimation =
                     target.GetComponent<NetworkPlayerCombatAnimation>();
 
                 targetAnimation?.ServerPlayHit();
 
-                //// Ngắt quá trình trả quà.
-                //depositHandler?.ServerInterruptDeposit(
-                //    target.OwnerClientId,
-                //    "Glove"
-                //);
-
                 Vector3 targetPosition = target.transform.position;
 
-                // Audio.
                 combatAudio?.ServerPlaySound(
                     CombatSoundType.GlovePunch,
                     targetPosition
@@ -1033,7 +880,6 @@ namespace TrollArena.Shared.Item
                     targetPosition
                 );
 
-                // VFX trên từng Player bị đánh.
                 CombatVfxNetwork.Instance?.ServerPlayGloveHit(
                     target.NetworkObjectId,
                     targetPosition
@@ -1042,7 +888,6 @@ namespace TrollArena.Shared.Item
                 affectedCount++;
             }
 
-            // Xử lý âm thanh khi không đánh văng được ai.
             if (affectedCount == 0)
             {
                 combatAudio?.ServerPlaySound(

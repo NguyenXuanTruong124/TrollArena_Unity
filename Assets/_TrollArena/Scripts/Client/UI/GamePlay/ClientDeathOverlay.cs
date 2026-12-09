@@ -33,7 +33,6 @@ namespace TrollArena.Client.UI
             if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);
             fadeCoroutine = null;
             reconciledDead = !alive;
-            // The normal overlay is transient. Reconciliation shows current death without replaying its fade.
             canvasGroup.alpha = alive ? 0f : maxAlpha;
             canvasGroup.blocksRaycasts = false;
             canvasGroup.interactable = false;

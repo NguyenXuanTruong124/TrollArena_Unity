@@ -110,12 +110,10 @@ namespace TrollArena.Client.Player
         private bool bombReleaseTriggered;
         private NetworkPlayerPickupController networkPickup;
 
-
         public bool ReconcileReconnectActions()
         {
             if (!IsSpawned || !IsOwner || animator == null || !animator.isInitialized) { DiagnosticAnimator("OwnerSpawnOrAnimatorUninitialized"); return false; }
             CancelPickup(); CancelBombThrow(); OnPlaceFinished();
-            // Let existing clips finish naturally. No old action marker may survive into a new local action.
             for (int layer = 0; layer < animator.layerCount; layer++)
             {
                 if (HasReconnectActionMarker(animator.GetCurrentAnimatorClipInfo(layer))) { DiagnosticAnimator("CurrentClipActionMarker"); return false; }
@@ -191,7 +189,6 @@ namespace TrollArena.Client.Player
                 playerState.MovementPhase.OnValueChanged += HandleMovementPhaseChanged;
                 playerState.IsStunned.OnValueChanged += HandleStunnedChanged;
                 ApplyMovementPhase(playerState.MovementPhase.Value);
-                //animator.SetBool(IsStunnedHash, playerState.IsStunned.Value);
                 HandleStunnedChanged(false, playerState.IsStunned.Value);
                 playerState.IsThunderShocked.OnValueChanged += HandleThunderShockChanged;
                 HandleThunderShockChanged(false, playerState.IsThunderShocked.Value);
@@ -316,12 +313,10 @@ namespace TrollArena.Client.Player
             if (!dead && !wasDead)
                 return;
 
-            // Hủy các animation đang thực hiện.
             CancelPickup();
             CancelBombThrow();
             OnPlaceFinished();
 
-            // Xóa các Trigger còn tồn tại.
             foreach (AnimatorControllerParameter parameter
                      in animator.parameters)
             {
@@ -332,7 +327,6 @@ namespace TrollArena.Client.Player
                 }
             }
 
-            // Reset các thông số Animator.
             animator.SetFloat(SpeedHash, 0f);
             animator.SetFloat(VerticalVelocityHash, 0f);
             animator.SetBool(IsGroundedHash, true);
@@ -344,7 +338,6 @@ namespace TrollArena.Client.Player
 
             ResetRemoteState();
 
-            // Không cho MagnetArms ghi đè Death pose.
             if (magnetLayerIndex >= 0)
             {
                 animator.SetLayerWeight(
@@ -517,7 +510,6 @@ namespace TrollArena.Client.Player
             float snapshotSpeed =
                 horizontalDelta.magnitude / (float)deltaTime;
 
-            // Bỏ qua dịch chuyển bất thường.
             if (delta.magnitude >= footstepTeleportDistance ||
                 snapshotSpeed > footstepMaxRemoteSpeed)
             {
@@ -703,7 +695,6 @@ namespace TrollArena.Client.Player
                     footstepMinSpeed * footstepMinSpeed;
             }
 
-            // Remote Player.
             return hasRemotePosition &&
                    remoteIsGrounded &&
                    remoteVerticalVelocity <= 0.1f &&

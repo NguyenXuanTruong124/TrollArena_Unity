@@ -154,7 +154,6 @@ namespace TrollArena.Client.Player
     to.Position,
     to.Rotation
 );
-            //Extrapolate(from, to, renderTime);
         }
 
         private void Interpolate(

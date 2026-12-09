@@ -8,7 +8,6 @@ namespace TrollArena.Shared.Gift
 {
     public class GiftNetworkBridge : NetworkBehaviour
     {
-        // Process-wide publication clock; no NetworkVariable or snapshot layout changes.
         private static ulong publicationRevision;
         public static ulong NextStateRevision() => ++publicationRevision;
         private static readonly Dictionary<ulong, ulong> carryRevisions = new();

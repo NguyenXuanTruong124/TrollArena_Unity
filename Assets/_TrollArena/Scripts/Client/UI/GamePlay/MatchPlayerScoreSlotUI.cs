@@ -35,7 +35,6 @@ namespace TrollArena.Client.UI
         private Color defaultNameColor = Color.white;
         private bool nameColorCached;
 
-        //public bool HasReconnectPresentation => scoreText != null && rankText != null;
         public bool HasReconnectPresentation
         {
             get
@@ -81,7 +80,6 @@ namespace TrollArena.Client.UI
         {
             if (nameText == null)
             {
-                // Nếu scene cũ đã kéo Name_01 vào clientIdText, tận dụng luôn
                 if (clientIdText != null)
                 {
                     nameText = clientIdText;
@@ -109,7 +107,7 @@ namespace TrollArena.Client.UI
             {
                 Transform foundAva = transform.Find("Avatar");
                 if (foundAva != null) avatarImage = foundAva.GetComponent<Image>();
-                else avatarImage = GetComponent<Image>(); // Trên Avatar_01, chính nó là Image
+                else avatarImage = GetComponent<Image>();
             }
 
             if (scoreText == null)
@@ -212,7 +210,7 @@ namespace TrollArena.Client.UI
                 nameText.alignment = TextAlignmentOptions.Center;
                 nameText.color = is2v2
                     ? Color.white
-                    : new Color32(75, 40, 16, 255); // Nâu đậm rõ nét trên nền kem FFA
+                    : new Color32(75, 40, 16, 255);
             }
 
             if (scoreText != null)
@@ -226,8 +224,8 @@ namespace TrollArena.Client.UI
                 scoreText.overflowMode = TextOverflowModes.Ellipsis;
                 scoreText.alignment = TextAlignmentOptions.Center;
                 scoreText.color = is2v2
-                    ? new Color32(255, 244, 196, 255) // Vàng kem sáng nổi bật trên nền Đỏ/Xanh 2vs2
-                    : new Color32(138, 66, 12, 255);  // Nâu cam đậm phân tách rõ với tên trên nền kem FFA
+                    ? new Color32(255, 244, 196, 255)
+                    : new Color32(138, 66, 12, 255);
             }
         }
 

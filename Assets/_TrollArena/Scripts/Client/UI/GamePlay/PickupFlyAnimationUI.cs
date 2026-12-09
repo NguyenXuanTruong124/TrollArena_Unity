@@ -82,7 +82,6 @@ namespace TrollArena.Client.UI
             rect.sizeDelta = Vector2.one * startSize;
             rect.localScale = Vector3.zero;
 
-            // Phase 1: Pop in
             float elapsed = 0f;
 
             while (elapsed < popDuration)
@@ -99,11 +98,9 @@ namespace TrollArena.Client.UI
 
             rect.localScale = Vector3.one;
 
-            // Phase 2: Hold
             if (holdDuration > 0f)
                 yield return new WaitForSecondsRealtime(holdDuration);
 
-            // Phase 3: Fly
             Vector2 start = rect.anchoredPosition;
             elapsed = 0f;
 
@@ -118,7 +115,6 @@ namespace TrollArena.Client.UI
 
                 Vector2 position = Vector2.Lerp(start, end, eased);
 
-                // Arc trajectory
                 position.y += Mathf.Sin(t * Mathf.PI) * arcHeight;
 
                 rect.anchoredPosition = position;

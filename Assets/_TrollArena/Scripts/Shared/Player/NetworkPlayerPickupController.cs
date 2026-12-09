@@ -72,7 +72,6 @@ namespace TrollArena.Shared.Player
                     return;
                 }
 
-                // Gift completion uses only this attempt's server-side clock.
                 if (Time.time - startedAt >= minimumPickupDelay)
                 {
                     NetworkScoringGift gift = pendingGift;
@@ -132,7 +131,6 @@ namespace TrollArena.Shared.Player
         [Rpc(SendTo.Server, RequireOwnership = true)]
         public void CompletePickupRpc(RpcParams rpcParams = default)
         {
-            // Gift completion is controlled by the server timer, not animation RPCs.
             if (!IsServer || pendingType == PickupType.Gift) return;
             if (pendingType == PickupType.None)
                 return;
@@ -171,7 +169,6 @@ namespace TrollArena.Shared.Player
                 ServerItemPickupCompleted?.Invoke(
                     OwnerClientId, pendingObject);
             }
-
 
             ClearPending();
         }

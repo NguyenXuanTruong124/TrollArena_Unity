@@ -6,9 +6,6 @@ using TrollArena.Client.UI.Shop.Data;
 
 namespace TrollArena.Client.UI.Shop
 {
-    /// <summary>
-    /// Điều khiển một ô vật phẩm (Card Slot) trong danh sách Shop hoặc Túi đồ.
-    /// </summary>
     public class ShopItemSlotUI : MonoBehaviour
     {
         [Header("UI References")]
@@ -68,9 +65,6 @@ namespace TrollArena.Client.UI.Shop
             }
         }
 
-        /// <summary>
-        /// Khởi tạo dữ liệu cho ô vật phẩm
-        /// </summary>
         public void Setup(
             ShopItemData data,
             bool owned,
@@ -118,14 +112,10 @@ namespace TrollArena.Client.UI.Shop
                 }
             }
 
-            // Hiển thị trạng thái OWNED hoặc Giá tiền
             UpdateOwnershipState(isOwned);
             SetSelected(isSelected);
         }
 
-        /// <summary>
-        /// Cập nhật hiển thị đã sở hữu hay chưa
-        /// </summary>
         public void UpdateOwnershipState(bool owned)
         {
             isOwned = owned;
@@ -141,9 +131,6 @@ namespace TrollArena.Client.UI.Shop
             }
         }
 
-        /// <summary>
-        /// Bật/tắt khung viền highlight khi được click chọn
-        /// </summary>
         public void SetSelected(bool isSelected)
         {
             if (selectedHighlight == null)

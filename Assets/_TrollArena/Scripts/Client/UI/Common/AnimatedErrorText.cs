@@ -4,11 +4,6 @@ using TMPro;
 
 namespace TrollArena.Client.UI.Common
 {
-    /// <summary>
-    /// Component hiệu ứng thông báo lỗi:
-    /// Nảy lên đàn hồi (Pop/Bounce) -> Giữ nguyên để người chơi đọc -> Mờ dần êm dịu rồi biến mất.
-    /// Có thể gắn trực tiếp vào bất kỳ Text_Error (TextMeshPro) nào trong game.
-    /// </summary>
     [RequireComponent(typeof(TMP_Text))]
     public class AnimatedErrorText : MonoBehaviour
     {
@@ -66,7 +61,6 @@ namespace TrollArena.Client.UI.Common
             if (targetText == null) targetText = GetComponent<TMP_Text>();
             if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
 
-            // Tự động thêm CanvasGroup nếu chưa có để quản lý độ mờ (alpha) mượt mà
             if (!TryGetComponent<CanvasGroup>(out canvasGroup))
             {
                 canvasGroup = gameObject.AddComponent<CanvasGroup>();
@@ -95,9 +89,6 @@ namespace TrollArena.Client.UI.Common
             ResetTransform();
         }
 
-        /// <summary>
-        /// Cập nhật lại vị trí gốc nếu bạn di chuyển text
-        /// </summary>
         public void UpdateOriginalPosition()
         {
             if (rectTransform != null)
@@ -107,9 +98,6 @@ namespace TrollArena.Client.UI.Common
             }
         }
 
-        /// <summary>
-        /// Hiển thị thông báo lỗi với hiệu ứng nảy lên đàn hồi và tự mờ dần biến mất
-        /// </summary>
         public void Show(string message, Color? customColor = null)
         {
             if (string.IsNullOrEmpty(message))
@@ -149,9 +137,6 @@ namespace TrollArena.Client.UI.Common
             activeAnimationCoroutine = StartCoroutine(AnimateRoutine());
         }
 
-        /// <summary>
-        /// Ẩn thông báo lỗi ngay lập tức và dừng animation
-        /// </summary>
         public void Clear()
         {
             if (activeAnimationCoroutine != null)
@@ -163,9 +148,6 @@ namespace TrollArena.Client.UI.Common
             HideImmediately();
         }
 
-        /// <summary>
-        /// Ẩn hoàn toàn chữ (alpha = 0)
-        /// </summary>
         public void HideImmediately()
         {
             if (canvasGroup != null)
@@ -186,7 +168,6 @@ namespace TrollArena.Client.UI.Common
 
         private IEnumerator AnimateRoutine()
         {
-            // Trạng thái bắt đầu: thu nhỏ nhẹ (0.6x), nhích xuống dưới một chút
             Vector3 startScale = originalScale * 0.6f;
             Vector3 peakScale = originalScale * bouncePeakScale;
             Vector2 startPos = originalAnchoredPosition - new Vector2(0f, popYOffset);
@@ -195,20 +176,16 @@ namespace TrollArena.Client.UI.Common
             rectTransform.anchoredPosition = startPos;
             canvasGroup.alpha = 0f;
 
-            // --- GIAI ĐOẠN 1: NẢY LÊN ĐÀN HỒI (POP / BOUNCE IN) ---
             float elapsed = 0f;
             while (elapsed < popDuration)
             {
                 elapsed += Time.unscaledDeltaTime;
                 float t = Mathf.Clamp01(elapsed / popDuration);
 
-                // Alpha từ 0 -> 1 nhanh
                 canvasGroup.alpha = Mathf.Lerp(0f, 1f, t * 1.5f);
 
-                // Vị trí trượt từ startPos lên vị trí gốc
                 rectTransform.anchoredPosition = Vector2.Lerp(startPos, originalAnchoredPosition, EaseOutQuad(t));
 
-                // Scale nảy qua peakScale rồi đàn hồi về originalScale
                 if (t < 0.65f)
                 {
                     float subT = t / 0.65f;
@@ -227,10 +204,8 @@ namespace TrollArena.Client.UI.Common
             rectTransform.anchoredPosition = originalAnchoredPosition;
             canvasGroup.alpha = 1f;
 
-            // --- GIAI ĐOẠN 2: GIỮ NGUYÊN ĐỂ NGƯỜI CHƠI ĐỌC THÔNG BÁO ---
             yield return new WaitForSecondsRealtime(displayDuration);
 
-            // --- GIAI ĐOẠN 3: TỪ TỪ MỜ DẦN VÀ TRÔI NHẸ LÊN ---
             elapsed = 0f;
             Vector2 fadeEndPos = originalAnchoredPosition + new Vector2(0f, fadeFloatYOffset);
 
@@ -255,23 +230,16 @@ namespace TrollArena.Client.UI.Common
         private float EaseInOutQuad(float t) => t < 0.5f ? 2f * t * t : 1f - Mathf.Pow(-2f * t + 2f, 2f) / 2f;
     }
 
-    /// <summary>
-    /// Extension method tiện ích cho TMP_Text:
-    /// Cho phép gọi errorText.ShowAnimatedError("Lỗi...") ở bất kỳ đâu trong code!
-    /// </summary>
     public static class AnimatedErrorTextExtensions
     {
         public static void ShowAnimatedError(this TMP_Text tmp, string message, Color? customColor = null)
         {
             if (string.IsNullOrWhiteSpace(message)) return;
 
-            // Kiểm tra xem trong Scene đã có NotificationPopupUI hoạt động chưa
             bool hasPopup = NotificationPopupUI.Instance != null;
 
             if (hasPopup)
             {
-                // Khi đã có Popup khung gỗ xịn sò ở giữa màn hình:
-                // Ẩn/xóa text_error cũ ở màn hình login/panel để KHÔNG bị hiển thị trùng lặp 2 nơi!
                 if (tmp != null)
                 {
                     tmp.text = "";
@@ -281,12 +249,10 @@ namespace TrollArena.Client.UI.Common
                     }
                 }
 
-                // Hiển thị duy nhất trên NotificationPopupUI
                 NotificationPopupUI.Show(message, customColor);
             }
             else
             {
-                // Fallback: Nếu Scene chưa có Popup thì hiển thị trên TMP_Text cũ như trước
                 if (tmp != null)
                 {
                     if (tmp.TryGetComponent<AnimatedErrorText>(out var anim))

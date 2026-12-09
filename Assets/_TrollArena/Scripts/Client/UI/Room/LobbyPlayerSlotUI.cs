@@ -65,11 +65,9 @@ namespace TrollArena.Client.UI
         {
             if (characterModel == null) return;
 
-            // 1. Tắt CharacterController để không bị trọng lực kéo rơi
             var cc = characterModel.GetComponent<CharacterController>();
             if (cc != null) cc.enabled = false;
 
-            // 2. Tắt ReinyController để không nhận input di chuyển hay phím nhảy
             foreach (var mb in characterModel.GetComponentsInChildren<MonoBehaviour>())
             {
                 if (mb != null && (mb.GetType().Name == "ReinyController" || mb.GetType().Name.Contains("Locomotion")))
@@ -78,7 +76,6 @@ namespace TrollArena.Client.UI
                 }
             }
 
-            // 3. Đưa Animator về trạng thái đứng yên thở nhẹ (Idle)
             var anim = characterModel.GetComponentInChildren<Animator>();
             if (anim != null)
             {
@@ -101,13 +98,11 @@ namespace TrollArena.Client.UI
                 playerNameText.text = playerName;
             }
 
-            // Vương miện Host
             if (crownIcon != null)
             {
                 crownIcon.SetActive(isHost);
             }
 
-            // Trạng thái Ready / Waiting
             UpdateStatusVisuals(isReady ? "READY" : "WAITING");
 
             if (avatar != null)
@@ -124,10 +119,8 @@ namespace TrollArena.Client.UI
                 }
             }
 
-            // Bật slot UI
             gameObject.SetActive(true);
 
-            // Cập nhật Model 3D ngoài Scene
             UpdateCharacterModel(avatarId, isLocalPlayer);
         }
 
@@ -179,20 +172,17 @@ namespace TrollArena.Client.UI
 
             if (characterRenderer == null) return;
 
-            // 1. Ưu tiên lấy skin đã trang bị từ AuthManager nếu là người chơi hiện tại (Local)
             string skinId = null;
             if (isLocalPlayer && AuthManager.Instance?.CurrentUser != null)
             {
                 skinId = AuthManager.Instance.CurrentUser.equippedSkin;
             }
 
-            // 2. Nếu chưa có hoặc là người chơi khác (Remote), đọc từ avatarId Server gửi về
             if (string.IsNullOrEmpty(skinId))
             {
                 skinId = avatarId;
             }
 
-            // Nếu không có skin hoặc là mặc định -> gán skin nâu mặc định
             if (string.IsNullOrEmpty(skinId) || skinId == "reiny_default" || skinId == "avatar_01")
             {
                 ApplyMaterial(defaultSkinMaterial);

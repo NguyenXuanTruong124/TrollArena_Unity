@@ -5,9 +5,6 @@ using TrollArena.Client.UI.Shop.Data;
 
 namespace TrollArena.Client.UI.Inventory
 {
-    /// <summary>
-    /// Điều khiển một ô vật phẩm (ItemSlot) trong Túi đồ (Inventory).
-    /// </summary>
     public class InventoryItemSlotUI : MonoBehaviour
     {
         [Header("UI References (Kéo thả từ ItemSlots)")]
@@ -72,9 +69,6 @@ namespace TrollArena.Client.UI.Inventory
             }
         }
 
-        /// <summary>
-        /// Tự động tìm kiếm các GameObject con theo đúng tên nếu chưa kéo vào Inspector
-        /// </summary>
         private void AutoFindReferences()
         {
             if (normalBorder == null)
@@ -127,7 +121,6 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // Đưa nút màu vàng lên lớp hiển thị trên cùng để không bị HighLigh_Boder che mất tia click
             if (equipButton != null)
             {
                 equipButton.transform.SetAsLastSibling();
@@ -139,7 +132,6 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // Các khung viền chỉ có chức năng hiển thị trang trí, tắt raycastTarget để click luôn xuyên qua đến nút chọn/trang bị
             if (highlightBorder != null)
             {
                 var hlGraphic = highlightBorder.GetComponent<Graphic>();
@@ -159,9 +151,6 @@ namespace TrollArena.Client.UI.Inventory
             }
         }
 
-        /// <summary>
-        /// Khởi tạo dữ liệu khi ô này CHỨA VẬT PHẨM ĐÃ SỞ HỮU
-        /// </summary>
         public void SetupItem(
             ShopItemData data,
             bool equipped,
@@ -178,7 +167,6 @@ namespace TrollArena.Client.UI.Inventory
             onSelectedCallback = onSelected;
             onEquipCallback = onEquip;
 
-            // Cập nhật Icon
             if (iconImage != null)
             {
                 if (itemData != null && itemData.Thumbnail != null)
@@ -193,19 +181,14 @@ namespace TrollArena.Client.UI.Inventory
                 }
             }
 
-            // Nút bấm chọn có thể click
             if (selectButton != null)
             {
                 selectButton.interactable = true;
             }
 
-            // Cập nhật toàn bộ visual (Boder, HighLigh_Equiped, HighLigh_Boder, Button_Equip)
             UpdateVisuals();
         }
 
-        /// <summary>
-        /// Khởi tạo khi ô này là Ô TRỐNG hoặc Ô KHÓA (không có đồ)
-        /// </summary>
         public void SetupEmpty(bool isBlocked = true)
         {
             AutoFindReferences();
@@ -219,42 +202,27 @@ namespace TrollArena.Client.UI.Inventory
 
             UpdateVisuals();
 
-            // Bật viền block nếu là ô khóa
             if (blockBorder != null) blockBorder.SetActive(isBlocked);
             if (normalBorder != null) normalBorder.SetActive(!isBlocked);
 
-            // Không cho bấm
             if (selectButton != null)
             {
                 selectButton.interactable = false;
             }
         }
 
-        /// <summary>
-        /// Cập nhật trạng thái đang mặc hay không
-        /// </summary>
         public void SetEquipped(bool equipped)
         {
             isEquipped = equipped;
             UpdateVisuals();
         }
 
-        /// <summary>
-        /// Bật/tắt khung viền highlight khi người chơi click chọn
-        /// </summary>
         public void SetSelected(bool selected)
         {
             isSelected = selected;
             UpdateVisuals();
         }
 
-        /// <summary>
-        /// Đồng bộ hiển thị các lớp UI trên ô vật phẩm:
-        /// 1. HighLigh_Equiped: Bật khi vật phẩm ĐANG ĐƯỢC TRANG BỊ (isEquipped == true)
-        /// 2. HighLigh_Boder: Bật khi người chơi CLICK CHỌN ô này để xem (isSelected == true)
-        /// 3. Button_Equip: Hiện CÙNG LÚC với HighLigh_Boder khi ô này được CHỌN và CHƯA được trang bị
-        /// 4. Các ô không được chọn: Chỉ hiển thị Icon và Boder (kèm HighLigh_Equiped nếu đang mặc)
-        /// </summary>
         private void UpdateVisuals()
         {
             if (isEmptySlot)
@@ -266,24 +234,19 @@ namespace TrollArena.Client.UI.Inventory
                 return;
             }
 
-            // Bật viền thường, tắt viền block
             if (normalBorder != null) normalBorder.SetActive(true);
             if (blockBorder != null) blockBorder.SetActive(false);
 
-            // 1. Khung đang trang bị (HighLigh_Equiped)
             if (equippedBorder != null)
             {
                 equippedBorder.SetActive(isEquipped);
             }
 
-            // 2. Khung viền khi được chọn xem (HighLigh_Boder)
             if (highlightBorder != null)
             {
                 highlightBorder.SetActive(isSelected);
             }
 
-            // 3. Nút bấm Trang bị (Button_Equip):
-            // Chỉ hiện CÙNG LÚC khi ô được CHỌN (isSelected) VÀ CHƯA TRANG BỊ (!isEquipped)
             if (equipButton != null)
             {
                 bool shouldShowEquip = isSelected && !isEquipped && itemData != null;
@@ -309,10 +272,8 @@ namespace TrollArena.Client.UI.Inventory
         {
             if (!isEmptySlot)
             {
-                // Khi bấm nút trang bị, đồng thời chọn ô này (cập nhật viền sáng và 3D preview)
                 onSelectedCallback?.Invoke(this);
 
-                // Nếu chưa trang bị thì gọi hàm trang bị
                 if (!isEquipped)
                 {
                     onEquipCallback?.Invoke(this);

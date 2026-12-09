@@ -39,7 +39,6 @@ public class BuffHUDController : MonoBehaviour
     {
         if (!activeBuffs.TryGetValue(type, out BuffIconUI ui))
         {
-            //ui = Instantiate(buffPrefab, buffContainer);
             bool isDebuff = type == BuffType.Slowed || type == BuffType.Thundered || type == BuffType.Trapped || type == BuffType.BananaSlip || type == BuffType.BoxingGlove; 
 
             ui = Instantiate(isDebuff ? debuffPrefab : buffPrefab, isDebuff ? debuffContainer : buffContainer);

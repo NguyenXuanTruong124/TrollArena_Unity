@@ -33,30 +33,24 @@ namespace TrollArena.Client.Auth
         private Coroutine sessionHeartbeatCoroutine;
         private bool isTerminatingSession = false;
 
-        // Login events
         public event Action<UserData> OnLoginSuccess;
         public event Action<string> OnLoginFailed;
         public event Action OnLogout;
 
-        // Profile events
         public event Action<UserData> OnProfileLoaded;
         public event Action<string> OnProfileLoadFailed;
         public event Action<UserData> OnProfileUpdated;
         public event Action<string> OnProfileUpdateFailed;
 
-        // Register events
         public event Action<RegisterResponse> OnRegisterSuccess;
         public event Action<string> OnRegisterFailed;
 
-        // Verify OTP events
         public event Action<VerifyOtpResponse> OnVerifyOtpSuccess;
         public event Action<string> OnVerifyOtpFailed;
 
-        // Resend OTP events
         public event Action<ResendOtpResponse> OnResendOtpSuccess;
         public event Action<string> OnResendOtpFailed;
 
-        // Password Reset events
         public event Action<RequestPasswordResetResponse> OnRequestPasswordResetSuccess;
         public event Action<string> OnRequestPasswordResetFailed;
         public event Action<ResetPasswordResponse> OnResetPasswordSuccess;
@@ -84,8 +78,6 @@ namespace TrollArena.Client.Auth
         {
             if (hasFocus && IsLoggedIn && !string.IsNullOrEmpty(AccessToken))
             {
-                // Khi người chơi quay lại cửa sổ game (từ trình duyệt nạp tiền, v.v.)
-                // Tự động tải lại hồ sơ để cập nhật số dư Gems / Coins mới nhất
                 if (Time.unscaledTime - lastFocusRefreshTime > 2f)
                 {
                     lastFocusRefreshTime = Time.unscaledTime;
@@ -94,7 +86,6 @@ namespace TrollArena.Client.Auth
                 }
             }
         }
-
 
         #region Login
         public void Login(string username, string password)
@@ -550,7 +541,6 @@ namespace TrollArena.Client.Auth
                     IsUpdatingProfile = false;
                     if (response.user != null)
                     {
-                        // Giữ lại wallet nếu response cập nhật không chứa wallet hoặc trả về 0 trong khi CurrentUser đang có tiền
                         var oldWallet = CurrentUser?.ActiveWallet;
                         bool responseHasWallet = (response.user.wallet != null && (response.user.wallet.coins > 0 || response.user.wallet.gems > 0)) ||
                                                  (response.user.wallets != null && (response.user.wallets.coins > 0 || response.user.wallets.gems > 0));
@@ -608,12 +598,10 @@ namespace TrollArena.Client.Auth
                 autoRefreshCoroutine = null;
             }
 
-            // Xóa thông tin đăng nhập
             CurrentUser = null;
             AccessToken = null;
             RefreshToken = null;
 
-            // Hiển thị thông báo, sau khi thông báo mờ đi thì tự động đưa về Login
             TrollArena.Client.UI.Common.NotificationPopupUI.ShowError(
                 "Your account has been logged in from another device!",
                 2.8f,
@@ -621,7 +609,6 @@ namespace TrollArena.Client.Auth
                 {
                     isTerminatingSession = false;
 
-                    // Nếu đang trong Lobby hoặc Gameplay -> Ngắt kết nối phòng & chuyển về RoomMenu
                     bool inLobby = UnityEngine.SceneManagement.SceneManager.GetSceneByName("Lobby").isLoaded;
                     bool inGameplay = UnityEngine.SceneManagement.SceneManager.GetSceneByName("Gameplay").isLoaded;
                     if (inLobby || inGameplay)
@@ -635,7 +622,6 @@ namespace TrollArena.Client.Auth
                         Scene.ClientSceneManager.Instance?.ShowRoomMenu();
                     }
 
-                    // Kích hoạt OnLogout để chuyển về màn hình đăng nhập LoginPanel
                     OnLogout?.Invoke();
                 }
             );
@@ -663,7 +649,6 @@ namespace TrollArena.Client.Auth
 
         private IEnumerator SessionHeartbeatLoop()
         {
-            // Kiểm tra định kỳ mỗi 1.5 giây để phát hiện ngay khi có thiết bị khác đăng nhập
             while (IsLoggedIn && !string.IsNullOrEmpty(AccessToken))
             {
                 yield return new WaitForSecondsRealtime(1.5f);
@@ -735,7 +720,6 @@ namespace TrollArena.Client.Auth
         {
             while (IsLoggedIn)
             {
-                // AccessToken có hạn 60 phút trên Backend -> Cứ 25 phút (1500s) tự động làm mới ngầm một lần
                 yield return new WaitForSecondsRealtime(25 * 60f);
 
                 if (IsLoggedIn && !string.IsNullOrEmpty(RefreshToken))

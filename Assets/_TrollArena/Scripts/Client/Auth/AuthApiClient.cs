@@ -383,7 +383,6 @@ namespace TrollArena.Client.Auth
 
             try
             {
-                // NestJS exception: {"statusCode": 400, "message": "...", ...}
                 int msgIndex = body.IndexOf("\"message\":", StringComparison.OrdinalIgnoreCase);
                 if (msgIndex >= 0)
                 {
@@ -421,7 +420,6 @@ namespace TrollArena.Client.Auth
             }
             catch
             {
-                // Fallback to friendly error below
             }
 
             return request.responseCode switch

@@ -333,7 +333,6 @@ namespace TrollArena.Shared.Player
             float electroDelay)
         {
             IsThunderShocked.Value = true;
-            //IsStunned.Value = true;
             ThunderDuration.Value = duration;
             ThunderEndTime.Value = NetworkManager.ServerTime.Time + duration;
             IsThunderElectroActive.Value = false;
@@ -349,7 +348,6 @@ namespace TrollArena.Shared.Player
             IsThunderElectroActive.Value = false;
             IsThunderShocked.Value = false;
             ThunderDuration.Value = 0;
-            //IsStunned.Value = false;
 
             thunderShockCoroutine = null;
         }

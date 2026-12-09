@@ -4,10 +4,6 @@ using UnityEngine;
 
 namespace TrollArena.Client.UI.Shop.Data
 {
-    /// <summary>
-    /// Danh mục tổng hợp chứa tất cả các vật phẩm trong Shop/Túi đồ.
-    /// Tạo bằng: Create > Troll Arena > Shop Catalog.
-    /// </summary>
     [CreateAssetMenu(fileName = "ShopCatalog", menuName = "Troll Arena/Shop/Shop Catalog", order = 2)]
     public class ShopCatalog : ScriptableObject
     {

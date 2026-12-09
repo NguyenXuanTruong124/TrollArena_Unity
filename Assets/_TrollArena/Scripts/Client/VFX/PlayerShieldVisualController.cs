@@ -1,4 +1,3 @@
-
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -26,7 +25,6 @@ public class PlayerShieldVisualController : NetworkBehaviour
 
         playerState.IsShieldActive.OnValueChanged += OnShieldChanged;
 
-        // Apply initial synchronized state.
         SetShieldVisual(playerState.IsShieldActive.Value);
     }
 
