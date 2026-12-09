@@ -14,6 +14,14 @@ namespace TrollArena.Client.Gift
         private bool waitForRelease;
 
         private int localPlayerColliderCount;
+        private Collider triggerCollider;
+        private Transform localPlayerTransform;
+        private ClientCarryState clientCarryState;
+
+        private void Awake()
+        {
+            triggerCollider = GetComponent<Collider>();
+        }
 
         private void OnEnable()
         {
@@ -37,12 +45,21 @@ namespace TrollArena.Client.Gift
 
             localPlayerInside = false;
             localPlayerColliderCount = 0;
+            localPlayerTransform = null;
         }
 
         private void Update()
         {
             if (!localPlayerInside)
                 return;
+
+            if (!IsPlayerStillInsideZone())
+            {
+                ForceExitLocalPlayer();
+                return;
+            }
+
+            UpdateDepositPromptVisibility();
 
             Keyboard keyboard = Keyboard.current;
 
@@ -76,13 +93,16 @@ namespace TrollArena.Client.Gift
             if (!IsLocalPlayer(other))
                 return;
 
+            ClientPlayerSetup setup = other.GetComponentInParent<ClientPlayerSetup>();
+            if (setup != null)
+            {
+                localPlayerTransform = setup.transform;
+            }
+
             localPlayerColliderCount++;
             localPlayerInside = true;
 
-            if (!depositRequested)
-            {
-                PickupPromptUI.Instance?.Show(this, DepositPromptMessage);
-            }
+            UpdateDepositPromptVisibility();
 
             Debug.Log(
                 "[DEPOSIT CLIENT] Entered Santa Base");
@@ -99,18 +119,60 @@ namespace TrollArena.Client.Gift
             if (localPlayerColliderCount > 0)
                 return;
 
+            ForceExitLocalPlayer();
+
+            Debug.Log(
+                "[DEPOSIT CLIENT] Left Santa Base");
+        }
+
+        private void ForceExitLocalPlayer()
+        {
             localPlayerInside = false;
+            localPlayerColliderCount = 0;
+            localPlayerTransform = null;
 
             CancelDepositIfNeeded();
             PickupPromptUI.Instance?.Hide(this);
 
             Keyboard keyboard = Keyboard.current;
-
             waitForRelease =
                 keyboard != null && keyboard.fKey.isPressed;
+        }
 
-            Debug.Log(
-                "[DEPOSIT CLIENT] Left Santa Base");
+        private bool IsPlayerStillInsideZone()
+        {
+            if (localPlayerTransform == null || !localPlayerTransform.gameObject.activeInHierarchy)
+                return false;
+
+            if (triggerCollider == null || !triggerCollider.enabled)
+                return false;
+
+            Vector3 playerPos = localPlayerTransform.position;
+            Vector3 closest = triggerCollider.ClosestPoint(playerPos);
+            float sqrDist = (closest - playerPos).sqrMagnitude;
+            return sqrDist <= 2.25f;
+        }
+
+        private bool HasCarriedGifts()
+        {
+            if (clientCarryState == null)
+            {
+                clientCarryState = FindFirstObjectByType<ClientCarryState>();
+            }
+
+            return clientCarryState == null || clientCarryState.Count > 0;
+        }
+
+        private void UpdateDepositPromptVisibility()
+        {
+            if (localPlayerInside && !depositRequested && HasCarriedGifts())
+            {
+                PickupPromptUI.Instance?.Show(this, DepositPromptMessage);
+            }
+            else
+            {
+                PickupPromptUI.Instance?.Hide(this);
+            }
         }
 
         private bool IsLocalPlayer(Collider other)
@@ -168,10 +230,7 @@ namespace TrollArena.Client.Gift
 
             depositRequested = false;
 
-            if (localPlayerInside)
-            {
-                PickupPromptUI.Instance?.Show(this, DepositPromptMessage);
-            }
+            UpdateDepositPromptVisibility();
 
             Debug.Log(
                 "[DEPOSIT CLIENT] Deposit cancel requested");
@@ -189,10 +248,7 @@ namespace TrollArena.Client.Gift
             waitForRelease =
                 keyboard != null && keyboard.fKey.isPressed;
 
-            if (localPlayerInside)
-            {
-                PickupPromptUI.Instance?.Show(this, DepositPromptMessage);
-            }
+            UpdateDepositPromptVisibility();
         }
     }
 }
