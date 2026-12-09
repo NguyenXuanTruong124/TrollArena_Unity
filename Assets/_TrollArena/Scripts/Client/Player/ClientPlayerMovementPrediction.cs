@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using TrollArena.Client.Audio;
+using TrollArena.Client.Network;
 using TrollArena.Shared.Player;
 using Unity.Netcode;
 using UnityEngine;
@@ -109,11 +111,15 @@ namespace TrollArena.Client.Player
             }
             if(playerStamina != null)
             {
-                hasStamina = playerStamina.HasStamina;
+                hasStamina = playerStamina.CanSprint;
             }
             bool jumpPressed = inputCommand.JumpPressed && !isStunned;
             MovementSpeedRule.ApplyMovementSpeedRule(inputCommand.Input, inputCommand.SprintRequested, isStunned, stateSpeedMultiplier, hasStamina, out float finalSpeedMultiplier, out bool isSprinting);
             simulation.Simulate(inputCommand.Input, inputCommand.DeltaTime, finalSpeedMultiplier, jumpPressed);
+            if (simulation.JumpExecutedThisStep && IsOwner && IsSpawned && NetworkManager != null && NetworkManager.IsConnectedClient && !(ClientReconnectManager.Instance?.InputSuspended ?? false))
+            {
+                AudioManager.Instance?.PlayJump();
+            }
             predictedStates.Add(new PredictedMovementState( inputCommand.Sequence, transform.position));
         }
 
@@ -162,11 +168,8 @@ namespace TrollArena.Client.Player
             }
             if(playerStamina != null)
             {
-                hasStamina = playerStamina.HasStamina;
+                hasStamina = playerStamina.CanSprint;
             }
-            // Replayed inputs now have a different starting position. Keeping
-            // their old snapshots makes the next acknowledgement correct an
-            // error that was already fixed, repeatedly pulling the player back.
             predictedStates.Clear();
             foreach (MovementInputCommand input in inputPendings)
             {

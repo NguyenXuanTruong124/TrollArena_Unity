@@ -34,6 +34,7 @@ MonoBehaviour:
   giftPickup: {fileID: 8300000, guid: ad13e00b497b0c44ba0691e1c155bd49, type: 3}
   itemPickup: {fileID: 8300000, guid: a5d8f2b90d7970e4d95ea22929791b35, type: 3}
   giftDeposit: {fileID: 8300000, guid: 9b8fb23ce0c3c924089fa3077bbf9350, type: 3}
+  jump: {fileID: 8300000, guid: 6656581b41778b24d8a7cfeb5218fafa, type: 3}
   bombExplosion: {fileID: 8300000, guid: dec171ad7d242cc4dade85f8d3f7e09d, type: 3}
   gunFire: {fileID: 8300000, guid: 635c8624967044f429609f43625bd320, type: 3}
   bulletHit: {fileID: 8300000, guid: e3ada9775d92bd84791db94621380eda, type: 3}

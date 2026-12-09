@@ -37,6 +37,7 @@ namespace TrollArena.Client.Audio
         public AudioClip giftPickup;
         public AudioClip itemPickup;
         public AudioClip giftDeposit;
+        public AudioClip jump;
 
         [Header("Combat")]
         public AudioClip bombExplosion;
