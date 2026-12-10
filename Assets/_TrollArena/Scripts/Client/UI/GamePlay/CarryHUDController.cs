@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using TrollArena.Client.Audio;
 using TrollArena.Shared.Gift;
 using Unity.Netcode;
@@ -12,14 +12,32 @@ namespace TrollArena.Client.UI
         [SerializeField] private CarrySlotUI[] slots;
 
         private readonly Dictionary<int, ScoringGiftType> previousGifts = new();
-        private readonly Dictionary<ScoringGiftType, int> slotByType = new();
 
         private bool hasReceivedSnapshot;
+        private bool silentReplay;
+        private string replayOperation;
+        private ulong replayRevision;
+        public PlayerCarrySnapshot SelectReconnectSnapshot(PlayerCarrySnapshot baseline, ulong baselineRevision) => GiftNetworkBridge.TryGetCarryAfter(baseline.ClientId, baselineRevision, out PlayerCarrySnapshot current) ? current : baseline;
+        public bool ReconnectReady { get; private set; }
+        public bool ApplyReconnectSnapshot(TrollArena.Shared.Room.ReconnectResult result, PlayerCarrySnapshot snapshot)
+        {
+            string key = result.MatchSessionId + ":" + result.RequestId + ":" + result.ConnectionGeneration;
+            if (replayOperation == key && result.SynchronizationRevision < replayRevision) return false;
+            if (replayOperation == key && result.SynchronizationRevision == replayRevision) return ReconnectReady;
+            ReconnectReady = false;
+            snapshot = SelectReconnectSnapshot(snapshot, result.SynchronizationRevision);
+            if (slots == null || slots.Length < Mathf.Min(snapshot.Count, 6)) return false;
+            foreach (var slot in slots) if (slot == null) return false;
+            silentReplay = true;
+            try { OnCarrySnapshotReceived(snapshot); }
+            finally { silentReplay = false; }
+            replayOperation = key; replayRevision = result.SynchronizationRevision;
+            return ReconnectReady = hasReceivedSnapshot && previousGifts.Count == snapshot.Count;
+        }
 
         private void OnEnable()
         {
             GiftNetworkBridge.CarrySnapshotReceived += OnCarrySnapshotReceived;
-            Debug.Log("[CARRY HUD] Subscribed to snapshot event");
         }
 
         private void OnDisable()
@@ -27,98 +45,67 @@ namespace TrollArena.Client.UI
             GiftNetworkBridge.CarrySnapshotReceived -= OnCarrySnapshotReceived;
         }
 
-        private void OnCarrySnapshotReceived(PlayerCarrySnapshot snapshot)
+        private void OnCarrySnapshotReceived(
+            PlayerCarrySnapshot snapshot)
         {
-            NetworkManager networkManager = NetworkManager.Singleton;
+            NetworkManager manager = NetworkManager.Singleton;
 
-            if (networkManager == null || !networkManager.IsClient)
+            if (manager == null || !manager.IsClient)
                 return;
-            if (snapshot.ClientId != networkManager.LocalClientId)
+
+            if (snapshot.ClientId != manager.LocalClientId)
                 return;
-            Dictionary<ScoringGiftType, int> quantities = new();
+
+            if (slots == null || slots.Length == 0)
+                return;
+
             Dictionary<int, ScoringGiftType> currentGifts = new();
 
             for (int i = 0; i < snapshot.Count; i++)
             {
                 CarriedGiftSnapshot gift = snapshot.CarriedGiftSnapshots[i];
+
                 currentGifts[gift.GiftId] = gift.GiftType;
-
-                if (!quantities.ContainsKey(gift.GiftType))
-                    quantities[gift.GiftType] = 0;
-
-                quantities[gift.GiftType]++;
             }
 
-            Dictionary<ScoringGiftType, int> newSlotByType = new();
-            HashSet<int> occupiedSlots = new();
-
-            foreach (var pair in slotByType)
+            foreach (CarrySlotUI slot in slots)
             {
-                if (!quantities.ContainsKey(pair.Key))
-                    continue;
-
-                newSlotByType[pair.Key] = pair.Value;
-                occupiedSlots.Add(pair.Value);
-            }
-
-            foreach (var pair in quantities)
-            {
-                if (newSlotByType.ContainsKey(pair.Key))
-                    continue;
-
-                for (int i = 0; i < slots.Length; i++)
+                if (slot != null)
                 {
-                    if (occupiedSlots.Contains(i))
-                        continue;
-
-                    newSlotByType[pair.Key] = i;
-                    occupiedSlots.Add(i);
-                    break;
+                    slot.SetData(
+                        ScoringGiftType.NONE,
+                        0,
+                        null
+                    );
                 }
             }
-            if (hasReceivedSnapshot)
+
+            int giftCount = Mathf.Min(snapshot.Count, Mathf.Min(slots.Length, 6));
+
+            for (int slotIndex = 0; slotIndex < giftCount; slotIndex++)
             {
-                foreach (var pair in currentGifts)
+                CarriedGiftSnapshot gift =
+                    snapshot.CarriedGiftSnapshots[slotIndex];
+
+                int giftId = gift.GiftId;
+                ScoringGiftType giftType = gift.GiftType;
+
+                if (slots[slotIndex] == null)
+                    continue;
+
+                Sprite sprite = PickupIconDatabase.Instance != null ? PickupIconDatabase.Instance.GetGiftIcon(giftType) : null;
+
+                slots[slotIndex].SetData(giftType, 1, sprite);
+                if (!silentReplay && !(TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false) && !previousGifts.ContainsKey(giftId))
                 {
-                    if (previousGifts.ContainsKey(pair.Key))
-                        continue;
+                    if (sprite != null)
+                    {
+                        PickupFlyAnimationUI.Instance?.Play(sprite, slots[slotIndex].IconTarget);
+                    }
 
-                    ScoringGiftType giftType = pair.Value;
-
-                    if (!newSlotByType.TryGetValue(giftType, out int slotIndex))
-                        continue;
-
-                    Sprite sprite = PickupIconDatabase.Instance != null
-                        ? PickupIconDatabase.Instance.GetGiftIcon(giftType)
-                        : null;
-
-                    RectTransform target = slots[slotIndex].IconTarget;
-
-                    PickupFlyAnimationUI.Instance?.Play(sprite, target);
                     AudioManager.Instance?.PlayGiftPickup();
                 }
             }
-            for (int i = 0; i < slots.Length; i++)
-            {
-                slots[i].SetData(ScoringGiftType.NONE, 0, null);
-            }
-
-            foreach (var pair in quantities)
-            {
-                if (!newSlotByType.TryGetValue(pair.Key, out int index))
-                    continue;
-
-                Sprite sprite = PickupIconDatabase.Instance != null
-                    ? PickupIconDatabase.Instance.GetGiftIcon(pair.Key)
-                    : null;
-
-                slots[index].SetData(pair.Key, pair.Value, sprite);
-            }
-
-            slotByType.Clear();
-
-            foreach (var pair in newSlotByType)
-                slotByType[pair.Key] = pair.Value;
 
             previousGifts.Clear();
 
@@ -127,5 +114,6 @@ namespace TrollArena.Client.UI
 
             hasReceivedSnapshot = true;
         }
+
     }
 }

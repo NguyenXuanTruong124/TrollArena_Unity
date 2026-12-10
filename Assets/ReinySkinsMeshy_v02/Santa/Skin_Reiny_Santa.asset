@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04070feaf8c3393448666e0f01535aea, type: 3}
+  m_Name: Skin_Reiny_Santa
+  m_EditorClassIdentifier: TrollArena.ReinySkins.V1::TrollArena.Cosmetics.ReinyV1.ReinySkinDefinition
+  skinId: reiny_santa
+  displayName: Santa Reiny
+  material: {fileID: 2100000, guid: b6df5d43edd447449a326984245bb1c1, type: 2}
+  thumbnail: {fileID: 21300000, guid: a8847daacfea3b14784e2a330736c5b0, type: 3}
+  shopThumbnail: {fileID: 21300000, guid: bbddcebf6cc245749b9e29cd3b10785d, type: 3}
+  previewPrefab: {fileID: 6836196179867565874, guid: cf7d85065abedde418f421db3a676048, type: 3}

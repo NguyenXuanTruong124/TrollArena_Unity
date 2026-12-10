@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -50,6 +50,6 @@ public class PlayerHitFeedbackUI : MonoBehaviour
     {
         iceRoot.SetActive(slowed);
 
-        if (slowed && slowText != null) slowText.text = "Bạn đang bị làm chậm";
+        if (slowed && slowText != null) slowText.text = "You are slowed!";
     }
 }

@@ -87,8 +87,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3a5f1fa92a292164d98c65867c2d655b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Combat.CombatVfxManager
-  bombExplosionPrefab: {fileID: 4994997792314849709, guid: 3dd50886582244645be87adb42aa8528, type: 3}
-  playerHitPrefab: {fileID: 100008, guid: 7075bd5fe1480184695a32611c15da57, type: 3}
+  bombExplosionPrefab: {fileID: 6022912154115397192, guid: 7ef1b5dea2d93cf4fa0b3bad589a2e76, type: 3}
+  playerHitPrefab: {fileID: 5283896470691535140, guid: bcb26772c9c7e8140acd3e83865ef812, type: 3}
   bombVfxLifetime: 3
   hitVfxLifetime: 1.5
 --- !u!114 &-8891867139936106555

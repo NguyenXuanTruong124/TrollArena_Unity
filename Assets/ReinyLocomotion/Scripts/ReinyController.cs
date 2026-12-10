@@ -41,7 +41,6 @@ namespace Reiny.Gameplay
 
         private CharacterController _cc;
         private Animator _animator;
-        private Capstone.Gameplay.PlayerState _playerState;   // optional: gates sprint on stamina
 
         private InputAction _moveAction;
         private InputAction _jumpAction;
@@ -63,7 +62,6 @@ namespace Reiny.Gameplay
         {
             _cc = GetComponent<CharacterController>();
             _animator = GetComponentInChildren<Animator>();
-            _playerState = GetComponent<Capstone.Gameplay.PlayerState>();
 
             if (_animator != null)
             {
@@ -134,15 +132,7 @@ namespace Reiny.Gameplay
             // ---- read input ----------------------------------------------
             Vector2 raw = _moveAction.ReadValue<Vector2>();
             if (raw.sqrMagnitude > 1f) raw.Normalize();
-
-            // Stamina gates sprint. PlayerState is the authority on whether the
-            // request is granted; it also handles drain, regen delay and the
-            // exhausted-until-recovered rule. Absent PlayerState => always allowed.
-            bool wantsSprint = _sprintAction.IsPressed();
-            bool moving = raw.sqrMagnitude > 0.0001f;
-            bool sprinting = _playerState != null
-                ? _playerState.TickStamina(wantsSprint, moving, dt)
-                : wantsSprint;
+            bool sprinting = _sprintAction.IsPressed();
 
             // camera-relative, flattened
             Vector3 fwd = Vector3.forward, right = Vector3.right;

@@ -1,4 +1,5 @@
 
+using TrollArena.Client.Audio;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
@@ -38,16 +39,23 @@ namespace TrollArena.Client.UI.MainMenu
 
         private void ShowPopup()
         {
-            confirmPopup.SetActive(true);
+            AudioManager.Instance?.PlayPanelOpen();
+            if (confirmPopup != null)
+            {
+                confirmPopup.SetActive(true);
+                confirmPopup.transform.SetAsLastSibling();
+            }
         }
 
         private void HidePopup()
         {
+            AudioManager.Instance?.PlayPanelClose();
             confirmPopup.SetActive(false);
         }
 
         private void ConfirmExit()
         {
+            AudioManager.Instance?.PlayButtonClick();
             if (NetworkManager.Singleton != null &&
                 NetworkManager.Singleton.IsListening)
             {

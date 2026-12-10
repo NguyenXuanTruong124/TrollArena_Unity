@@ -1,3 +1,4 @@
+﻿
 using TMPro;
 using TrollArena.Shared.Gift;
 using UnityEngine;
@@ -10,7 +11,8 @@ namespace TrollArena.Client.UI
         [SerializeField] private Image giftIcon;
         [SerializeField] private TMP_Text quantityText;
 
-        public RectTransform IconTarget => giftIcon.rectTransform;
+        public RectTransform IconTarget =>
+            giftIcon != null ? giftIcon.rectTransform : null;
 
         public ScoringGiftType GiftType { get; private set; }
             = ScoringGiftType.NONE;
@@ -19,25 +21,38 @@ namespace TrollArena.Client.UI
 
         public bool IsEmpty => Quantity == 0;
 
+        private void Awake()
+        {
+            SetData(ScoringGiftType.NONE, 0, null);
+        }
+
         public void SetData(
             ScoringGiftType giftType,
             int quantity,
             Sprite sprite)
         {
-            GiftType = quantity > 0
+            bool hasGift =
+                quantity > 0 &&
+                giftType != ScoringGiftType.NONE;
+
+            GiftType = hasGift
                 ? giftType
                 : ScoringGiftType.NONE;
 
-            Quantity = Mathf.Max(0, quantity);
+            Quantity = hasGift ? 1 : 0;
 
-            bool hasGift = Quantity > 0;
+            if (giftIcon != null)
+            {
+                giftIcon.sprite = hasGift ? sprite : null;
+                giftIcon.enabled = hasGift && sprite != null;
+                giftIcon.preserveAspect = true;
+            }
 
-            giftIcon.sprite = hasGift ? sprite : null;
-            giftIcon.enabled = hasGift && sprite != null;
-
-            quantityText.text = hasGift
-                ? $"x{Quantity}"
-                : "";
+            if (quantityText != null)
+            {
+                quantityText.text = "";
+                quantityText.gameObject.SetActive(false);
+            }
         }
     }
 }

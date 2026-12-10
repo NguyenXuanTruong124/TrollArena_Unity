@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04070feaf8c3393448666e0f01535aea, type: 3}
+  m_Name: Skin_Reiny_Ice
+  m_EditorClassIdentifier: TrollArena.ReinySkins.V1::TrollArena.Cosmetics.ReinyV1.ReinySkinDefinition
+  skinId: reiny_ice
+  displayName: Ice Reiny
+  material: {fileID: 2100000, guid: cf642988ec9ec7f42a216426ea9f8635, type: 2}
+  thumbnail: {fileID: 21300000, guid: 3f0fcc1fccacbc94baa0b703a5e7398b, type: 3}
+  shopThumbnail: {fileID: 21300000, guid: 67a57170082c66047850e773f1287b8f, type: 3}
+  previewPrefab: {fileID: 5573413277839420867, guid: 10f09d552910f2c4c8a7afe1fe61b8ad, type: 3}

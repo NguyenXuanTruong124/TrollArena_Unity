@@ -65,16 +65,12 @@ namespace TrollArena.Shared.Combat
         public bool IsThrown => thrown;
         public bool IsExploded => exploded;
 
-        // Server-side callback.
         public event Action<NetworkBomb> ServerExploded;
-
 
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
 
-            // Gameplay bomb đang được cook:
-            // model equip trên tay sẽ đảm nhiệm phần visual.
             SetVisual(false);
 
             if (!IsServer)
@@ -85,11 +81,6 @@ namespace TrollArena.Shared.Combat
             exploded = false;
             fuseCoroutine = null;
         }
-
-
-        // =========================================================
-        // ARM
-        // =========================================================
 
         public void ServerArm()
         {
@@ -108,11 +99,6 @@ namespace TrollArena.Shared.Combat
             );
         }
 
-
-        // =========================================================
-        // THROW
-        // =========================================================
-
         public bool ServerMarkThrown()
         {
             if (!IsServer)
@@ -123,19 +109,12 @@ namespace TrollArena.Shared.Combat
 
             thrown = true;
 
-            // Từ thời điểm throw, NetworkBomb trở thành
-            // visual chính của quả bomb.
             SetVisualRpc(true);
 
             Debug.Log("[BOMB] Thrown.");
 
             return true;
         }
-
-
-        // =========================================================
-        // CANCEL
-        // =========================================================
 
         public bool ServerCancel()
         {
@@ -164,11 +143,6 @@ namespace TrollArena.Shared.Combat
             return true;
         }
 
-
-        // =========================================================
-        // FUSE
-        // =========================================================
-
         private IEnumerator FuseRoutine()
         {
             Debug.Log(
@@ -183,11 +157,6 @@ namespace TrollArena.Shared.Combat
 
             Explode();
         }
-
-
-        // =========================================================
-        // EXPLOSION
-        // =========================================================
 
         private void Explode()
         {
@@ -213,25 +182,21 @@ namespace TrollArena.Shared.Combat
                 if (health == null)
                     continue;
 
-                // Tránh damage nhiều lần nếu player có nhiều collider.
                 if (!damagedPlayers.Add(health))
                     continue;
 
                 health.ServerTakeDamage(explosionDamage);
 
-                // Tính khoảng cách từ player đến tâm nổ.
                 float distance = Vector3.Distance(
                     explosionPosition,
                     health.transform.position
                 );
 
-                // 0 = sát tâm nổ, 1 = ở rìa bán kính nổ.
                 float normalizedDistance =
                     explosionRadius > 0f
                         ? Mathf.Clamp01(distance / explosionRadius)
                         : 1f;
 
-                // Gần bomb rung mạnh, xa bomb rung nhẹ.
                 float intensity = Mathf.Lerp(
                     maxShakeIntensity,
                     minShakeIntensity,
@@ -293,11 +258,6 @@ namespace TrollArena.Shared.Combat
             }
         }
 
-
-        // =========================================================
-        // VISUAL
-        // =========================================================
-
         private void SetVisual(bool visible)
         {
             if (visualRenderers == null)
@@ -310,8 +270,7 @@ namespace TrollArena.Shared.Combat
             }
         }
 
-
-        [Rpc(SendTo.Everyone)]
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void SetVisualRpc(bool visible)
         {
             SetVisual(visible);

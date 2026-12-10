@@ -1,4 +1,5 @@
-﻿using TrollArena.Client.Combat;
+﻿using TrollArena.Client.Chat;
+using TrollArena.Client.Combat;
 using TrollArena.Client.Player;
 using TrollArena.Shared.Item;
 using TrollArena.Shared.Player;
@@ -21,6 +22,10 @@ namespace TrollArena.Client.Item
         private bool isWaitingPlaceItem;
         private Vector3 pendingPlaceAimPoint;
         private ItemType pendingPlaceItem;
+        private ClientItemPlacementPreview placementPreview;
+
+        public bool IsPlacingItem => isWaitingPlaceItem;
+        public Vector3 PlacementAimPoint => pendingPlaceAimPoint;
 
         private void Awake()
         {
@@ -33,12 +38,29 @@ namespace TrollArena.Client.Item
         }
 
 
-        public override void OnNetworkSpawn()
+        private bool ownerBound;
+        private bool reconnectSuspended;
+        private bool InputBlocked => reconnectSuspended || (TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended ?? false);
+        public bool ReconnectOwnerReady => IsOwner && IsSpawned && ownerBound && itemUse != null && inventory != null && playerState != null && playerAnimator != null;
+        public bool PrepareReconnectOwner()
         {
-            base.OnNetworkSpawn();
+            reconnectSuspended = true; BindOwner();
+            HandleAliveChanged(true, false); inputActions.Player.Disable();
+            return ReconnectOwnerReady;
+        }
+        public void ResumeReconnectInput() { reconnectSuspended = false; if (ReconnectOwnerReady && !InputBlocked) inputActions.Player.Enable(); }
+        public override void OnNetworkSpawn() { base.OnNetworkSpawn(); BindOwner(); }
+        public override void OnGainedOwnership() { base.OnGainedOwnership(); BindOwner(); }
+        public override void OnLostOwnership() { CleanupOwner(); base.OnLostOwnership(); }
+        private void BindOwner()
+        {
+            if (ownerBound) return;
 
-            if (!IsOwner)
+            if (!IsOwner || !IsSpawned)
                 return;
+            placementPreview = GetComponent<ClientItemPlacementPreview>();
+            if (placementPreview == null)
+                placementPreview = gameObject.AddComponent<ClientItemPlacementPreview>();
             if(itemUse != null)
             {
                 itemUse.LocalBombCookEnded += OnBombCookEnded;
@@ -50,17 +72,48 @@ namespace TrollArena.Client.Item
             }
             isCookingBomb = false;
 
-            inputActions.Player.Enable();
-        }
+            ownerBound = true;
+            if (InputBlocked) inputActions.Player.Disable(); else inputActions.Player.Enable();
+            if (playerState != null)
+            {
+                playerState.IsAlive.OnValueChanged += HandleAliveChanged;
 
+                HandleAliveChanged(true, playerState.IsAlive.Value);
+            }
+        }
+        private void HandleAliveChanged(bool previous, bool current)
+        {
+            if (current) return;
+
+            isCookingBomb = false;
+            isWaitingBombRelease = false;
+            isWaitingPlaceItem = false;
+
+            pendingBombAimPoint = default;
+            pendingPlaceAimPoint = default;
+            pendingPlaceItem = default;
+
+            placementPreview?.Hide();
+
+            playerAnimator?.CancelBombThrow();
+            playerAnimator?.OnPlaceFinished();
+        }
 
         private void Update()
         {
-            if (!IsOwner || !IsSpawned)
+            if (!IsOwner || !IsSpawned || InputBlocked || !ownerBound)
                 return;
+            if (ClientChatInputLock.IsInputBlocked)
+            {
+                if (isCookingBomb && itemUse != null)
+                {
+                    CancelBombCook();
+                }
 
-            if (playerState != null &&
-                playerState.IsStunned.Value)
+                return;
+            }
+
+            if (playerState != null && (!playerState.IsAlive.Value || playerState.IsStunned.Value))
             {
                 return;
             }
@@ -74,10 +127,18 @@ namespace TrollArena.Client.Item
         {
             if (!inputActions.Player.UseItem.WasPressedThisFrame()) return;
 
-            if (aimController == null || itemUse == null || inventory == null) return;
-
+            if (itemUse == null || inventory == null) return;
+            if (isWaitingPlaceItem || isWaitingBombRelease) return;
             ItemType equippedItem = inventory.GetEquippedItem();
+            if (equippedItem == ItemType.BoxingGlove)
+            {
+                Debug.Log("[GLOVE CLIENT] Sending use item RPC.");
 
+                itemUse.UseEquippedItemRpc(transform.position);
+                return;
+            }
+
+            if (aimController == null) return;
             Vector3 aimPoint = aimController.GetAimPoint();
             if (isWaitingPlaceItem || isWaitingBombRelease)
                 return;
@@ -152,14 +213,25 @@ namespace TrollArena.Client.Item
         private void OnBombCookEnded()
         {
             isCookingBomb = false;
+            if (isWaitingBombRelease)
+            {
+                isWaitingBombRelease = false;
+                playerAnimator?.CancelBombThrow();
+            }
         }
 
-        public override void OnNetworkDespawn()
+        public override void OnNetworkDespawn() { CleanupOwner(); base.OnNetworkDespawn(); }
+        private void CleanupOwner()
         {
-            if (IsOwner)
+            ownerBound = false;
+            HandleAliveChanged(true, false);
+            if (playerState != null)
             {
-                inputActions.Player.Disable();
+                playerState.IsAlive.OnValueChanged -= HandleAliveChanged;
             }
+            if (placementPreview != null)
+                placementPreview.Hide();
+            inputActions?.Player.Disable();
             if(itemUse != null)
             {
                 itemUse.LocalBombCookEnded -= OnBombCookEnded;
@@ -172,15 +244,14 @@ namespace TrollArena.Client.Item
             isCookingBomb = false;
             isWaitingBombRelease = false;
             isWaitingPlaceItem = false;
-            base.OnNetworkDespawn();
         }
         private void HandleBombRelease()
         {
-            if (!IsOwner || !isWaitingBombRelease)
+            if (!IsOwner || !IsSpawned || InputBlocked || !ownerBound || !isWaitingBombRelease)
                 return;
 
             isWaitingBombRelease = false;
-
+            if (playerState != null && !playerState.IsAlive.Value) return;
             if (itemUse == null)
                 return;
 
@@ -188,21 +259,20 @@ namespace TrollArena.Client.Item
         }
         private void HandlePlaceItem()
         {
-            if (!IsOwner || !isWaitingPlaceItem)
+            if (!IsOwner || !IsSpawned || InputBlocked || !ownerBound || !isWaitingPlaceItem)
                 return;
 
             isWaitingPlaceItem = false;
+            if (playerState != null && !playerState.IsAlive.Value) return;
+            if (itemUse == null || inventory == null) return;
 
-            if (itemUse == null || inventory == null)
-                return;
-
-            if (inventory.GetEquippedItem() != pendingPlaceItem)
-                return;
+            if (inventory.GetEquippedItem() != pendingPlaceItem) return;
 
             itemUse.UseEquippedItemRpc(pendingPlaceAimPoint);
         }
         private void OnDestroy()
         {
+            CleanupOwner();
             inputActions?.Dispose();
         }
     }

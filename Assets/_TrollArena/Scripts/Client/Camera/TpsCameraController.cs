@@ -90,11 +90,13 @@ namespace TrollArena.Client.Camera
 
         private void Update()
         {
+#if UNITY_EDITOR
             if (Keyboard.current != null &&
                 Keyboard.current.f9Key.wasPressedThisFrame)
             {
                 Shake(0.5f, 0.5f);
             }
+#endif
         }
     }
 }

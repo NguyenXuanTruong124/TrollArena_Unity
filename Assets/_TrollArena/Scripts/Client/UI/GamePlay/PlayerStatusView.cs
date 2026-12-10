@@ -1,3 +1,4 @@
+using TrollArena.Client.Player;
 using TrollArena.Shared.Player;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,6 +15,41 @@ namespace TrollArena.Client.UI.GamePlay
         private NetworkPlayerHealth networkPlayerHealth;
         private NetworkPlayerStamina networkPlayerStamina;
 
+        private void Start()
+        {
+            TryBindToLocalPlayer();
+        }
+
+        private void OnEnable()
+        {
+            TryBindToLocalPlayer();
+        }
+
+        public void TryBindToLocalPlayer()
+        {
+            if (networkPlayerHealth != null && networkPlayerStamina != null)
+                return;
+
+            ClientPlayerSetup localPlayer = LocalPlayerProvider.LocalPlayer;
+            if (localPlayer != null)
+            {
+                Bind(
+                    localPlayer.GetComponent<NetworkPlayerHealth>(),
+                    localPlayer.GetComponent<NetworkPlayerStamina>()
+                );
+            }
+        }
+
+        public bool ReconcileReconnect(NetworkPlayerHealth health, NetworkPlayerStamina stamina)
+        {
+            if (!isActiveAndEnabled || health == null || stamina == null || !health.IsSpawned || !stamina.IsSpawned ||
+                healthFill == null || staminaFill == null || weightFill == null) return false;
+            if (networkPlayerHealth != health || networkPlayerStamina != stamina) Bind(health, stamina);
+            else RefreshAll();
+            return healthFill.fillAmount == Mathf.Clamp01((float)health.Health.Value / health.MaxHealth) &&
+                staminaFill.fillAmount == Mathf.Clamp01((float)(stamina.currentStamina.Value / stamina.MaxStamina)) &&
+                weightFill.fillAmount == Mathf.Clamp01((float)((stamina.MaxStamina - stamina.availableStamina.Value) / stamina.MaxStamina));
+        }
         public void Bind(
             NetworkPlayerHealth health,
             NetworkPlayerStamina stamina)
