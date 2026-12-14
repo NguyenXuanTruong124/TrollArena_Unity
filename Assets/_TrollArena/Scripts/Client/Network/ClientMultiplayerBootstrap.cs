@@ -20,6 +20,10 @@ namespace TrollArena.Client.Network
 
         private NetworkManager networkManager;
         private UnityTransport unityTransport;
+        private string intendedRoomId;
+        private string intendedMatchSessionId;
+        private bool intendedAutomaticReconnect;
+        public string LastConnectionRejectReason { get; private set; }
 
         [SerializeField] private ClientSceneManager clientSceneManager;
 
@@ -149,6 +153,7 @@ namespace TrollArena.Client.Network
         }
         public void Connect()
         {
+            LastConnectionRejectReason = null;
             if (AuthManager.Instance == null ||
                 !AuthManager.Instance.IsLoggedIn)
             {
@@ -225,7 +230,10 @@ namespace TrollArena.Client.Network
                 playerId = activePlayerId,
                 avatarId = activeAvatarId,
                 clientVersion = clientVersion,
-                protocolVersion = "1.3.0"
+                protocolVersion = "1.3.0",
+                roomId = intendedRoomId,
+                matchSessionId = intendedMatchSessionId,
+                automaticReconnect = intendedAutomaticReconnect
             };
 
             string json = JsonUtility.ToJson(payload);
@@ -244,21 +252,28 @@ namespace TrollArena.Client.Network
 
         private void OnClientDisconnected(ulong clientId)
         {
-            if (networkManager != null && clientId != networkManager.LocalClientId) return;
+            string reason = networkManager != null ? networkManager.DisconnectReason : "Unknown";
+            bool manualPermanentRejection = !intendedAutomaticReconnect && reason == "PermanentlyRemoved";
+            bool connectionRejected = networkManager != null && !networkManager.IsConnectedClient && !string.IsNullOrWhiteSpace(reason);
+
+            if (networkManager != null && clientId != networkManager.LocalClientId && !connectionRejected)
+            {
+                return;
+            }
+            if (!string.IsNullOrWhiteSpace(reason))
+            {
+                LastConnectionRejectReason = reason;
+            }
             relayAdapter?.Dispose();
             relayAdapter = null;
-            string reason = networkManager != null
-                ? networkManager.DisconnectReason
-                : "Unknown";
-
-            Debug.LogWarning(
-                $"[CLIENT] Disconnected. " +
-                $"ClientId={clientId}, Reason={reason}"
-            );
 
             if (networkManager != null && (networkManager.IsClient || networkManager.IsServer))
             {
                 networkManager.Shutdown();
+            }
+            if (manualPermanentRejection)
+            {
+                return;
             }
             ClientReconnectManager.Instance?.UnexpectedDisconnect();
         }
@@ -277,6 +292,12 @@ namespace TrollArena.Client.Network
 
             networkManager.OnClientConnectedCallback -= OnClientConnected;
             networkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        }
+        public void SetConnectionIntent(string roomId, string matchSessionId = null, bool automaticReconnect = false)
+        {
+            intendedRoomId = roomId?.Trim().ToUpperInvariant();
+            intendedMatchSessionId = matchSessionId;
+            intendedAutomaticReconnect = automaticReconnect;
         }
     }
 }

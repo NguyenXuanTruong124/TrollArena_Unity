@@ -445,8 +445,7 @@ namespace TrollArena.Client.UI.Room
             joinRoomButton.interactable = false;
             ClearRoomErrors();
 
-            if (AuthManager.Instance == null ||
-                !AuthManager.Instance.IsLoggedIn)
+            if (AuthManager.Instance == null || !AuthManager.Instance.IsLoggedIn)
             {
                 ShowRoomError("Please log in first.", createRoom);
                 FinishRoomRequest();
@@ -454,12 +453,7 @@ namespace TrollArena.Client.UI.Room
             }
 
             if (multiplayerBootstrap == null)
-                multiplayerBootstrap =
-                    FindFirstObjectByType<ClientMultiplayerBootstrap>();
-            Debug.LogError(
-    $"[ROOM DEBUG] MultiplayerBootstrap found = " +
-    $"{multiplayerBootstrap != null}"
-);
+                multiplayerBootstrap = FindFirstObjectByType<ClientMultiplayerBootstrap>();
             if (multiplayerBootstrap != null)
             {
                 serverManagerApi = multiplayerBootstrap.GetComponent<ServerManagerApi>();
@@ -515,14 +509,6 @@ namespace TrollArena.Client.UI.Room
                 FinishRoomRequest();
                 yield break;
             }
-
-            Debug.LogError(
-    $"[ROOM CHECK] " +
-    $"IsListening={networkManager.IsListening}, " +
-    $"IsClient={networkManager.IsClient}, " +
-    $"IsConnectedClient={networkManager.IsConnectedClient}, " +
-    $"LocalReady={roomClientController.IsLocalRoomClientReady}"
-);
             if (networkManager.IsListening)
             {
                 Debug.LogWarning(
@@ -544,36 +530,36 @@ namespace TrollArena.Client.UI.Room
                 FinishRoomRequest();
                 yield break;
             }
-
-            Debug.Log(
-                $"[ROOM MENU UI] Target Room={managedRoom.roomId}, " +
-                $"Server={managedRoom.serverIp}:{managedRoom.port}"
-            );
-
             if (createRoom)
                 yield return new WaitForSecondsRealtime(0.5f);
-
+            multiplayerBootstrap.SetConnectionIntent(managedRoom.roomId);
             multiplayerBootstrap.Connect();
 
             float startTime = Time.realtimeSinceStartup;
-            Debug.Log(
-    $"[ROOM DEBUG] Before wait: " +
-    $"Connected={networkManager.IsConnectedClient}, " +
-    $"LocalReady={roomClientController.IsLocalRoomClientReady}, " +
-    $"UIActive={gameObject.activeInHierarchy}"
-);
             float nextDebugTime = 0f;
             while (!networkManager.IsConnectedClient ||
                    !roomClientController.IsLocalRoomClientReady)
             {
-                if (Time.realtimeSinceStartup >= nextDebugTime)
+                if (!isProcessingRequest) yield break;
+                string rejectReason = multiplayerBootstrap.LastConnectionRejectReason;
+
+                if (!string.IsNullOrWhiteSpace(rejectReason))
                 {
                     Debug.LogWarning(
-                        $"[ROOM DEBUG] Waiting: " +
-                        $"Connected={networkManager.IsConnectedClient}, " +
-                        $"LocalReady={roomClientController.IsLocalRoomClientReady}"
+                        $"[ROOM JOIN] Connection rejected: {rejectReason}"
                     );
 
+                    ShowRoomError(rejectReason, createRoom);
+
+                    FinishRoomRequest();
+
+                    if (networkManager.IsListening)
+                        networkManager.Shutdown();
+
+                    yield break;
+                }
+                if (Time.realtimeSinceStartup >= nextDebugTime)
+                {
                     nextDebugTime = Time.realtimeSinceStartup + 1f;
                 }
                 if (Time.realtimeSinceStartup - startTime >= connectionTimeout)
@@ -595,10 +581,6 @@ namespace TrollArena.Client.UI.Room
 
             if (createRoom)
             {
-                Debug.Log(
-                    $"[ROOM MENU UI] CreateRoomRpc: {managedRoom.roomId}"
-                );
-                Debug.Log("[ROOM DEBUG] Sending CreateRoomRpc NOW");
                 roomClientController.CreateRoom(gameMode);
             }
             else
@@ -646,7 +628,11 @@ namespace TrollArena.Client.UI.Room
             string displayError = !string.IsNullOrWhiteSpace(error)
                 ? error
                 : (isCreate ? "Create room failed." : "Failed to join room.");
-
+            if (error == "PermanentlyRemoved")
+            {
+                displayError =
+                    "You left this match voluntarily and cannot rejoin.";
+            }
             NotificationPopupUI.ShowError(displayError);
 
             TMP_Text target = isCreate
