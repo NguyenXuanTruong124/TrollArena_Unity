@@ -28,7 +28,7 @@ namespace TrollArena.Client.Network
         private uint pendingRequestId;
         private float localBudgetEnd;
         private const float ReconnectDuration = 60f;
-        private const float RetryDelay = 3f;
+        private const float RetryDelay = 1.5f;
 
         private float nextRetryAt;
         private bool retryNowRequested;
@@ -634,17 +634,12 @@ namespace TrollArena.Client.Network
 
                 response = null;
 
-                if (endpoint != null &&
-                    Time.realtimeSinceStartup < attemptEnd &&
-                    bootstrap.SetServerEndpoint(
-                        endpoint.serverIp,
-                        endpoint.port,
-                        endpoint.relayTicket))
+                if (endpoint != null && Time.realtimeSinceStartup < attemptEnd && bootstrap.SetServerEndpoint(endpoint.serverIp, endpoint.port, endpoint.relayTicket))
                 {
                     Debug.Log(
                         "[RECONNECT-AUTO] ConnectingToDedicatedServer"
                     );
-
+                    bootstrap.SetConnectionIntent(Context.RoomId, Context.MatchSessionId, true);
                     bootstrap.Connect();
 
                     while ((!network.IsConnectedClient ||
@@ -778,14 +773,14 @@ namespace TrollArena.Client.Network
                 yield return WaitBeforeRetry(token);
                 Debug.Log("[RECONNECT-AUTO] RetryingIn3Seconds");
 
-                float next = Time.realtimeSinceStartup + 3f;
+                //float next = Time.realtimeSinceStartup + 3f;
 
-                while (operation == token &&
-                       Time.realtimeSinceStartup < next &&
-                       Time.realtimeSinceStartup < localBudgetEnd)
-                {
-                    yield return null;
-                }
+                //while (operation == token &&
+                //       Time.realtimeSinceStartup < next &&
+                //       Time.realtimeSinceStartup < localBudgetEnd)
+                //{
+                //    yield return null;
+                //}
             }
 
             retry = null;
