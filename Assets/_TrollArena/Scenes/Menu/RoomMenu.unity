@@ -32891,8 +32891,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrollArena.Client.Network.ServerManagerApi
   syncWithAuthApi: 1
-  baseUrl: http://localhost:3000
-  requestTimeout: 10
+  baseUrl: https://api-capstone-mini.kaelvercula.me
+  requestTimeout: 45
 --- !u!4 &1323723131
 Transform:
   m_ObjectHideFlags: 0
