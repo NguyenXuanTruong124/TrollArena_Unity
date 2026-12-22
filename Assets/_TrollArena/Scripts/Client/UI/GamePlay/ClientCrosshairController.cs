@@ -17,8 +17,7 @@ namespace TrollArena.Client.UI
             inventory = player.GetComponent<NetworkPlayerInventory>();
             if (inventory == null || !inventory.IsSpawned) return false;
             Update();
-            bool expected = inventory.EquippedSlot.Value != NetworkPlayerInventory.NoSlotEquipped &&
-                inventory.GetEquippedItem() != ItemType.BoxingGlove;
+            bool expected = inventory.EquippedSlot.Value != NetworkPlayerInventory.NoSlotEquipped && ShouldShowCrosshair(inventory.GetEquippedItem());
             return crosshair.activeSelf == expected;
         }
         private void Start()
@@ -52,9 +51,16 @@ namespace TrollArena.Client.UI
                 return;
             }
             ItemType equippedItem = inventory.GetEquippedItem();
-            bool shouldShowCrosshair = equippedItem != ItemType.BoxingGlove;
+            bool shouldShowCrosshair = ShouldShowCrosshair(equippedItem);
 
             crosshair.SetActive(shouldShowCrosshair);
+        }
+        private static bool ShouldShowCrosshair(ItemType itemType)
+        {
+            return itemType != ItemType.BoxingGlove &&
+                   itemType != ItemType.Banana &&
+                   itemType != ItemType.Trap &&
+                   itemType != ItemType.Thunder;
         }
     }
 }
