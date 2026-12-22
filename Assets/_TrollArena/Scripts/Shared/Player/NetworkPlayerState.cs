@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using TrollArena.Shared.Combat;
+using TrollArena.Shared.Item;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -21,7 +22,7 @@ namespace TrollArena.Shared.Player
         {
             var health = GetComponent<NetworkPlayerHealth>();
             var stamina = GetComponent<NetworkPlayerStamina>();
-            var inventory = GetComponent<TrollArena.Shared.Item.NetworkPlayerInventory>();
+            var inventory = GetComponent<NetworkPlayerInventory>();
             if (!IsSpawned || health == null || stamina == null || inventory == null ||
                 !health.IsSpawned || !stamina.IsSpawned || !inventory.IsSpawned) return null;
             var values = new System.Text.StringBuilder();
@@ -47,7 +48,11 @@ namespace TrollArena.Shared.Player
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
-
+        public NetworkVariable<FixedString64Bytes> SkinId = new(
+            default,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
         public NetworkVariable<bool> IsAlive = new NetworkVariable<bool>(
             default,
             NetworkVariableReadPermission.Everyone,

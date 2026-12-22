@@ -7,13 +7,20 @@ using TrollArena.Client.Auth;
 using TrollArena.Cosmetics.ReinyV1;
 using Unity.Collections;
 using TrollArena.Client.Camera;
+using TrollArena.Client.Network;
+using System.Collections.Generic;
+using TrollArena.Client.UI;
+using TrollArena.Client.Item;
+using TrollArena.Client.UI.GamePlay;
 
 namespace TrollArena.Client.Player
 {
     public class ClientPlayerSetup : NetworkBehaviour
     {
         private NetworkPlayerState playerState;
-        private readonly System.Collections.Generic.Dictionary<MonoBehaviour, bool> suspendedActions = new();
+        private SkinnedMeshRenderer skinRenderer;
+        private Material[] defaultSkinMaterials;
+        private readonly Dictionary<MonoBehaviour, bool> suspendedActions = new();
         private ulong preparedReconnectRevision;
         private bool finalizingReconnect;
         public bool IsReconnectLocalReady { get; private set; }
@@ -23,13 +30,13 @@ namespace TrollArena.Client.Player
             if (!ready)
             {
                 DiagnosticReadinessReason = reason;
-                TrollArena.Client.Network.ClientReconnectManager.Instance?.DiagnosticBlocked("POST_READY_BLOCKED", reason);
+                ClientReconnectManager.Instance?.DiagnosticBlocked("POST_READY_BLOCKED", reason);
             }
             return ready;
         }
         private void DiagnosticCharacter(string eventName)
         {
-            TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent(eventName,
+            ClientReconnectManager.DiagnosticEvent(eventName,
                 $"Component=ClientPlayerSetup | CharacterObjectId={NetworkObjectId} | OwnerClientId={OwnerClientId} | IsOwner={IsOwner} | IsSpawned={IsSpawned} | Enabled={enabled} | Root={transform.position:F3} | Visual={visualTarget?.position.ToString("F3")} | Expected={NetworkObjectId == TrollArena.Client.Network.ClientReconnectManager.DiagnosticExpectedCharacter}");
         }
         public bool PrepareReconnectReplica(ReconnectResult snapshot)
@@ -50,7 +57,7 @@ namespace TrollArena.Client.Player
                 movement.ClientPrepareReconnect(snapshot.RespawnEpoch, snapshot.MovementEpoch, snapshot.ForcedMovementLocked);
                 preparedReconnectRevision = snapshot.SynchronizationRevision;
                 DiagnosticCharacter("CHARACTER_REPLICA");
-                TrollArena.Client.Network.ClientReconnectManager.DiagnosticEvent("REPLICA_BASELINE_APPLIED", $"Root={transform.position:F3} | SnapshotPose={snapshot.Position:F3} | RespawnEpoch={movement.RespawnEpoch}/{snapshot.RespawnEpoch} | MovementEpoch={movement.MovementEpoch}/{snapshot.MovementEpoch} | Forced={movement.IsForcedMovementLocked}/{snapshot.ForcedMovementLocked} | NewerRemotePose={movement.LastRemoteSnapshotTime > snapshot.CapturedServerTime}");
+                ClientReconnectManager.DiagnosticEvent("REPLICA_BASELINE_APPLIED", $"Root={transform.position:F3} | SnapshotPose={snapshot.Position:F3} | RespawnEpoch={movement.RespawnEpoch}/{snapshot.RespawnEpoch} | MovementEpoch={movement.MovementEpoch}/{snapshot.MovementEpoch} | Forced={movement.IsForcedMovementLocked}/{snapshot.ForcedMovementLocked} | NewerRemotePose={movement.LastRemoteSnapshotTime > snapshot.CapturedServerTime}");
             }
             return true;
         }
@@ -81,13 +88,13 @@ namespace TrollArena.Client.Player
                 SetupLocalPlayer(); ApplyEquippedSkin();
                 var camera = FindFirstObjectByType<ClientCameraController>();
                 if (!DiagnosticReady(camera != null, "CameraControllerMissing") || !DiagnosticReady(camera.ReconcileReconnectOwner(this), "CameraNotReady")) return false;
-                var statuses = FindObjectsByType<TrollArena.Client.UI.GamePlay.PlayerStatusView>(FindObjectsSortMode.None);
+                var statuses = FindObjectsByType<PlayerStatusView>(FindObjectsSortMode.None);
                 if (!DiagnosticReady(statuses.Length != 0, "HpStaminaHudMissing")) return false;
                 foreach (var status in statuses)
                     if (!DiagnosticReady(status.ReconcileReconnect(GetComponent<NetworkPlayerHealth>(), GetComponent<NetworkPlayerStamina>()), "HpStaminaHudNotReady")) return false;
                 var buffs = FindFirstObjectByType<LocalPlayerBuffPresenter>();
-                var crosshair = FindFirstObjectByType<TrollArena.Client.UI.ClientCrosshairController>();
-                var equipped = GetComponent<TrollArena.Client.Item.ClientEquippedItemVisual>();
+                var crosshair = FindFirstObjectByType<ClientCrosshairController>();
+                var equipped = GetComponent<ClientEquippedItemVisual>();
                 if (!DiagnosticReady(buffs != null, "BuffHudMissing") || !DiagnosticReady(buffs.ReconcileReconnectOwner(playerState), "BuffHudNotReady") || !DiagnosticReady(crosshair != null, "CrosshairMissing") ||
                     !DiagnosticReady(crosshair.ReconcileReconnectOwner(this), "CrosshairNotReady") || !DiagnosticReady(equipped != null, "EquipmentVisualMissing") || !DiagnosticReady(equipped.ReconcileReconnectVisual(), "EquipmentVisualNotReady")) return false;
             }
@@ -122,6 +129,7 @@ namespace TrollArena.Client.Player
             }
             playerState.PlayerId.OnValueChanged += OnPlayerIdChanged;
             playerState.IsAlive.OnValueChanged += OnIsAliveChanged;
+            playerState.SkinId.OnValueChanged += OnSkinIdChanged;
             if (IsOwner)
             {
                 SetupLocalPlayer();
@@ -131,76 +139,131 @@ namespace TrollArena.Client.Player
             }
 
             ApplyEquippedSkin();
-            StartCoroutine(ApplyEquippedSkinDelayed());
+            //StartCoroutine(ApplyEquippedSkinDelayed());
         }
 
-        private IEnumerator ApplyEquippedSkinDelayed()
+        //private IEnumerator ApplyEquippedSkinDelayed()
+        //{
+        //    yield return new WaitForSeconds(0.25f);
+        //    ApplyEquippedSkin();
+        //}
+        private void OnSkinIdChanged(FixedString64Bytes previous, FixedString64Bytes current)
         {
-            yield return new WaitForSeconds(0.25f);
+            Debug.Log(
+                $"[SKIN][CLIENT][VALUE_CHANGED] " +
+                $"ObjectId={NetworkObjectId} | " +
+                $"OwnerClientId={OwnerClientId} | " +
+                $"{previous} -> {current}"
+            );
+
             ApplyEquippedSkin();
         }
+        private bool EnsureSkinRenderer()
+        {
+            if (skinRenderer != null && defaultSkinMaterials != null)
+                return true;
 
+            if (visualTarget != null)
+            {
+                skinRenderer = visualTarget.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            }
+
+            if (skinRenderer == null)
+            {
+                skinRenderer = GetComponentInChildren<SkinnedMeshRenderer>(true);
+            }
+
+            if (skinRenderer == null)
+            {
+                Debug.LogWarning(
+                    $"[SKIN][CLIENT] Renderer not found. " +
+                    $"ObjectId={NetworkObjectId}"
+                );
+
+                return false;
+            }
+
+            defaultSkinMaterials = (Material[])skinRenderer.sharedMaterials.Clone();
+
+            return defaultSkinMaterials.Length > 0;
+        }
         public void ApplyEquippedSkin()
         {
-            string skinId = null;
+            if (playerState == null || !IsSpawned)
+                return;
+            string skinId = playerState.SkinId.Value.ToString();
 
-            if (IsOwner && AuthManager.Instance?.CurrentUser != null)
-            {
-                skinId = AuthManager.Instance.CurrentUser.equippedSkin;
-                if (string.IsNullOrEmpty(skinId)) skinId = AuthManager.Instance.CurrentUser.avatar;
-            }
+            if (!EnsureSkinRenderer())
+                return;
 
-            if (string.IsNullOrEmpty(skinId) && RoomClientController.Instance?.CurrentRoomState?.Players != null)
-            {
-                foreach (var p in RoomClientController.Instance.CurrentRoomState.Players)
-                {
-                    if (p != null && p.ClientId == OwnerClientId && !string.IsNullOrEmpty(p.AvatarId))
-                    {
-                        skinId = p.AvatarId;
-                        break;
-                    }
-                }
-            }
+            Material[] materials = (Material[])defaultSkinMaterials.Clone();
 
-            if (string.IsNullOrEmpty(skinId) || skinId == "avatar_01" || skinId == "reiny_default")
+            if (materials.Length == 0)
+                return;
+
+            if (string.IsNullOrEmpty(skinId) ||
+                skinId == "reiny_default" ||
+                skinId.StartsWith(
+                    "avatar_",
+                    System.StringComparison.Ordinal))
             {
+                skinRenderer.sharedMaterials = materials;
+
+                Debug.Log(
+                    $"[SKIN][CLIENT][APPLY_DEFAULT] " +
+                    $"ObjectId={NetworkObjectId} | " +
+                    $"OwnerClientId={OwnerClientId} | " +
+                    $"IsOwner={IsOwner}"
+                );
+
                 return;
             }
 
             var catalog = Resources.Load<ReinySkinCatalog>("ReinySkinCatalog");
+
             if (catalog == null)
             {
+                skinRenderer.sharedMaterials = materials;
+
+                Debug.LogWarning(
+                    "[SKIN][CLIENT] ReinySkinCatalog not found."
+                );
+
                 return;
             }
 
             var skinDef = catalog.Find(skinId);
+
             if (skinDef == null || skinDef.Material == null)
             {
+                skinRenderer.sharedMaterials = materials;
+
+                Debug.LogWarning(
+                    $"[SKIN][CLIENT][LOOKUP_FAILED] " +
+                    $"SkinId={skinId} | " +
+                    $"ObjectId={NetworkObjectId}"
+                );
+
                 return;
             }
 
-            SkinnedMeshRenderer skinnedRenderer = null;
-            if (visualTarget != null)
-            {
-                skinnedRenderer = visualTarget.GetComponentInChildren<SkinnedMeshRenderer>();
-            }
-            if (skinnedRenderer == null)
-            {
-                skinnedRenderer = GetComponentInChildren<SkinnedMeshRenderer>();
-            }
+            materials[0] = skinDef.Material;
+            skinRenderer.sharedMaterials = materials;
 
-            if (skinnedRenderer != null && skinnedRenderer.sharedMaterials != null && skinnedRenderer.sharedMaterials.Length > 0)
-            {
-                Material[] mats = skinnedRenderer.sharedMaterials;
-                mats[0] = skinDef.Material;
-                skinnedRenderer.sharedMaterials = mats;
-                Debug.Log($"[PLAYER SETUP] ✅ Đã trang bị skin '{skinDef.DisplayName}' cho Player (ClientId={OwnerClientId})!");
-            }
+            Debug.Log(
+                $"[SKIN][CLIENT][APPLY] " +
+                $"ObjectId={NetworkObjectId} | " +
+                $"OwnerClientId={OwnerClientId} | " +
+                $"IsOwner={IsOwner} | " +
+                $"SkinId={skinId} | " +
+                $"Material={skinDef.Material.name} | " +
+                $"RendererId={skinRenderer.GetInstanceID()}"
+            );
         }
 
         private void SetupLocalPlayer()
         {
-            if (!finalizingReconnect && TrollArena.Client.Network.ClientReconnectManager.Instance?.InputSuspended == true)
+            if (!finalizingReconnect && ClientReconnectManager.Instance?.InputSuspended == true)
             { SuspendReconnectActions(); return; }
             LocalPlayerProvider.Register(this);
             LocalPlayerCameraTarget.Register(cameraTarget);
@@ -220,7 +283,23 @@ namespace TrollArena.Client.Player
                 $"OwnerClientId={OwnerClientId}"
             );
         }
+        protected override void OnOwnershipChanged(ulong previous, ulong current)
+        {
+            base.OnOwnershipChanged(previous, current);
 
+            Debug.Log(
+                $"[SKIN][CLIENT][OWNERSHIP_CHANGED] " +
+                $"ObjectId={NetworkObjectId} | " +
+                $"PreviousOwner={previous} | " +
+                $"CurrentOwner={current} | " +
+                $"IsOwner={IsOwner}"
+            );
+
+            if (IsSpawned)
+            {
+                ApplyEquippedSkin();
+            }
+        }
         public override void OnGainedOwnership()
         {
             base.OnGainedOwnership();
@@ -248,6 +327,7 @@ namespace TrollArena.Client.Player
             {
                 playerState.PlayerId.OnValueChanged -= OnPlayerIdChanged;
                 playerState.IsAlive.OnValueChanged -= OnIsAliveChanged;
+                playerState.SkinId.OnValueChanged -= OnSkinIdChanged;
             }
             if (IsOwner)
             {
