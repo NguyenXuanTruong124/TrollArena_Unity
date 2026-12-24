@@ -12,7 +12,7 @@ namespace TrollArena.Client.Audio
 
         private void Update()
         {
-#if UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current == null)
                 return;
 

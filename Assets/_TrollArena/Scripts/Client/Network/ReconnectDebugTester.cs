@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
 using TrollArena.Client.Network;
 using Unity.Netcode;
 using UnityEngine;

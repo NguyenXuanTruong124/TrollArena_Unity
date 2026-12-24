@@ -90,7 +90,7 @@ namespace TrollArena.Client.Camera
 
         private void Update()
         {
-#if UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (Keyboard.current != null &&
                 Keyboard.current.f9Key.wasPressedThisFrame)
             {

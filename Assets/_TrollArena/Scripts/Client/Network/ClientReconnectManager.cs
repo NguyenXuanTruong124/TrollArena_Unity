@@ -71,7 +71,7 @@ namespace TrollArena.Client.Network
         private string diagnosticLastStage;
         private string diagnosticResponseKey;
         private const double MatchTimeTolerance = 0.000001d;
-#if UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private int debugFailedAttempts;
 
         public void DebugSimulateFailedAttempts(int count)
@@ -519,7 +519,7 @@ namespace TrollArena.Client.Network
                 }
 
                 Debug.Log("[RECONNECT-AUTO] ShutdownCompleted");
-#if UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
                 if (debugFailedAttempts > 0)
                 {
                     debugFailedAttempts--;

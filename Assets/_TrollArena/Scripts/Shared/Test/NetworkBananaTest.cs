@@ -48,7 +48,7 @@ namespace TrollArena.Client.Test
 
         private void Update()
         {
-#if UNITY_EDITOR
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!IsOwner || !IsSpawned || Keyboard.current == null)
                 return;
 
