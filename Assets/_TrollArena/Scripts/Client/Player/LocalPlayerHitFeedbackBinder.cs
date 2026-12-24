@@ -21,8 +21,7 @@ public class LocalPlayerHitFeedbackBinder : NetworkBehaviour
         if (!IsOwner)
             return;
 
-        feedbackUI =
-            FindFirstObjectByType<PlayerHitFeedbackUI>();
+        feedbackUI = FindFirstObjectByType<PlayerHitFeedbackUI>(FindObjectsInactive.Include);
 
         if (feedbackUI == null)
         {
@@ -44,7 +43,7 @@ public class LocalPlayerHitFeedbackBinder : NetworkBehaviour
 
     private void OnSlowChanged(bool previous, bool current)
     {
-        feedbackUI.SetSlowed(current);
+        if (feedbackUI != null) feedbackUI.SetSlowed(current);
     }
 
     public override void OnNetworkDespawn()
